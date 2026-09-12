@@ -1,0 +1,53 @@
+package models
+
+import "time"
+
+type User struct {
+	ID           uint   `gorm:"primaryKey"`
+	Username     string `gorm:"uniqueIndex;not null;size:20"`
+	PasswordHash string `gorm:"not null"`
+	Bio          string `gorm:"not null;default:''"`
+	CreatedAt    int64  `gorm:"not null"`
+}
+
+type Community struct {
+	ID          uint   `gorm:"primaryKey"`
+	Slug        string `gorm:"uniqueIndex;not null;size:40"`
+	Name        string `gorm:"not null;size:60"`
+	Description string `gorm:"not null;default:''"`
+	CreatedAt   int64  `gorm:"not null"`
+}
+
+type Post struct {
+	ID          uint   `gorm:"primaryKey"`
+	AuthorID    uint   `gorm:"not null"`
+	Kind        string `gorm:"not null;size:5;check:kind_chk,kind IN ('short','long')"`
+	Title       string `gorm:"size:120"`
+	Content     string `gorm:"not null"`
+	CommunityID *uint
+	Points      int  `gorm:"not null;default:0"`
+	CreatedAt   int64 `gorm:"not null"`
+}
+
+type Vote struct {
+	PostID    uint  `gorm:"primaryKey"`
+	UserID    uint  `gorm:"primaryKey"`
+	Value     int   `gorm:"not null;check:value_chk,value IN (-1,1)"`
+	CreatedAt int64 `gorm:"not null"`
+}
+
+type Follow struct {
+	FollowerID uint  `gorm:"primaryKey;check:self_chk,follower_id <> followee_id"`
+	FolloweeID uint  `gorm:"primaryKey"`
+	CreatedAt  int64 `gorm:"not null"`
+}
+
+type Comment struct {
+	ID        uint   `gorm:"primaryKey"`
+	PostID    uint   `gorm:"not null"`
+	AuthorID  uint   `gorm:"not null"`
+	Content   string `gorm:"not null;check:content_len,length(content) <= 1000"`
+	CreatedAt int64  `gorm:"not null"`
+}
+
+func Now() int64 { return time.Now().Unix() }
