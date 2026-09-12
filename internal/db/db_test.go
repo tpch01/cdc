@@ -14,7 +14,7 @@ func TestOpenMigratesAndIndexes(t *testing.T) {
 	if err := gdb.Raw("SELECT name FROM sqlite_master WHERE type IN ('table','index') AND name LIKE 'idx_%'").Scan(&names).Error; err != nil {
 		t.Fatal(err)
 	}
-	for _, idx := range []string{"idx_posts_created", "idx_posts_popular", "idx_posts_author", "idx_posts_comm", "idx_votes_user", "idx_follows_followee", "idx_follows_follower", "idx_comments_post"} {
+	for _, idx := range []string{"idx_posts_created", "idx_posts_popular", "idx_posts_author", "idx_posts_comm", "idx_votes_user", "idx_follows_followee", "idx_comments_post"} {
 		if !containsIdx(names, idx) {
 			t.Errorf("falta el índice %s; presentes: %v", idx, names)
 		}

@@ -18,7 +18,6 @@ CREATE INDEX IF NOT EXISTS idx_posts_author ON posts(author_id, created_at DESC)
 CREATE INDEX IF NOT EXISTS idx_posts_comm ON posts(community_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_votes_user ON votes(user_id);
 CREATE INDEX IF NOT EXISTS idx_follows_followee ON follows(followee_id);
-CREATE INDEX IF NOT EXISTS idx_follows_follower ON follows(follower_id);
 CREATE INDEX IF NOT EXISTS idx_comments_post ON comments(post_id, created_at);
 `
 
