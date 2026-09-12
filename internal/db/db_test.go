@@ -1,0 +1,90 @@
+package db
+
+import (
+	"strings"
+	"testing"
+
+	"cdc/internal/models"
+)
+
+func TestOpenMigratesAndIndexes(t *testing.T) {
+	gdb := OpenTest(t)
+
+	var names []string
+	if err := gdb.Raw("SELECT name FROM sqlite_master WHERE type IN ('table','index') AND name LIKE 'idx_%'").Scan(&names).Error; err != nil {
+		t.Fatal(err)
+	}
+	for _, idx := range []string{"idx_posts_created", "idx_posts_popular", "idx_posts_author", "idx_posts_comm", "idx_votes_user", "idx_follows_followee", "idx_follows_follower", "idx_comments_post"} {
+		if !containsIdx(names, idx) {
+			t.Errorf("falta el índice %s; presentes: %v", idx, names)
+		}
+	}
+}
+
+func TestForeignKeysEnabled(t *testing.T) {
+	gdb := OpenTest(t)
+	var fk string
+	if err := gdb.Raw("PRAGMA foreign_keys").Scan(&fk).Error; err != nil {
+		t.Fatal(err)
+	}
+	if fk != "1" {
+		t.Errorf("foreign_keys debería estar ON, está %q", fk)
+	}
+}
+
+func TestKindCheckConstraint(t *testing.T) {
+	gdb := OpenTest(t)
+	u := models.User{Username: "tester", PasswordHash: "x", CreatedAt: models.Now()}
+	if err := gdb.Create(&u).Error; err != nil {
+		t.Fatal(err)
+	}
+	bad := models.Post{AuthorID: u.ID, Kind: "medium", Content: "x", CreatedAt: models.Now()}
+	if err := gdb.Create(&bad).Error; err == nil {
+		t.Fatal("debería rechazar kind=medium por CHECK")
+	}
+}
+
+func TestSeedIdempotente(t *testing.T) {
+	gdb := OpenTest(t)
+	if err := Seed(gdb); err != nil {
+		t.Fatal(err)
+	}
+	if err := Seed(gdb); err != nil {
+		t.Fatal(err)
+	}
+	var users, posts int64
+	gdb.Model(&models.User{}).Count(&users)
+	gdb.Model(&models.Post{}).Count(&posts)
+	if users == 0 || posts == 0 {
+		t.Fatalf("seed vacío: users=%d posts=%d", users, posts)
+	}
+}
+
+func TestSeedPointsConsistent(t *testing.T) {
+	gdb := OpenTest(t)
+	if err := Seed(gdb); err != nil {
+		t.Fatal(err)
+	}
+	type row struct {
+		ID     uint
+		Points int
+		Sum    int
+	}
+	var rows []row
+	gdb.Raw(`SELECT p.id, p.points, COALESCE((SELECT SUM(value) FROM votes v WHERE v.post_id = p.id), 0) AS sum
+	         FROM posts p`).Scan(&rows)
+	for _, r := range rows {
+		if r.Points != r.Sum {
+			t.Errorf("post %d: points=%d != suma votos=%d", r.ID, r.Points, r.Sum)
+		}
+	}
+}
+
+func containsIdx(xs []string, s string) bool {
+	for _, x := range xs {
+		if strings.TrimSpace(x) == s {
+			return true
+		}
+	}
+	return false
+}
