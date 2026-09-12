@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -20,7 +21,7 @@ type Page struct {
 	CSRF  string
 }
 
-func newTemplate() (*template.Template, error) {
+func newTemplates() (map[string]*template.Template, error) {
 	funcs := template.FuncMap{
 		"relTime": relTime,
 		"num":     num,
@@ -28,25 +29,49 @@ func newTemplate() (*template.Template, error) {
 		"preview": preview,
 		"dict":    dict,
 	}
-	return template.New("cdc").Funcs(funcs).ParseFS(web.Templates, "templates/*.html", "templates/partials/*.html")
+	pages := []string{"index", "login", "register", "post", "profile", "community"}
+	out := make(map[string]*template.Template, len(pages))
+	for _, p := range pages {
+		t, err := template.New("cdc").Funcs(funcs).ParseFS(web.Templates,
+			"templates/base.html",
+			"templates/"+p+".html",
+			"templates/partials/*.html")
+		if err != nil {
+			return nil, err
+		}
+		out[p] = t
+	}
+	return out, nil
 }
 
 func (s *Server) page(w http.ResponseWriter, r *http.Request, title string) Page {
 	return Page{Title: title, User: ctxUser(r), CSRF: tokenOf(s.secret, currentUserID(r))}
 }
 
-func (s *Server) render(w http.ResponseWriter, r *http.Request, _ string, data any, status int) {
+func (s *Server) render(w http.ResponseWriter, r *http.Request, name string, data any, status int) {
+	t, ok := s.tmpls[name]
+	if !ok {
+		http.Error(w, "plantilla desconocida", http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
-	if err := s.tmpl.ExecuteTemplate(w, "layout", data); err != nil {
+	if err := t.ExecuteTemplate(w, "layout", data); err != nil {
+		log.Printf("render %s: %v", name, err)
 		http.Error(w, "error al renderizar", http.StatusInternalServerError)
 	}
 }
 
 func (s *Server) renderPartial(w http.ResponseWriter, r *http.Request, name string, data any, status int) {
+	t, ok := s.tmpls["index"]
+	if !ok {
+		http.Error(w, "plantilla desconocida", http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
-	if err := s.tmpl.ExecuteTemplate(w, name, data); err != nil {
+	if err := t.ExecuteTemplate(w, name, data); err != nil {
+		log.Printf("render partial %s: %v", name, err)
 		http.Error(w, "error al renderizar", http.StatusInternalServerError)
 	}
 }
