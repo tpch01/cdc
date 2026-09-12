@@ -1,0 +1,10 @@
+@import "tailwindcss";
+
+@theme {
+  --color-damasco: #F4A259;
+  --color-naranja: #E86A17;
+  --color-crema: #FFF7EE;
+  --color-tinta: #1A1A1A;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}

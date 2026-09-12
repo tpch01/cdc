@@ -1,0 +1,15 @@
+{{define "vote"}}
+<div id="vote-{{.Post.ID}}" class="flex items-center gap-1 font-mono">
+  <form hx-post="/posts/{{.Post.ID}}/vote?dir=up" hx-target="#vote-{{.Post.ID}}" hx-swap="outerHTML">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <button {{if or (not .Me) (eq .Post.MyVote 1)}}disabled{{end}}
+      class="w-8 h-8 border-2 border-tinta text-sm {{if eq .Post.MyVote 1}}bg-naranja text-white{{else}}bg-white{{end}}">▲</button>
+  </form>
+  <span class="px-2 text-lg font-bold {{if lt .Post.Points 0}}text-naranja{{end}}">{{num .Post.Points}}</span>
+  <form hx-post="/posts/{{.Post.ID}}/vote?dir=down" hx-target="#vote-{{.Post.ID}}" hx-swap="outerHTML">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <button {{if or (not .Me) (eq .Post.MyVote -1)}}disabled{{end}}
+      class="w-8 h-8 border-2 border-tinta text-sm {{if eq .Post.MyVote -1}}bg-naranja text-white{{else}}bg-white{{end}}">▼</button>
+  </form>
+</div>
+{{end}}

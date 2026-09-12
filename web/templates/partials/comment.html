@@ -1,0 +1,10 @@
+{{define "comment"}}
+<article class="border-2 border-tinta bg-white p-4 mb-3">
+  <div class="flex items-center gap-2 font-mono text-xs text-tinta/70 mb-1">
+    <img src="{{avatar .AuthorUsername}}" alt="" width="16" height="16" class="border border-tinta">
+    <a href="/u/{{.AuthorUsername}}" class="font-bold text-tinta">@{{.AuthorUsername}}</a>
+    <span>·</span><span>{{relTime .CreatedAt}}</span>
+  </div>
+  <p class="text-sm whitespace-pre-wrap">{{.Content}}</p>
+</article>
+{{end}}
