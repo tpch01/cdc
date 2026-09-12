@@ -2,6 +2,8 @@ package db
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/glebarez/sqlite"
@@ -22,6 +24,11 @@ CREATE INDEX IF NOT EXISTS idx_comments_post ON comments(post_id, created_at);
 `
 
 func Open(path string) (*gorm.DB, error) {
+	if dir := filepath.Dir(path); dir != "." && dir != "" {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return nil, fmt.Errorf("crear directorio %s: %w", dir, err)
+		}
+	}
 	gdb, err := gorm.Open(sqlite.Open(path), &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Warn),
 	})
