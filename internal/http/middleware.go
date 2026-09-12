@@ -3,6 +3,7 @@ package http
 import (
 	"compress/gzip"
 	"context"
+	"io/fs"
 	"log"
 	"net/http"
 	"strings"
@@ -106,7 +107,11 @@ func (s *Server) withGzip(next http.Handler) http.Handler {
 }
 
 func (s *Server) staticHandler() http.Handler {
-	h := http.StripPrefix("/static/", http.FileServer(http.FS(web.Static)))
+	sub, err := fs.Sub(web.Static, "static")
+	if err != nil {
+		panic(err)
+	}
+	h := http.StripPrefix("/static/", http.FileServer(http.FS(sub)))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "public, max-age=86400")
 		h.ServeHTTP(w, r)

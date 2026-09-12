@@ -15,18 +15,18 @@ const ctxKeyUser ctxKey = iota
 
 type Server struct {
 	db      *gorm.DB
-	tmpl    *template.Template
+	tmpls   map[string]*template.Template
 	secret  []byte
 	mux     *http.ServeMux
 	handler http.Handler
 }
 
 func NewServer(gdb *gorm.DB, secret []byte) *Server {
-	tmpl, err := newTemplate()
+	tmpls, err := newTemplates()
 	if err != nil {
 		panic(err)
 	}
-	s := &Server{db: gdb, tmpl: tmpl, secret: secret}
+	s := &Server{db: gdb, tmpls: tmpls, secret: secret}
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /", s.handleFeed)
