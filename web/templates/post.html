@@ -1,0 +1,31 @@
+{{define "content"}}
+<article class="border-2 border-tinta bg-white p-6 mb-6">
+  <div class="flex items-center gap-2 font-mono text-xs text-tinta/70 mb-3">
+    <img src="{{avatar .Post.AuthorUsername}}" alt="" width="24" height="24" class="border border-tinta">
+    <a href="/u/{{.Post.AuthorUsername}}" class="font-bold text-tinta">@{{.Post.AuthorUsername}}</a>
+    <span>·</span><span>{{relTime .Post.CreatedAt}}</span>
+    {{if .Post.CommunitySlug}}<a href="/c/{{.Post.CommunitySlug}}" class="bg-crema border border-tinta px-1">#{{.Post.CommunityName}}</a>{{end}}
+  </div>
+  {{if eq .Post.Kind "long"}}<h1 class="text-2xl font-bold mb-3">{{.Post.Title}}</h1>{{end}}
+  <div class="whitespace-pre-wrap">{{.Post.Content}}</div>
+  <div class="mt-4">
+    {{template "vote" dict "Post" .Post "CSRF" .CSRF "Me" (not (eq .User nil))}}
+  </div>
+</article>
+<section id="comments">
+  <h2 class="font-mono font-bold mb-3">comentarios ({{num .CommentCount}})</h2>
+  {{if .User}}
+  <form method="post" action="/posts/{{.Post.ID}}/comments" class="border-2 border-tinta bg-white p-4 mb-4">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <textarea name="content" rows="3" maxlength="1000" placeholder="dejá tu comentario" class="w-full border-2 border-tinta px-2 py-1 mb-2"></textarea>
+    <div class="flex justify-between items-center font-mono text-xs">
+      <span>máx 1.000 caracteres</span>
+      <button class="border-2 border-tinta bg-damasco px-4 py-1 font-bold hover:bg-naranja hover:text-white">comentar</button>
+    </div>
+  </form>
+  {{else}}
+  <p class="font-mono text-sm border-2 border-dashed border-tinta bg-white p-4 mb-4"><a href="/login" class="underline">ingresá</a> para comentar</p>
+  {{end}}
+  {{range .Comments}}{{template "comment" .}}{{end}}
+</section>
+{{end}}

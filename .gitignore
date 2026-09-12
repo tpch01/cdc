@@ -1,7 +1,6 @@
 /cdc
 /data/
 /tools/
-web/static/css/style.css
 *.db
 *.db-wal
 *.db-shm

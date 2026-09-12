@@ -1,0 +1,12 @@
+{{define "follow_button"}}
+<div id="follow-{{.Username}}">
+{{if .IsSelf}}
+  <span class="font-mono text-xs border-2 border-tinta px-2 py-1">sos vos</span>
+{{else if .Me}}
+  <button hx-post="/users/{{.Username}}/follow" hx-target="#follow-{{.Username}}" hx-swap="outerHTML"
+    class="border-2 border-tinta px-3 py-1 font-mono text-sm {{if .Following}}bg-white{{else}}bg-damasco font-bold{{end}}">
+    {{if .Following}}✓ siguiendo{{else}}+ seguir{{end}}
+  </button>
+{{end}}
+</div>
+{{end}}

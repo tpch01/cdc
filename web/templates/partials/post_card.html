@@ -1,0 +1,22 @@
+{{define "post_card"}}
+<article class="border-2 border-tinta bg-white p-4 mb-4">
+  <div class="flex items-center gap-2 font-mono text-xs text-tinta/70 mb-2">
+    <img src="{{avatar .Post.AuthorUsername}}" alt="" width="20" height="20" class="border border-tinta">
+    <a href="/u/{{.Post.AuthorUsername}}" class="font-bold text-tinta">@{{.Post.AuthorUsername}}</a>
+    <span>·</span>
+    <span>{{relTime .Post.CreatedAt}}</span>
+    {{if .Post.CommunitySlug}}<a href="/c/{{.Post.CommunitySlug}}" class="bg-crema border border-tinta px-1">#{{.Post.CommunityName}}</a>{{end}}
+  </div>
+  {{if eq .Post.Kind "long"}}
+    <h3 class="font-bold text-lg mb-1"><a href="/posts/{{.Post.ID}}" class="hover:underline">{{.Post.Title}}</a></h3>
+    <p class="text-sm whitespace-pre-wrap">{{preview .Post.Content 200}}</p>
+    <a href="/posts/{{.Post.ID}}" class="font-mono text-xs text-naranja font-bold">leer más →</a>
+  {{else}}
+    <p class="whitespace-pre-wrap">{{.Post.Content}}</p>
+  {{end}}
+  <div class="flex items-center gap-4 mt-3">
+    {{template "vote" dict "Post" .Post "CSRF" .CSRF "Me" (not (eq .User nil))}}
+    <a href="/posts/{{.Post.ID}}#comments" class="font-mono text-xs text-tinta/70">comentarios ({{num .Post.CommentCount}})</a>
+  </div>
+</article>
+{{end}}

@@ -1,0 +1,12 @@
+{{define "content"}}
+<div class="max-w-sm mx-auto">
+  <h1 class="font-mono font-bold text-xl mb-4">ingresar</h1>
+  <form method="post" action="/login" class="border-2 border-tinta bg-white p-4 space-y-3">
+    {{if .Error}}<p class="font-mono text-xs text-naranja">{{.Error}}</p>{{end}}
+    <input name="username" placeholder="usuario" autocomplete="username" class="w-full border-2 border-tinta px-2 py-1">
+    <input name="password" type="password" placeholder="contraseña" autocomplete="current-password" class="w-full border-2 border-tinta px-2 py-1">
+    <button class="w-full border-2 border-tinta bg-damasco py-1 font-mono font-bold hover:bg-naranja hover:text-white">entrar</button>
+  </form>
+  <p class="font-mono text-xs mt-3 text-tinta/70">¿No tenés cuenta? <a href="/register" class="underline">registrate</a></p>
+</div>
+{{end}}

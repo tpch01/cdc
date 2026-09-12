@@ -1,0 +1,36 @@
+{{define "layout"}}<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} — cdc</title>
+<meta name="csrf" content="{{.CSRF}}">
+<link rel="stylesheet" href="/static/css/style.css">
+<script src="/static/js/htmx.min.js" defer></script>
+</head>
+<body class="bg-crema text-tinta font-sans">
+<header class="bg-damasco border-b-4 border-tinta">
+  <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+    <a href="/" class="font-mono font-bold text-2xl tracking-tight">cdc<span class="text-naranja">.</span></a>
+    <nav class="flex items-center gap-4 font-mono text-sm">
+      {{if .User}}
+      <a href="/u/{{.User.Username}}" class="border-2 border-tinta bg-white px-2 py-1">@{{.User.Username}}</a>
+      <form method="post" action="/logout" class="inline">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button class="border-2 border-tinta px-2 py-1 hover:bg-crema">salir</button>
+      </form>
+      {{else}}
+      <a href="/login" class="border-2 border-tinta px-2 py-1 hover:bg-crema">ingresar</a>
+      <a href="/register" class="border-2 border-tinta bg-white px-2 py-1 font-bold">registrarse</a>
+      {{end}}
+    </nav>
+  </div>
+</header>
+<main class="max-w-4xl mx-auto px-4 py-6">
+{{template "content" .}}
+</main>
+<footer class="max-w-4xl mx-auto px-4 pb-8 font-mono text-xs text-tinta/70">
+  cdc — comunidad retro · Go + SQLite + HTMX
+</footer>
+</body>
+</html>{{end}}

@@ -1,0 +1,22 @@
+{{define "content"}}
+<div class="border-2 border-tinta bg-white p-6 mb-6">
+  <div class="flex items-start justify-between gap-4">
+    <div class="flex items-center gap-4">
+      <img src="{{avatar .Profile.Username}}" alt="" width="64" height="64" class="border-2 border-tinta">
+      <div>
+        <h1 class="font-mono font-bold text-xl">@{{.Profile.Username}}</h1>
+        {{if .Profile.Bio}}<p class="text-sm mt-1">{{.Profile.Bio}}</p>{{end}}
+        <p class="font-mono text-xs text-tinta/70 mt-2">posts: {{num .Stats.Posts}} · seguidores: {{num .Stats.Followers}} · siguiendo: {{num .Stats.Following}}</p>
+      </div>
+    </div>
+    {{template "follow_button" dict "Username" .Profile.Username "Me" (not (eq .User nil)) "IsSelf" .IsSelf "Following" .Following}}
+  </div>
+</div>
+<div id="feed">
+  {{range .Posts}}
+    {{template "post_card" dict "Post" . "CSRF" $.CSRF "User" $.User}}
+  {{else}}
+    <p class="font-mono text-sm border-2 border-dashed border-tinta bg-white p-6 text-center">no publicó nada todavía.</p>
+  {{end}}
+</div>
+{{end}}
