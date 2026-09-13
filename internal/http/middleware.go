@@ -113,7 +113,7 @@ func (s *Server) staticHandler() http.Handler {
 	}
 	h := http.StripPrefix("/static/", http.FileServer(http.FS(sub)))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "public, max-age=86400")
+		w.Header().Set("Cache-Control", "public, max-age=0, must-revalidate")
 		h.ServeHTTP(w, r)
 	})
 }
