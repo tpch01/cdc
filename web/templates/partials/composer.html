@@ -1,5 +1,5 @@
 {{define "composer"}}
-<form method="post" action="/posts" class="border-2 border-tinta bg-white p-4 mb-6">
+<form method="post" action="/posts" id="composer" class="border-2 border-tinta bg-white p-4 mb-6">
   <input type="hidden" name="csrf" value="{{.CSRF}}">
   <div class="flex items-center gap-4 font-mono text-sm mb-3">
     <input type="radio" name="kind" value="short" id="k-short" checked class="sr-only">

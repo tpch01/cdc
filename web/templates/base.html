@@ -9,11 +9,16 @@
 <script src="/static/js/htmx.min.js" defer></script>
 </head>
 <body class="bg-crema text-tinta font-sans">
-<header class="bg-damasco border-b-4 border-tinta">
-  <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+<header class="sticky top-4 z-10 px-4 pt-4">
+  <div class="max-w-4xl mx-auto bg-damasco border-2 border-tinta px-4 py-3 flex items-center gap-4 flex-wrap">
     <a href="/" class="font-mono font-bold text-2xl tracking-tight">cdc<span class="text-naranja">.</span></a>
-    <nav class="flex items-center gap-4 font-mono text-sm">
+    <form method="get" action="/buscar" class="flex-1 min-w-44">
+      <input name="q" value="{{.Query}}" placeholder="buscar usuarios y posts…"
+        class="w-full border-2 border-tinta bg-white px-2 py-1 font-mono text-sm">
+    </form>
+    <nav class="flex items-center gap-2 font-mono text-sm">
       {{if .User}}
+      <a href="/#composer" class="border-2 border-tinta bg-white px-2 py-1 font-bold">+ crear post</a>
       <a href="/u/{{.User.Username}}" class="border-2 border-tinta bg-white px-2 py-1">@{{.User.Username}}</a>
       <form method="post" action="/logout" class="inline">
         <input type="hidden" name="csrf" value="{{.CSRF}}">
@@ -29,8 +34,30 @@
 <main class="max-w-4xl mx-auto px-4 py-6">
 {{template "content" .}}
 </main>
-<footer class="max-w-4xl mx-auto px-4 pb-8 font-mono text-xs text-tinta/70">
-  cdc — comunidad retro · Go + SQLite + HTMX
+<footer class="px-4 pt-6 pb-4">
+  <div class="max-w-4xl mx-auto border-2 border-tinta bg-white p-6 grid md:grid-cols-3 gap-6 font-mono text-xs text-tinta/70">
+    <div>
+      <p class="font-bold text-base text-tinta">cdc<span class="text-naranja">.</span></p>
+      <p class="mt-2 leading-relaxed">Comunidad retro: posts cortos, posts largos, puntos y comunidades. Sin algoritmos, sin ruido, sin notificaciones.</p>
+    </div>
+    {{if .Communities}}
+    <div>
+      <p class="font-bold text-tinta mb-2">comunidades</p>
+      <ul class="space-y-1">
+        {{range .Communities}}<li><a href="/c/{{.Slug}}" class="hover:underline">#{{.Name}}</a></li>{{end}}
+      </ul>
+    </div>
+    {{end}}
+    <div>
+      <p class="font-bold text-tinta mb-2">cdc</p>
+      <ul class="space-y-1">
+        <li><a href="/" class="hover:underline">inicio</a></li>
+        <li><a href="/buscar" class="hover:underline">buscar</a></li>
+        {{if .User}}<li><a href="/u/{{.User.Username}}" class="hover:underline">mi perfil</a></li>{{else}}<li><a href="/register" class="hover:underline">registrarse</a></li>{{end}}
+      </ul>
+    </div>
+  </div>
+  <p class="max-w-4xl mx-auto text-center font-mono text-xs text-tinta/50 pt-3">Go + SQLite + HTMX · sin JavaScript de frameworks</p>
 </footer>
 </body>
 </html>{{end}}

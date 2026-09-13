@@ -51,7 +51,7 @@ func Open(path string) (*gorm.DB, error) {
 			return nil, fmt.Errorf("%s: %w", pragma, err)
 		}
 	}
-	if err := gdb.AutoMigrate(&models.User{}, &models.Community{}, &models.Post{}, &models.Vote{}, &models.Follow{}, &models.Comment{}); err != nil {
+	if err := gdb.AutoMigrate(&models.User{}, &models.Community{}, &models.Post{}, &models.Vote{}, &models.Follow{}, &models.CommunityFollow{}, &models.Comment{}); err != nil {
 		return nil, fmt.Errorf("automigrate: %w", err)
 	}
 	if err := gdb.Exec(schemaIndexes).Error; err != nil {

@@ -101,9 +101,7 @@ func (s *Server) renderFeedError(w http.ResponseWriter, r *http.Request, msg str
 		PostErr: msg,
 	}
 	data.MoreURL = "/?tab=recientes&cursor=" + next
-	var comms []models.Community
-	s.db.Order("name ASC").Limit(50).Find(&comms)
-	data.Communities = comms
+	s.sidebarData(uid, &data)
 	s.render(w, r, "index", data, http.StatusUnprocessableEntity)
 }
 

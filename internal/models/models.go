@@ -42,6 +42,12 @@ type Follow struct {
 	CreatedAt  int64 `gorm:"not null"`
 }
 
+type CommunityFollow struct {
+	UserID      uint  `gorm:"primaryKey"`
+	CommunityID uint  `gorm:"primaryKey"`
+	CreatedAt   int64 `gorm:"not null"`
+}
+
 type Comment struct {
 	ID        uint   `gorm:"primaryKey"`
 	PostID    uint   `gorm:"not null"`
