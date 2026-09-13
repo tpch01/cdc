@@ -30,6 +30,7 @@ func NewServer(gdb *gorm.DB, secret []byte) *Server {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /", s.handleFeed)
+	mux.HandleFunc("GET /buscar", s.handleSearch)
 	mux.HandleFunc("GET /login", s.handleLoginForm)
 	mux.HandleFunc("POST /login", s.handleLogin)
 	mux.HandleFunc("GET /register", s.handleRegisterForm)
@@ -42,6 +43,7 @@ func NewServer(gdb *gorm.DB, secret []byte) *Server {
 	mux.HandleFunc("GET /users/{username}", s.handleProfile)
 	mux.HandleFunc("POST /users/{username}/follow", s.handleFollow)
 	mux.HandleFunc("GET /c/{slug}", s.handleCommunity)
+	mux.HandleFunc("POST /c/{slug}/follow", s.handleCommunityFollow)
 	mux.HandleFunc("GET /avatars/{username}", s.handleAvatar)
 	mux.Handle("GET /static/", s.staticHandler())
 

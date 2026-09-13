@@ -104,5 +104,15 @@ func Seed(gdb *gorm.DB) error {
 	if err := gdb.Create(&comments).Error; err != nil {
 		return err
 	}
+	communityFollows := []models.CommunityFollow{
+		{UserID: users[1].ID, CommunityID: communities[0].ID, CreatedAt: t(46)},
+		{UserID: users[1].ID, CommunityID: communities[2].ID, CreatedAt: t(46)},
+		{UserID: users[2].ID, CommunityID: communities[3].ID, CreatedAt: t(44)},
+		{UserID: users[3].ID, CommunityID: communities[1].ID, CreatedAt: t(42)},
+		{UserID: users[4].ID, CommunityID: communities[2].ID, CreatedAt: t(38)},
+	}
+	if err := gdb.Create(&communityFollows).Error; err != nil {
+		return err
+	}
 	return nil
 }

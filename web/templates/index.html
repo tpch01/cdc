@@ -12,6 +12,30 @@
     </div>
   </div>
   <aside class="space-y-6">
+    {{if .User}}
+    <div class="border-2 border-tinta bg-white p-4 font-mono text-sm">
+      <h2 class="font-bold mb-2">siguiendo</h2>
+      <ul class="space-y-1">
+        {{range .FollowingUsers}}<li class="flex items-center gap-2"><img src="{{avatar .Username}}" alt="" width="20" height="20" class="border border-tinta"><a href="/u/{{.Username}}" class="px-1 hover:bg-crema">@{{.Username}}</a></li>{{end}}
+      </ul>
+      {{if not .FollowingUsers}}<p class="text-xs text-tinta/70">todavía no seguís a nadie</p>{{end}}
+    </div>
+    <div class="border-2 border-tinta bg-white p-4 font-mono text-sm">
+      <h2 class="font-bold mb-2">mis comunidades</h2>
+      <ul class="space-y-1">
+        {{range .MyCommunities}}<li><a href="/c/{{.Slug}}" class="block px-2 py-1 hover:bg-crema">#{{.Name}}</a></li>{{end}}
+      </ul>
+      {{if not .MyCommunities}}<p class="text-xs text-tinta/70">seguí comunidades desde su página</p>{{end}}
+    </div>
+    {{if .Suggestions}}
+    <div class="border-2 border-tinta bg-white p-4 font-mono text-sm">
+      <h2 class="font-bold mb-2">sugerencias</h2>
+      <ul class="space-y-1">
+        {{range .Suggestions}}<li class="flex items-center gap-2"><img src="{{avatar .Username}}" alt="" width="20" height="20" class="border border-tinta"><a href="/u/{{.Username}}" class="px-1 hover:bg-crema">@{{.Username}}</a></li>{{end}}
+      </ul>
+    </div>
+    {{end}}
+    {{end}}
     <div class="border-2 border-tinta bg-white p-4 font-mono text-sm">
       <h2 class="font-bold mb-2">comunidades</h2>
       <ul class="space-y-1">

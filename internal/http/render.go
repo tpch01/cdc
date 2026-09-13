@@ -16,9 +16,11 @@ import (
 )
 
 type Page struct {
-	Title string
-	User  *models.User
-	CSRF  string
+	Title       string
+	User        *models.User
+	CSRF        string
+	Query       string
+	Communities []models.Community
 }
 
 func newTemplates() (map[string]*template.Template, error) {
@@ -29,7 +31,7 @@ func newTemplates() (map[string]*template.Template, error) {
 		"preview": preview,
 		"dict":    dict,
 	}
-	pages := []string{"index", "login", "register", "post", "profile", "community"}
+	pages := []string{"index", "login", "register", "post", "profile", "community", "search"}
 	out := make(map[string]*template.Template, len(pages))
 	for _, p := range pages {
 		t, err := template.New("cdc").Funcs(funcs).ParseFS(web.Templates,
@@ -45,7 +47,14 @@ func newTemplates() (map[string]*template.Template, error) {
 }
 
 func (s *Server) page(w http.ResponseWriter, r *http.Request, title string) Page {
-	return Page{Title: title, User: ctxUser(r), CSRF: tokenOf(s.secret, currentUserID(r))}
+	p := Page{
+		Title: title,
+		User:  ctxUser(r),
+		CSRF:  tokenOf(s.secret, currentUserID(r)),
+		Query: r.URL.Query().Get("q"),
+	}
+	s.db.Order("name ASC").Limit(50).Find(&p.Communities)
+	return p
 }
 
 func (s *Server) render(w http.ResponseWriter, r *http.Request, name string, data any, status int) {

@@ -36,13 +36,46 @@ func (s *Server) handleFeed(w http.ResponseWriter, r *http.Request) {
 		HasMore: hasMore,
 	}
 	data.MoreURL = "/?tab=" + tab + "&cursor=" + next
-	var comms []models.Community
-	s.db.Order("name ASC").Limit(50).Find(&comms)
-	data.Communities = comms
+	s.sidebarData(uid, &data)
 
 	if r.Header.Get("HX-Request") != "" {
 		s.renderPartial(w, r, "feed_items", data, http.StatusOK)
 		return
 	}
 	s.render(w, r, "index", data, http.StatusOK)
+}
+
+// sidebarData arma el contenido del sidebar: seguidos, comunidades seguidas
+// y sugerencias de usuarios. La lista completa de comunidades ya viene en Page.
+func (s *Server) sidebarData(uid uint, data *FeedData) {
+	if uid == 0 {
+		return
+	}
+	var follows []models.Follow
+	s.db.Where("follower_id = ?", uid).Order("created_at DESC").Limit(8).Find(&follows)
+	followedIDs := make([]uint, 0, len(follows))
+	for _, f := range follows {
+		followedIDs = append(followedIDs, f.FolloweeID)
+	}
+	if len(followedIDs) > 0 {
+		s.db.Where("id IN ?", followedIDs).Order("username ASC").Find(&data.FollowingUsers)
+	}
+	var cfs []models.CommunityFollow
+	s.db.Where("user_id = ?", uid).Order("created_at DESC").Limit(8).Find(&cfs)
+	commIDs := make([]uint, 0, len(cfs))
+	for _, cf := range cfs {
+		commIDs = append(commIDs, cf.CommunityID)
+	}
+	if len(commIDs) > 0 {
+		s.db.Where("id IN ?", commIDs).Order("name ASC").Find(&data.MyCommunities)
+	}
+	excluded := append([]uint{uid}, followedIDs...)
+	s.db.Model(&models.User{}).
+		Select("users.*, COUNT(posts.id) AS post_count").
+		Joins("LEFT JOIN posts ON posts.author_id = users.id").
+		Where("users.id NOT IN ?", excluded).
+		Group("users.id").
+		Order("post_count DESC, users.id ASC").
+		Limit(5).
+		Find(&data.Suggestions)
 }

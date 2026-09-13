@@ -51,10 +51,14 @@ make run     # build + servir
 
 - Registro / login / logout con CSRF
 - Feed con 3 pestañas: **recientes · populares · siguiendo** (paginación por cursor, sin OFFSET)
+- **Buscador** de usuarios y posts (`/buscar?q=…`, con escape de wildcards LIKE)
 - Posts cortos (≤300 caracteres) y largos (título + contenido ≤10.000, con comunidad)
 - Votos ↑↓ atómicos (puntos denormalizados en la misma transacción)
-- Comunidades (`/c/{slug}`), perfiles con stats, avatares identicon generados (sin imágenes)
-- Seguir usuarios, comentarios (≤1.000), "cargar más" con HTMX
+- **Comunidades** (`/c/{slug}`) con botón seguir/dejar de seguir (HTMX)
+- **Sidebar**: seguidos, mis comunidades, sugerencias de usuarios con más posts y comunidades
+- Perfiles con stats, avatares identicon generados (sin imágenes)
+- Header "isla" flotante y sticky con buscador y botón "+ crear post"
+- Comentarios (≤1.000), "cargar más" con HTMX
 - gzip en todo, cache headers en estáticos, queries verificadas con EXPLAIN QUERY PLAN
 
 ## Estructura

@@ -21,13 +21,16 @@ type FeedPost struct {
 
 type FeedData struct {
 	Page
-	Tab          string
-	Posts        []FeedPost
-	Cursor       string
-	MoreURL      string
-	HasMore      bool
-	Communities  []models.Community
-	PostErr      string
+	Tab             string
+	Posts           []FeedPost
+	Cursor          string
+	MoreURL         string
+	HasMore         bool
+	Communities     []models.Community
+	FollowingUsers  []models.User
+	MyCommunities   []models.Community
+	Suggestions     []models.User
+	PostErr         string
 }
 
 // feedQuery devuelve una página de posts (hasta feedLimit+1), el cursor del

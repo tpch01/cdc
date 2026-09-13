@@ -63,6 +63,13 @@ CREATE TABLE follows (
     CHECK (follower_id <> followee_id)            -- no auto-seguirse
 );
 
+CREATE TABLE community_follows (
+    user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    community_id INTEGER NOT NULL REFERENCES communities(id) ON DELETE CASCADE,
+    created_at   INTEGER NOT NULL,
+    PRIMARY KEY (user_id, community_id)           -- un follow por usuario por comunidad
+);
+
 CREATE TABLE comments (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     post_id    INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
@@ -90,7 +97,7 @@ CREATE INDEX idx_follows_followee ON follows(followee_id);           -- contador
 CREATE INDEX idx_comments_post ON comments(post_id, created_at);     -- detalle de post
 ```
 
-**Decisión documentada (ADR-8):** NO hay `idx_follows_follower`: la PK compuesta `(follower_id, followee_id)` ya cubre las búsquedas por `follower_id` como covering index (verificado con EXPLAIN QUERY PLAN — el feed "siguiendo" usa `SEARCH follows USING COVERING INDEX sqlite_autoindex_follows_1`).
+**Decisión documentada (ADR-8):** NO hay `idx_follows_follower`: la PK compuesta `(follower_id, followee_id)` ya cubre las búsquedas por `follower_id` como covering index (verificado con EXPLAIN QUERY PLAN — el feed "siguiendo" usa `SEARCH follows USING COVERING INDEX sqlite_autoindex_follows_1`). Igual razonamiento aplica a `community_follows`: la PK `(user_id, community_id)` cubre "mis comunidades".
 
 Los índices se crean con `CREATE INDEX IF NOT EXISTS` tras el AutoMigrate; el test `TestOpenMigratesAndIndexes` verifica que existan y `TestFeedUsesIndexes` que las queries del feed los usen.
 
