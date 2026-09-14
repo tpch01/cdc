@@ -1,15 +1,32 @@
 {{define "content"}}
-<div class="border-2 border-tinta bg-white p-6 mb-6">
-  <div class="flex items-start justify-between gap-4">
-    <div>
-      <h1 class="font-mono font-bold text-xl">#{{.Community.Name}}</h1>
-      {{if .Community.Description}}<p class="text-sm mt-1">{{.Community.Description}}</p>{{end}}
-      <p class="font-mono text-xs text-tinta/70 mt-2">posts: {{num .Total}}</p>
-    </div>
-    {{template "follow_community_button" dict "Slug" .Community.Slug "Me" (not (eq .User nil)) "Following" .Following}}
+<div class="border border-borde bg-bloque p-2 mb-3">
+  <div class="flex flex-wrap items-center gap-2">
+    <h1 class="font-mono text-lg">#{{.Community.Name}}</h1>
+    <span class="meta">{{num .Total}} hilos</span>
+    <span class="ml-auto flex items-center gap-1">
+      <a href="/c/{{.Community.Slug}}" class="btn {{if eq .Vista "lista"}}btn-primary{{end}}">Lista</a>
+      <a href="/c/{{.Community.Slug}}?vista=catalogo" class="btn {{if eq .Vista "catalogo"}}btn-primary{{end}}">Catálogo</a>
+      {{template "follow_community_button" dict "Slug" .Community.Slug "Me" (not (eq .User nil)) "Following" .Following}}
+    </span>
   </div>
+  {{if .Community.Description}}<p class="mt-1 text-xs">{{.Community.Description}}</p>{{end}}
 </div>
-<div id="feed">
-  {{template "feed_items" .}}
+{{if eq .Vista "catalogo"}}
+<div class="catalog-grid">
+  {{range .Threads}}
+  <a class="catalog-item" href="/posts/{{.ID}}">
+    <img class="thumb w-full" src="{{cover .ID}}" alt="">
+    <div class="mt-1 text-xs font-bold">{{if eq .Kind "long"}}{{preview .Title 60}}{{else}}{{preview .Content 60}}{{end}}</div>
+    <div class="meta">R: {{num .Replies}} · {{num .Points}} pts</div>
+  </a>
+  {{else}}<p class="empty">este board no tiene hilos todavía</p>{{end}}
 </div>
+{{else}}
+<div class="border border-borde bg-white">
+  {{range .Threads}}{{template "thread_row" .}}
+  {{else}}<p class="empty border-0">este board no tiene hilos todavía</p>{{end}}
+</div>
+{{end}}
+<div class="mt-3">{{template "pager" .}}</div>
+{{if .User}}<div class="mt-3">{{template "composer" .}}</div>{{end}}
 {{end}}

@@ -1,0 +1,14 @@
+{{define "profile_comment"}}
+<article class="reply mb-2" id="c{{.ID}}">
+  <div class="post-head">
+    <span class="meta">en
+      {{if .CommunitySlug}}<a href="/c/{{.CommunitySlug}}" class="tag">#{{.CommunityName}}</a>{{end}}
+      <a href="/posts/{{.PostID}}">{{if eq .PostKind "long"}}{{.PostTitle}}{{else}}{{preview .PostContent 60}}{{end}}</a>
+    </span>
+    <span class="meta">{{relTime .CreatedAt}}</span>
+    <span class="pts">{{num .Points}} pts</span>
+    <a href="/posts/{{.PostID}}#c{{.ID}}" class="no-underline">ver contexto</a>
+  </div>
+  <div class="whitespace-pre-wrap">{{body .Content}}</div>
+</article>
+{{end}}

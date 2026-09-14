@@ -1,0 +1,31 @@
+{{define "content"}}
+<h1 class="font-mono text-lg mb-2">tops</h1>
+<div class="grid gap-4 lg:grid-cols-2">
+  <section>
+    <h2 class="font-mono text-sm mb-1">posts</h2>
+    <div class="border border-borde bg-white">
+      {{range $i, $p := .Posts}}
+      <div class="rank-row">
+        <span class="rank-num">{{add $i 1}}</span>
+        <a href="/posts/{{$p.ID}}" class="min-w-0 flex-1 font-bold">{{if eq $p.Kind "long"}}{{$p.Title}}{{else}}{{preview $p.Content 60}}{{end}}</a>
+        {{if $p.CommunitySlug}}<a href="/c/{{$p.CommunitySlug}}" class="tag">#{{$p.CommunityName}}</a>{{end}}
+        <span class="pts">{{num $p.Points}} pts</span>
+      </div>
+      {{else}}<p class="empty border-0">todavía no hay posts</p>{{end}}
+    </div>
+  </section>
+  <section>
+    <h2 class="font-mono text-sm mb-1">usuarios</h2>
+    <div class="border border-borde bg-white">
+      {{range $i, $u := .Users}}
+      <div class="rank-row">
+        <span class="rank-num">{{add $i 1}}</span>
+        <a href="/u/{{$u.Username}}" class="min-w-0 flex-1 font-bold no-underline {{rankClass $u.Karma}}">@{{$u.Username}}</a>
+        <span class="meta">{{rank $u.Karma}}</span>
+        <span class="pts">{{num $u.Karma}} pts</span>
+      </div>
+      {{else}}<p class="empty border-0">todavía no hay usuarios</p>{{end}}
+    </div>
+  </section>
+</div>
+{{end}}

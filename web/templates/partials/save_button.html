@@ -1,0 +1,3 @@
+{{define "save_button"}}
+<button id="save-{{.PostID}}" hx-post="/posts/{{.PostID}}/save" hx-target="#save-{{.PostID}}" hx-swap="outerHTML" class="link-btn">{{if .Saved}}guardado{{else}}guardar{{end}}</button>
+{{end}}

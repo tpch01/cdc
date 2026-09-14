@@ -1,0 +1,15 @@
+{{define "content"}}
+<h1 class="font-mono text-lg mb-2">comunidades</h1>
+<div class="border border-borde bg-white">
+  {{range .Communities}}
+  <div class="thread-row">
+    <div class="flex flex-wrap items-center gap-2">
+      <a href="/c/{{.Slug}}" class="font-bold no-underline">#{{.Name}}</a>
+      <span class="meta">posts: {{num .Posts}} · miembros: {{num .Members}}</span>
+      <span class="ml-auto">{{template "follow_community_button" dict "Slug" .Slug "Me" (not (eq $.User nil)) "Following" .Following}}</span>
+    </div>
+    {{if .Description}}<p class="text-xs mt-0.5">{{.Description}}</p>{{end}}
+  </div>
+  {{else}}<p class="empty border-0">no hay comunidades todavía</p>{{end}}
+</div>
+{{end}}
