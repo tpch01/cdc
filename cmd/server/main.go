@@ -1,16 +1,25 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"log"
 	stdhttp "net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
 	"cdc/internal/config"
 	"cdc/internal/db"
-	apphttp "cdc/internal/http"
+	"cdc/internal/server"
 )
 
 func main() {
 	cfg := config.Load()
+	if err := cfg.Validate(); err != nil {
+		log.Fatalf("config: %v", err)
+	}
 	gdb, err := db.Open(cfg.DBPath)
 	if err != nil {
 		log.Fatalf("base de datos: %v", err)
@@ -18,9 +27,31 @@ func main() {
 	if err := db.Seed(gdb); err != nil {
 		log.Fatalf("seed: %v", err)
 	}
-	addr := ":" + cfg.Port
-	log.Printf("cdc escuchando en http://localhost%s", addr)
-	if err := stdhttp.ListenAndServe(addr, apphttp.NewServer(gdb, cfg.Secret)); err != nil {
-		log.Fatal(err)
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	srv := &stdhttp.Server{Addr: ":" + cfg.Port, Handler: server.NewServer(gdb, cfg.Secret)}
+	errCh := make(chan error, 1)
+	go func() { errCh <- srv.ListenAndServe() }()
+	log.Printf("cdc escuchando en http://localhost:%s", cfg.Port)
+
+	select {
+	case <-ctx.Done():
+		log.Println("apagando servidor…")
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := srv.Shutdown(shutdownCtx); err != nil {
+			log.Printf("shutdown: %v", err)
+		}
+	case err := <-errCh:
+		if err != nil && !errors.Is(err, stdhttp.ErrServerClosed) {
+			log.Fatalf("servidor: %v", err)
+		}
 	}
+
+	if err := db.Close(gdb); err != nil {
+		log.Printf("cerrar base de datos: %v", err)
+	}
+	log.Println("chau")
 }

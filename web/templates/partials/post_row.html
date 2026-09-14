@@ -1,0 +1,39 @@
+{{define "post_row"}}
+<article class="row" id="post-{{.Post.ID}}">
+  <a href="/posts/{{.Post.ID}}" class="no-underline"><img class="thumb" src="{{cover .Post.ID}}" width="72" height="54" alt=""></a>
+  <div class="min-w-0 flex-1">
+    <a href="/posts/{{.Post.ID}}" class="row-title">{{if eq .Post.Kind "long"}}{{.Post.Title}}{{else}}{{preview .Post.Content 90}}{{end}}</a>
+    <div class="meta mt-0.5">
+      @{{.Post.AuthorUsername}}{{if .Post.CommunitySlug}} · <a href="/c/{{.Post.CommunitySlug}}" class="tag">#{{.Post.CommunityName}}</a>{{end}} · {{relTime .Post.CreatedAt}}
+    </div>
+  </div>
+  <div class="row-stats">
+    <div class="pts">{{num .Post.Points}} pts</div>
+    <div class="text-tinta/70">{{num .Post.CommentCount}} com</div>
+    {{if .User}}
+    <div class="mt-0.5 flex items-center justify-end gap-1">
+      {{if eq .Ctx "saved"}}
+      <form class="inline" hx-post="/posts/{{.Post.ID}}/save" hx-target="#post-{{.Post.ID}}" hx-swap="outerHTML">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button class="link-btn">quitar</button>
+      </form>
+      {{else if eq .Ctx "hidden"}}
+      <form class="inline" hx-post="/posts/{{.Post.ID}}/hide" hx-target="#post-{{.Post.ID}}" hx-swap="outerHTML">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button class="link-btn">mostrar</button>
+      </form>
+      {{else}}
+      <form class="inline">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        {{template "save_button" dict "PostID" .Post.ID "Saved" .Post.Saved}}
+      </form>
+      <form class="inline" hx-post="/posts/{{.Post.ID}}/hide" hx-target="#post-{{.Post.ID}}" hx-swap="outerHTML">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button class="link-btn">ocultar</button>
+      </form>
+      {{end}}
+    </div>
+    {{end}}
+  </div>
+</article>
+{{end}}

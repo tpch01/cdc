@@ -83,3 +83,33 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 **Decisión:** Se eliminó `idx_follows_follower` por redundante. Solo `idx_follows_followee` (para contar seguidores por `followee_id`, que la PK no cubre como primer componente).
 
 **Consecuencias:** Un índice menos que mantener; el test `TestFeedUsesIndexes` verifica que ninguna query del feed haga SCAN de tabla. Lección general: siempre validar con EXPLAIN QUERY PLAN antes de crear índices "de manual".
+
+## ADR-9: Paginación numerada con OFFSET (reemplaza cursores)
+
+**Estado:** aceptada
+
+**Contexto:** La v1 paginaba por cursor (sin `OFFSET`) para mantener las páginas siguientes en O(log n). El rediseño "tablón" (`docs/design.md`) adopta la navegación numerada `[1][2][3]…[N]` de 4chan/Taringa, que necesita el total de páginas.
+
+**Decisión:** Feed y boards paginan con `LIMIT 20 OFFSET (pagina-1)*20` más un `COUNT(*)` por tab/board; el pager muestra una ventana de páginas y una página fuera de rango responde 404. Los índices de orden (`idx_posts_created`, `idx_posts_popular`, `idx_posts_bump`, `idx_posts_comm`) se mantienen y `TestFeedUsesIndexes` valida los planes con EXPLAIN QUERY PLAN.
+
+**Consecuencias:** Navegación familiar y direccionable por URL; `OFFSET` degrada en páginas profundas (O(offset)) y cada página suma una query de conteo. Aceptable a esta escala; si el volumen crece, se puede volver a keyset manteniendo la interfaz del pager.
+
+## ADR-10: "Último visitado" con cookie (sin tabla)
+
+**Estado:** aceptada
+
+**Contexto:** El rail derecho (estilo Reddit) muestra los últimos posts visitados. Registrar vistas en la base implicaría una tabla y una escritura por lectura, y no cubriría a los usuarios anónimos.
+
+**Decisión:** Al abrir un post, su ID se agrega al frente de la cookie `cdc_recent` (máximo 5, sin duplicados). El home resuelve los IDs contra la base y descarta los que ya no existen. La cookie es `HttpOnly`, `SameSite=Lax`, 30 días y `Secure` bajo TLS.
+
+**Consecuencias:** Funciona para anónimos y logueados, sin migración ni JavaScript. La cookie no va firmada: manipularla solo cambia qué posts se listan (los IDs inexistentes se descartan), sin impacto de seguridad. Si se quisiera historial completo o sincronizado entre dispositivos, habría que pasar a una tabla para usuarios logueados.
+
+## ADR-11: Guardados y ocultos como tablas propias; ocultar filtra listados
+
+**Estado:** aceptada
+
+**Contexto:** El perfil estilo Reddit necesita pestañas de guardados y ocultos, y "ocultar" debe sacar el post de los listados. No existía ninguna de las dos cosas.
+
+**Decisión:** Tablas `saved_posts` y `hidden_posts` con PK compuesta `(user_id, post_id)` y `created_at`, más índices `(user_id, created_at DESC)` para listar ordenado. Las acciones son toggles (`POST /posts/{id}/save|hide`) con respuesta HTMX que depende del target: partial del botón, o vacío para remover la fila. Ocultar agrega `posts.id NOT IN (SELECT post_id FROM hidden_posts WHERE user_id = ?)` a feeds, boards y búsqueda. Las pestañas `upvoted/downvoted/hidden/saved` del perfil son privadas del dueño.
+
+**Consecuencias:** El estado de guardado/oculto se resuelve por lote en `enrich` (2 queries extra solo con sesión). El filtrado con subconsulta usa el índice por `(user_id, post_id)` de la PK. El post oculto sigue accesible por URL y en tu perfil. Si en v2 se agregan "reportes" o "historial", conviene un modelo de interacciones unificado.

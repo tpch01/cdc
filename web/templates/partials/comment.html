@@ -1,10 +1,13 @@
 {{define "comment"}}
-<article class="border-2 border-tinta bg-white p-4 mb-3">
-  <div class="flex items-center gap-2 font-mono text-xs text-tinta/70 mb-1">
-    <img src="{{avatar .AuthorUsername}}" alt="" width="16" height="16" class="border border-tinta">
-    <a href="/u/{{.AuthorUsername}}" class="font-bold text-tinta">@{{.AuthorUsername}}</a>
-    <span>·</span><span>{{relTime .CreatedAt}}</span>
+<div class="reply" id="c{{.Comment.ID}}">
+  <div class="post-head">
+    <span class="{{rankClass .Comment.AuthorKarma}} font-bold">@{{.Comment.AuthorUsername}}</span>
+    <span class="text-tinta/60">{{absTime .Comment.CreatedAt}}</span>
+    <span class="text-tinta/60">No.{{.Comment.ID}}</span>
+    {{template "comment_vote" dict "Comment" .Comment "CSRF" .CSRF "Me" (not (eq .User nil))}}
+    <a href="?reply={{.Comment.ID}}#reply" class="no-underline">Responder</a>
   </div>
-  <p class="text-sm whitespace-pre-wrap">{{.Content}}</p>
-</article>
+  <div class="whitespace-pre-wrap">{{body .Comment.Content}}</div>
+  {{range .Comment.Children}}{{template "comment" (dict "Comment" . "CSRF" $.CSRF "User" $.User)}}{{end}}
+</div>
 {{end}}

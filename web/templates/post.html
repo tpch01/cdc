@@ -1,31 +1,49 @@
 {{define "content"}}
-<article class="border-2 border-tinta bg-white p-6 mb-6">
-  <div class="flex items-center gap-2 font-mono text-xs text-tinta/70 mb-3">
-    <img src="{{avatar .Post.AuthorUsername}}" alt="" width="24" height="24" class="border border-tinta">
-    <a href="/u/{{.Post.AuthorUsername}}" class="font-bold text-tinta">@{{.Post.AuthorUsername}}</a>
-    <span>·</span><span>{{relTime .Post.CreatedAt}}</span>
-    {{if .Post.CommunitySlug}}<a href="/c/{{.Post.CommunitySlug}}" class="bg-crema border border-tinta px-1">#{{.Post.CommunityName}}</a>{{end}}
-  </div>
-  {{if eq .Post.Kind "long"}}<h1 class="text-2xl font-bold mb-3">{{.Post.Title}}</h1>{{end}}
-  <div class="whitespace-pre-wrap">{{.Post.Content}}</div>
-  <div class="mt-4">
+<div class="max-w-4xl mx-auto">
+<article class="post" id="p{{.Post.ID}}">
+  <div class="post-head">
+    <span class="{{rankClass .Post.AuthorKarma}} font-bold">{{.Post.AuthorUsername}}</span>
+    <span class="text-tinta/60">{{absTime .Post.CreatedAt}}</span>
+    <span class="text-tinta/60">No.{{.Post.ID}}</span>
+    {{if .Post.CommunitySlug}}<a href="/c/{{.Post.CommunitySlug}}" class="tag">#{{.Post.CommunityName}}</a>{{end}}
     {{template "vote" dict "Post" .Post "CSRF" .CSRF "Me" (not (eq .User nil))}}
+    {{if .User}}
+    <form class="inline">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      {{template "save_button" dict "PostID" .Post.ID "Saved" .Post.Saved}}
+    </form>
+    <form class="inline">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      {{template "hide_button" dict "PostID" .Post.ID "Hidden" .Post.Hidden}}
+    </form>
+    {{end}}
+    <a href="#reply" class="no-underline">Responder</a>
+  </div>
+  <div class="post-body">
+    <img class="thumb" src="{{cover .Post.ID}}" width="72" height="54" alt="">
+    <div class="min-w-0 flex-1">
+      {{if eq .Post.Kind "long"}}<h1 class="text-base mb-1">{{.Post.Title}}</h1>{{end}}
+      <div class="whitespace-pre-wrap">{{body .Post.Content}}</div>
+    </div>
   </div>
 </article>
-<section id="comments">
-  <h2 class="font-mono font-bold mb-3">comentarios ({{num .CommentCount}})</h2>
-  {{if .User}}
-  <form method="post" action="/posts/{{.Post.ID}}/comments" class="border-2 border-tinta bg-white p-4 mb-4">
-    <input type="hidden" name="csrf" value="{{.CSRF}}">
-    <textarea name="content" rows="3" maxlength="1000" placeholder="dejá tu comentario" class="w-full border-2 border-tinta px-2 py-1 mb-2"></textarea>
-    <div class="flex justify-between items-center font-mono text-xs">
-      <span>máx 1.000 caracteres</span>
-      <button class="border-2 border-tinta bg-damasco px-4 py-1 font-bold hover:bg-naranja hover:text-white">comentar</button>
-    </div>
-  </form>
-  {{else}}
-  <p class="font-mono text-sm border-2 border-dashed border-tinta bg-white p-4 mb-4"><a href="/login" class="underline">ingresá</a> para comentar</p>
-  {{end}}
-  {{range .Comments}}{{template "comment" .}}{{end}}
+<section>
+  <h2 class="font-mono text-sm mb-2">respuestas ({{num .CommentCount}})</h2>
+  {{range .Tree}}{{template "comment" (dict "Comment" . "CSRF" $.CSRF "User" $.User)}}{{end}}
 </section>
+{{if .User}}
+<form id="reply" method="post" action="/posts/{{.Post.ID}}/comments" class="post mt-3">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  {{if .ReplyTo}}<input type="hidden" name="parent_id" value="{{.ReplyTo}}">
+  <p class="meta mb-1">respondiendo al comentario No.{{.ReplyTo}}</p>{{end}}
+  <textarea name="content" rows="4" maxlength="1000" placeholder="responder…" class="field mb-1">{{.Quote}}</textarea>
+  <div class="flex justify-between items-center font-mono text-xs">
+    <span>máximo 1.000 caracteres · usa &gt;&gt;número para citar</span>
+    <button class="btn btn-primary">responder</button>
+  </div>
+</form>
+{{else}}
+<p class="empty mt-3"><a href="/login">ingresa</a> para responder</p>
+{{end}}
+</div>
 {{end}}
