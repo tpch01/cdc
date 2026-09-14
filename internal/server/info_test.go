@@ -23,6 +23,8 @@ func TestInfoPages(t *testing.T) {
 		{"/soporte", "contacto"},
 		{"/acerca", "cómo está hecho"},
 		{"/legal", "privacidad"},
+		{"/noticias", "beta abierta"},
+		{"/blog", "tablón retro"},
 	}
 	for _, tc := range cases {
 		res, err := c.Get(ts + tc.path)
@@ -49,7 +51,7 @@ func TestFooterLinks(t *testing.T) {
 	}
 	body, _ := io.ReadAll(res.Body)
 	res.Body.Close()
-	for _, link := range []string{"/bienvenida", "/faq", "/reglas", "/soporte", "/acerca", "/legal"} {
+	for _, link := range []string{"/bienvenida", "/faq", "/reglas", "/soporte", "/acerca", "/legal", "/noticias", "/blog"} {
 		if !strings.Contains(string(body), `href="`+link+`"`) {
 			t.Errorf("el footer debería enlazar %s", link)
 		}
