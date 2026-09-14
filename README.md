@@ -1,6 +1,6 @@
 # cdc
 
-Red social retro: microblogging (posts cortos) + posts largos con votos, comunidades y comentarios. Inspirada en el estilo de identi.io y Taringa, con estética **flat retro** (naranja damasco, bordes cuadrados, colores sólidos) y máxima liviandad: **un solo binario, SQLite embebido, cero JavaScript de frameworks**.
+Red social retro: **tablón** híbrido entre Taringa (listas densas, puntos, tops, estadísticas) y Reddit (votos, hilos anidados, karma, comunidades) con piel de 4chan viejo (Yotsuba: fondo crema, bloques melocotón, links azules, `No.`, quotelinks `>>` y greentext `>`). Máxima liviandad: **un solo binario, SQLite embebido, cero JavaScript de frameworks**.
 
 ## Stack
 
@@ -10,14 +10,14 @@ Red social retro: microblogging (posts cortos) + posts largos con votos, comunid
 | Base de datos | SQLite (WAL) vía GORM + driver pure Go (sin CGO) |
 | Templates | html/template (server-side rendering, autoescape) |
 | Interactividad | HTMX 2.x (vendored, ~50 KB) |
-| Estilos | Tailwind CSS v4 (CLI standalone, CSS ~10 KB) |
+| Estilos | Tailwind CSS v4 (CLI standalone, CSS ~24 KB) |
 | Auth | argon2id + cookie firmada HMAC (sesiones sin estado) |
 
-Documentación: [arquitectura](docs/architecture.md) · [base de datos](docs/database.md) · [decisiones (ADRs)](docs/decisions.md) · [plan de implementación](docs/superpowers/plans/2026-09-12-comunidad-retro.md)
+Documentación: [diseño](docs/design.md) · [arquitectura](docs/architecture.md) · [base de datos](docs/database.md) · [decisiones (ADRs)](docs/decisions.md) · [plan de implementación](docs/superpowers/plans/2026-09-12-comunidad-retro.md)
 
 ## Requerimientos
 
-- Go ≥ 1.22 (probado con 1.27)
+- Go ≥ 1.27
 - `make`, `curl` (solo para generar el CSS la primera vez)
 
 ## Setup y uso
@@ -41,7 +41,8 @@ Abrí http://localhost:8080. El primer arranque crea `data/cdc.db` con datos dem
 ## Comandos útiles
 
 ```bash
-make test    # go test ./... (genera el CSS primero)
+make test    # go test ./...
+make test-race  # go test -race ./...
 make vet     # go vet ./...
 make css     # solo regenerar el CSS (Tailwind standalone, sin Node)
 make run     # build + servir
@@ -50,16 +51,21 @@ make run     # build + servir
 ## Funcionalidades
 
 - Registro / login / logout con CSRF
-- Feed con 3 pestañas: **recientes · populares · siguiendo** (paginación por cursor, sin OFFSET)
+- Feed con pestañas **recientes · destacados · activos · siguiendo** y **paginación numerada** `[1][2][3]…[N]` (ADR-9)
 - **Buscador** de usuarios y posts (`/buscar?q=…`, con escape de wildcards LIKE)
 - Posts cortos (≤300 caracteres) y largos (título + contenido ≤10.000, con comunidad)
-- Votos ↑↓ atómicos (puntos denormalizados en la misma transacción)
-- **Comunidades** (`/c/{slug}`) con botón seguir/dejar de seguir (HTMX)
-- **Sidebar**: seguidos, mis comunidades, sugerencias de usuarios con más posts y comunidades
-- Perfiles con stats, avatares identicon generados (sin imágenes)
-- Header "isla" flotante y sticky con buscador y botón "+ crear post"
-- Comentarios (≤1.000), "cargar más" con HTMX
-- gzip en todo, cache headers en estáticos, queries verificadas con EXPLAIN QUERY PLAN
+- Votos ↑↓ de posts **y comentarios** atómicos (puntos denormalizados en la misma transacción)
+- **Hilos anidados** con quotelinks `>>123`, greentext `>` y `Responder` que precarga la cita
+- **Perfil estilo Reddit** con pestañas: overview (posts + comentarios), comentarios, posts, votados +/−, ocultos y guardados (las cuatro últimas solo visibles para el dueño)
+- **Guardar y ocultar** posts desde el detalle y desde cada fila; ocultar los saca de feeds, boards y búsqueda
+- **Comunidades** (`/c/{slug}`) con vista **Lista** (OP + últimas respuestas) y **Catálogo** de portadas
+- **Tops** (`/tops`): ranking numerado de posts y usuarios; **/comunidades** con miembros y seguir
+- **Karma y rangos** (Novato → Leyenda) por usuario; rails estilo Reddit (izquierda: tu perfil, siguiendo, comunidades; derecha: estadísticas, top usuarios, boards y **último visitado**)
+- **Páginas de información**: `/bienvenida`, `/faq`, `/reglas`, `/soporte`, `/acerca`, `/legal`, `/noticias`, `/blog`, enlazadas desde el footer
+- Portadas y avatares SVG generados (sin imágenes), con cache de 24 h
+- gzip en todo, ETag en estáticos, queries verificadas con EXPLAIN QUERY PLAN
+- Páginas 404/500 propias, CSP + headers de seguridad, `robots.txt` y `sitemap.xml`
+- Apagado ordenado (SIGINT/SIGTERM + `PRAGMA optimize`)
 
 ## Estructura
 
@@ -70,13 +76,24 @@ internal/
   models/          modelos GORM
   db/              conexión, PRAGMAs, índices, seed
   auth/            argon2, sesiones HMAC, CSRF
-  http/            servidor, middleware, handlers, render, identicon
+  server/          servidor, middleware, handlers, paginación, render, viewmodels
+  identicon/       avatares SVG determinísticos
+  cover/           portadas SVG determinísticas
 web/
   embed.go         go:embed (templates + estáticos)
-  templates/       layout + páginas + partials HTMX
-  static/          input.css (tema) → style.css (generado), htmx.min.js
-docs/              architecture, database, decisions (ADRs), plan
+  templates/       layout + páginas + partials
+  static/          input.css (tema Yotsuba) → style.css (generado), htmx.min.js
+docs/              design, architecture, database, decisions (ADRs), plan
 ```
+
+## Docker
+
+```bash
+docker build -t cdc .
+docker run --rm -p 8080:8080 -e CDC_SECRET=cambiame -v cdc-data:/data cdc
+```
+
+La imagen es multi-stage (Go alpine → alpine), corre como usuario no root y guarda la BD en el volumen `/data`.
 
 ## Límites de validación
 
