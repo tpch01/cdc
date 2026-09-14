@@ -1,0 +1,12 @@
+{{define "pager"}}
+{{if gt .Pagination.TotalPages 1}}
+<nav class="pager" aria-label="paginación">
+  {{if .Pagination.PrevURL}}<a href="{{.Pagination.PrevURL}}">« anterior</a>{{end}}
+  {{range .Pagination.Links}}
+    {{if eq .Num 0}}<span>…</span>
+    {{else}}<a href="{{.URL}}" {{if .Current}}aria-current="page"{{end}}>{{.Num}}</a>{{end}}
+  {{end}}
+  {{if .Pagination.NextURL}}<a href="{{.Pagination.NextURL}}">siguiente »</a>{{end}}
+</nav>
+{{end}}
+{{end}}

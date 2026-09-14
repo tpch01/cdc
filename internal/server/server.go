@@ -1,0 +1,74 @@
+package server
+
+import (
+	"html/template"
+	"net/http"
+
+	"gorm.io/gorm"
+
+	"cdc/internal/models"
+)
+
+type ctxKey int
+
+const ctxKeyUser ctxKey = iota
+
+type Server struct {
+	db      *gorm.DB
+	tmpls   map[string]*template.Template
+	secret  []byte
+	mux     *http.ServeMux
+	handler http.Handler
+}
+
+func NewServer(gdb *gorm.DB, secret []byte) *Server {
+	tmpls, err := newTemplates()
+	if err != nil {
+		panic(err)
+	}
+	s := &Server{db: gdb, tmpls: tmpls, secret: secret}
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("GET /{$}", s.handleFeed)
+	mux.HandleFunc("GET /buscar", s.handleSearch)
+	mux.HandleFunc("GET /tops", s.handleTops)
+	mux.HandleFunc("GET /comunidades", s.handleCommunities)
+	mux.HandleFunc("GET /login", s.handleLoginForm)
+	mux.HandleFunc("POST /login", s.handleLogin)
+	mux.HandleFunc("GET /register", s.handleRegisterForm)
+	mux.HandleFunc("POST /register", s.handleRegister)
+	mux.HandleFunc("POST /logout", s.handleLogout)
+	mux.HandleFunc("POST /posts", s.handlePublish)
+	mux.HandleFunc("GET /posts/{id}", s.handlePostDetail)
+	mux.HandleFunc("POST /posts/{id}/vote", s.handleVote)
+	mux.HandleFunc("POST /posts/{id}/save", s.handleSave)
+	mux.HandleFunc("POST /posts/{id}/hide", s.handleHide)
+	mux.HandleFunc("POST /posts/{id}/comments", s.handleComment)
+	mux.HandleFunc("POST /comments/{id}/vote", s.handleCommentVote)
+	mux.HandleFunc("GET /u/{username}", s.handleProfile)
+	mux.HandleFunc("GET /users/{username}", s.handleProfile)
+	mux.HandleFunc("POST /u/{username}/follow", s.handleFollow)
+	mux.HandleFunc("POST /users/{username}/follow", s.handleFollow)
+	mux.HandleFunc("GET /c/{slug}", s.handleCommunity)
+	mux.HandleFunc("POST /c/{slug}/follow", s.handleCommunityFollow)
+	mux.HandleFunc("GET /avatars/{username}", s.handleAvatar)
+	mux.HandleFunc("GET /covers/{id}", s.handleCover)
+	mux.HandleFunc("GET /robots.txt", s.handleRobots)
+	mux.HandleFunc("GET /sitemap.xml", s.handleSitemap)
+	s.registerInfoRoutes(mux)
+	mux.Handle("GET /static/", s.staticHandler())
+	mux.HandleFunc("/", s.notFound)
+
+	s.mux = mux
+	s.handler = s.withMiddleware(mux)
+	return s
+}
+
+func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	s.handler.ServeHTTP(w, r)
+}
+
+func ctxUser(r *http.Request) *models.User {
+	u, _ := r.Context().Value(ctxKeyUser).(*models.User)
+	return u
+}

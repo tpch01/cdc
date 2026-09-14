@@ -1,0 +1,139 @@
+package server
+
+import (
+	"compress/gzip"
+	"context"
+	"log"
+	"net/http"
+	"strings"
+	"time"
+
+	"cdc/internal/auth"
+	"cdc/internal/models"
+)
+
+func (s *Server) withMiddleware(next http.Handler) http.Handler {
+	return withSecurityHeaders(s.withSession(s.withCSRF(s.withGzip(s.withRecover(logger(next))))))
+}
+
+const contentSecurityPolicy = "default-src 'self'; script-src 'self'; style-src 'self'; " +
+	"img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+
+func withSecurityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Security-Policy", contentSecurityPolicy)
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("Referrer-Policy", "same-origin")
+		if isHTTPS(r) {
+			h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// isHTTPS detecta TLS directo o terminado en un reverse proxy.
+func isHTTPS(r *http.Request) bool {
+	return r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"
+}
+
+func logger(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		next.ServeHTTP(w, r)
+		log.Printf("%s %s %s", r.Method, r.URL.Path, time.Since(start))
+	})
+}
+
+func (s *Server) withRecover(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if rec := recover(); rec != nil {
+				log.Printf("panic: %v", rec)
+				http.Error(w, "error interno", http.StatusInternalServerError)
+			}
+		}()
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (s *Server) withSession(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var user *models.User
+		if c, err := r.Cookie(auth.CookieName); err == nil {
+			if sess, ok := auth.VerifySession(s.secret, c.Value); ok {
+				var u models.User
+				if err := s.db.First(&u, sess.UserID).Error; err == nil {
+					user = &u
+				}
+			}
+		}
+		if user != nil && models.Now()-user.LastSeen > presenceWindow {
+			now := models.Now()
+			if err := s.db.Model(&models.User{}).Where("id = ?", user.ID).
+				UpdateColumn("last_seen", now).Error; err == nil {
+				user.LastSeen = now
+			}
+		}
+		ctx := context.WithValue(r.Context(), ctxKeyUser, user)
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+
+const (
+	presenceWindow = 60  // throttle de escritura de last_seen
+	onlineWindow   = 300 // ventana para considerar a alguien online
+)
+
+func (s *Server) withCSRF(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			if user := ctxUser(r); user != nil {
+				token := r.FormValue("csrf")
+				if token == "" {
+					token = r.Header.Get("X-CSRF-Token")
+				}
+				if !auth.ValidCSRF(s.secret, user.ID, token) {
+					http.Error(w, "csrf inválido", http.StatusForbidden)
+					return
+				}
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+type gzipWriter struct {
+	http.ResponseWriter
+	zw *gzip.Writer
+}
+
+func (g *gzipWriter) Write(b []byte) (int, error) { return g.zw.Write(b) }
+
+func (g *gzipWriter) WriteHeader(code int) {
+	g.Header().Del("Content-Length")
+	g.ResponseWriter.WriteHeader(code)
+}
+
+func (g *gzipWriter) Flush() {
+	g.zw.Flush()
+	if f, ok := g.ResponseWriter.(http.Flusher); ok {
+		f.Flush()
+	}
+}
+
+func (s *Server) withGzip(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+			next.ServeHTTP(w, r)
+			return
+		}
+		w.Header().Set("Content-Encoding", "gzip")
+		w.Header().Add("Vary", "Accept-Encoding")
+		zw := gzip.NewWriter(w)
+		defer zw.Close()
+		gw := &gzipWriter{ResponseWriter: w, zw: zw}
+		next.ServeHTTP(gw, r)
+	})
+}

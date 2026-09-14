@@ -1,13 +1,54 @@
 {{define "content"}}
-<div class="max-w-sm mx-auto">
-  <h1 class="font-mono font-bold text-xl mb-4">registrarse</h1>
-  <form method="post" action="/register" class="border-2 border-tinta bg-white p-4 space-y-3">
-    {{if .Error}}<p class="font-mono text-xs text-naranja">{{.Error}}</p>{{end}}
-    <input name="username" placeholder="usuario (3-20: minúsculas, números, _)" autocomplete="username" class="w-full border-2 border-tinta px-2 py-1">
-    <input name="password" type="password" placeholder="contraseña (mínimo 8)" autocomplete="new-password" class="w-full border-2 border-tinta px-2 py-1">
-    <input name="password2" type="password" placeholder="repetí la contraseña" autocomplete="new-password" class="w-full border-2 border-tinta px-2 py-1">
-    <button class="w-full border-2 border-tinta bg-damasco py-1 font-mono font-bold hover:bg-naranja hover:text-white">crear cuenta</button>
-  </form>
-  <p class="font-mono text-xs mt-3 text-tinta/70">¿Ya tenés cuenta? <a href="/login" class="underline">ingresá</a></p>
+<div class="mx-auto grid max-w-3xl gap-4 md:grid-cols-[minmax(0,1fr)_18rem]">
+  <div>
+    <h1 class="font-mono text-lg mb-2">registrarse</h1>
+    <div class="post p-0">
+      <div class="post-titlebar">cdc. — crear cuenta</div>
+      <form method="post" action="/register" class="space-y-2 p-2">
+        {{if .Error}}<p class="form-error">{{.Error}}</p>{{end}}
+        <div>
+          <label for="username" class="meta block">usuario</label>
+          <input id="username" name="username" autocomplete="username" class="field" autofocus>
+          <p class="meta mt-0.5">3-20 caracteres: minúsculas, números y _</p>
+        </div>
+        <div>
+          <label for="password" class="meta block">contraseña</label>
+          <input id="password" name="password" type="password" autocomplete="new-password" class="field">
+          <p class="meta mt-0.5">mínimo 8 caracteres</p>
+        </div>
+        <div>
+          <label for="password2" class="meta block">repite la contraseña</label>
+          <input id="password2" name="password2" type="password" autocomplete="new-password" class="field">
+        </div>
+        <button class="btn btn-primary w-full">crear cuenta</button>
+      </form>
+    </div>
+    <p class="font-mono text-xs mt-2">¿Ya tienes cuenta? <a href="/login">ingresa</a></p>
+  </div>
+  <aside class="space-y-3">
+    <details class="sidebar-card" open>
+      <summary>qué puedes hacer</summary>
+      <ul class="mt-1 space-y-0.5 font-mono text-xs">
+        <li>publicar posts cortos y largos</li>
+        <li>votar posts y comentarios</li>
+        <li>seguir comunidades y usuarios</li>
+        <li>citar con &gt;&gt;número</li>
+      </ul>
+    </details>
+    <details class="sidebar-card" open>
+      <summary>la comunidad</summary>
+      <ul class="mt-1 space-y-0.5 font-mono text-xs">
+        <li class="flex justify-between"><span>miembros</span><span>{{num .Stats.Members}}</span></li>
+        <li class="flex justify-between"><span>posts</span><span>{{num .Stats.Posts}}</span></li>
+        <li class="flex justify-between"><span>comentarios</span><span>{{num .Stats.Comments}}</span></li>
+        <li class="flex justify-between"><span>online</span><span>{{num .Stats.Online}}</span></li>
+      </ul>
+    </details>
+    <details class="sidebar-card" open>
+      <summary>cdc.</summary>
+      <p class="mt-1 font-mono text-xs text-tinta/70">sin trackers · sin algoritmos · un solo binario</p>
+      <p class="mt-1 font-mono text-xs">cuenta demo: <b>admin</b> / <b>demo1234</b></p>
+    </details>
+  </aside>
 </div>
 {{end}}

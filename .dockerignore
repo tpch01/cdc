@@ -1,0 +1,11 @@
+.git
+.github
+.gitignore
+cdc
+data
+docs
+tools
+*.db
+*.db-wal
+*.db-shm
+.DS_Store

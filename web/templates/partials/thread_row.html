@@ -1,0 +1,17 @@
+{{define "thread_row"}}
+<article class="thread-row">
+  <div class="flex gap-2">
+    <a href="/posts/{{.ID}}" class="no-underline"><img class="thumb" src="{{cover .ID}}" width="72" height="54" alt=""></a>
+    <div class="min-w-0 flex-1">
+      <a href="/posts/{{.ID}}" class="row-title">{{if eq .Kind "long"}}{{.Title}}{{else}}{{preview .Content 90}}{{end}}</a>
+      <div class="meta mt-0.5">
+        @{{.AuthorUsername}} · No.{{.ID}} · {{relTime .CreatedAt}} · {{num .Points}} pts · <a href="/posts/{{.ID}}" class="no-underline">R: {{num .Replies}}</a>
+      </div>
+      <div class="thread-replies">
+        {{range .LastReplies}}<div><a href="/posts/{{$.ID}}#c{{.ID}}" class="quote-link no-underline">&gt;&gt;{{.ID}}</a> @{{.AuthorUsername}}: {{preview .Content 70}}</div>
+        {{else}}<div class="text-tinta/50">sin respuestas todavía</div>{{end}}
+      </div>
+    </div>
+  </div>
+</article>
+{{end}}

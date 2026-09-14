@@ -5,59 +5,69 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.Title}} — cdc</title>
 <meta name="csrf" content="{{.CSRF}}">
+<meta name="htmx-config" content='{"allowEval":false}'>
+<meta name="description" content="{{.Description}}">
+<meta property="og:title" content="{{.Title}} — cdc">
+<meta property="og:description" content="{{.Description}}">
+<meta property="og:type" content="{{if .OGType}}{{.OGType}}{{else}}website{{end}}">
+<meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="/static/css/style.css">
 <script src="/static/js/htmx.min.js" defer></script>
 </head>
-<body class="bg-crema text-tinta font-sans">
-<header class="bg-damasco pt-6 pb-4 px-4">
-  <div class="max-w-4xl mx-auto flex items-center gap-4 flex-wrap">
-    <a href="/" class="font-mono font-bold text-2xl tracking-tight">cdc<span class="text-naranja">.</span></a>
-    <form method="get" action="/buscar" class="flex-1 min-w-44">
-      <input name="q" value="{{.Query}}" placeholder="buscar usuarios y posts…"
-        class="w-full border-2 border-tinta bg-white px-2 py-1 font-mono text-sm">
+<body>
+<header class="site-header">
+  <div class="max-w-6xl xl:max-w-7xl mx-auto flex flex-wrap items-center gap-x-4 gap-y-2">
+    <a href="/" class="logo shrink-0">cdc<span class="text-titulo">.</span></a>
+    <nav class="flex items-center gap-1 font-mono text-xs">
+      <a href="/" class="nav-link" {{if eq .Nav "posts"}}aria-current="page"{{end}}>Posts</a>
+      <a href="/comunidades" class="nav-link" {{if eq .Nav "comunidades"}}aria-current="page"{{end}}>Comunidades</a>
+      <a href="/tops" class="nav-link" {{if eq .Nav "tops"}}aria-current="page"{{end}}>Tops</a>
+    </nav>
+    <form method="get" action="/buscar" class="order-last w-full sm:order-none sm:w-auto sm:max-w-md sm:flex-1">
+      <input name="q" value="{{.Query}}" placeholder="buscar usuarios y posts…" aria-label="buscar usuarios y posts" class="field">
     </form>
-    <nav class="flex items-center gap-2 font-mono text-sm">
+    <nav class="ml-auto flex shrink-0 items-center gap-1 font-mono text-xs">
       {{if .User}}
-      <a href="/#composer" class="border-2 border-tinta bg-white px-2 py-1 font-bold">+ crear post</a>
-      <a href="/u/{{.User.Username}}" class="border-2 border-tinta bg-white px-2 py-1">@{{.User.Username}}</a>
+      <a href="/#composer" class="btn btn-primary">+ publicar</a>
+      <a href="/u/{{.User.Username}}" class="btn">@{{.User.Username}}</a>
       <form method="post" action="/logout" class="inline">
         <input type="hidden" name="csrf" value="{{.CSRF}}">
-        <button class="border-2 border-tinta px-2 py-1 hover:bg-crema">salir</button>
+        <button class="btn">salir</button>
       </form>
       {{else}}
-      <a href="/login" class="border-2 border-tinta px-2 py-1 hover:bg-crema">ingresar</a>
-      <a href="/register" class="border-2 border-tinta bg-white px-2 py-1 font-bold">registrarse</a>
+      <a href="/login" class="btn">ingresar</a>
+      <a href="/register" class="btn btn-primary">registrarse</a>
       {{end}}
     </nav>
   </div>
 </header>
-<main class="max-w-4xl mx-auto px-4 py-6">
+<main class="max-w-6xl xl:max-w-7xl mx-auto w-full flex-1 px-2 py-3 break-words">
 {{template "content" .}}
 </main>
-<footer class="px-4 pt-6 pb-4">
-  <div class="max-w-4xl mx-auto border-2 border-tinta bg-white p-6 grid md:grid-cols-3 gap-6 font-mono text-xs text-tinta/70">
-    <div>
-      <p class="font-bold text-base text-tinta">cdc<span class="text-naranja">.</span></p>
-      <p class="mt-2 leading-relaxed">Comunidad retro: posts cortos, posts largos, puntos y comunidades. Sin algoritmos, sin ruido, sin notificaciones.</p>
-    </div>
-    {{if .Communities}}
-    <div>
-      <p class="font-bold text-tinta mb-2">comunidades</p>
-      <ul class="space-y-1">
-        {{range .Communities}}<li><a href="/c/{{.Slug}}" class="hover:underline">#{{.Name}}</a></li>{{end}}
-      </ul>
-    </div>
-    {{end}}
-    <div>
-      <p class="font-bold text-tinta mb-2">cdc</p>
-      <ul class="space-y-1">
-        <li><a href="/" class="hover:underline">inicio</a></li>
-        <li><a href="/buscar" class="hover:underline">buscar</a></li>
-        {{if .User}}<li><a href="/u/{{.User.Username}}" class="hover:underline">mi perfil</a></li>{{else}}<li><a href="/register" class="hover:underline">registrarse</a></li>{{end}}
-      </ul>
-    </div>
+<footer class="mt-2 border-t border-borde bg-fondo px-4 py-3">
+  <div class="max-w-6xl xl:max-w-7xl mx-auto font-mono text-xs">
+    <nav aria-label="principal" class="flex flex-wrap items-stretch justify-end">
+      <a href="/" class="border border-titulo bg-fondo px-2 py-0.5 font-bold text-titulo no-underline">inicio</a>
+      <a href="/noticias" class="border border-titulo bg-fondo px-2 py-0.5 font-bold text-titulo no-underline">noticias</a>
+      <a href="/blog" class="border border-titulo bg-fondo px-2 py-0.5 font-bold text-titulo no-underline">blog</a>
+      <a href="/faq" class="border border-titulo bg-fondo px-2 py-0.5 font-bold text-titulo no-underline">faq</a>
+      <a href="/reglas" class="border border-titulo bg-fondo px-2 py-0.5 font-bold text-titulo no-underline">reglas</a>
+      <a href="/soporte" class="border border-titulo bg-fondo px-2 py-0.5 font-bold text-titulo no-underline">soporte</a>
+      <a href="/acerca#publicidad" class="border border-titulo bg-fondo px-2 py-0.5 font-bold text-titulo no-underline">publicidad</a>
+      <a href="/acerca#prensa" class="border border-titulo bg-fondo px-2 py-0.5 font-bold text-titulo no-underline">prensa</a>
+      <a href="/bienvenida" class="border border-titulo bg-fondo px-2 py-0.5 font-bold text-titulo no-underline">bienvenida</a>
+    </nav>
+    <nav aria-label="secundario" class="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-titulo">
+      <a href="/acerca" class="no-underline">acerca</a>
+      <span aria-hidden="true">•</span>
+      <a href="/soporte#comentarios" class="no-underline">comentarios</a>
+      <span aria-hidden="true">•</span>
+      <a href="/legal" class="no-underline">legal</a>
+      <span aria-hidden="true">•</span>
+      <a href="/soporte#contacto" class="no-underline">contacto</a>
+    </nav>
+    <div class="mt-2 text-center text-tinta/70">© 2026 cdc — todos los derechos reservados</div>
   </div>
-  <p class="max-w-4xl mx-auto text-center font-mono text-xs text-tinta/50 pt-3">Go + SQLite + HTMX · sin JavaScript de frameworks</p>
 </footer>
 </body>
 </html>{{end}}

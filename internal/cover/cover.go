@@ -1,0 +1,38 @@
+// Package cover genera portadas SVG determinísticas para los posts.
+package cover
+
+import (
+	"crypto/sha256"
+	"fmt"
+	"strings"
+)
+
+const (
+	width  = 72
+	height = 54
+	cell   = 6
+)
+
+var palette = []string{"#800000", "#117743", "#0000EE", "#789922", "#AF0A0F", "#D9BFB7"}
+
+// SVG devuelve una portada 12x9 celdas derivada del seed.
+func SVG(seed string) string {
+	h := sha256.Sum256([]byte(seed))
+	var b strings.Builder
+	fmt.Fprintf(&b, `<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" shape-rendering="crispEdges">`, width, height, width, height)
+	b.WriteString(`<rect width="100%" height="100%" fill="#FFFFEE"/>`)
+	cols, rows := width/cell, height/cell
+	for y := 0; y < rows; y++ {
+		for x := 0; x < cols; x++ {
+			i := y*cols + x
+			if h[i%len(h)]%3 == 0 {
+				continue
+			}
+			c := palette[int(h[(i+7)%len(h)])%len(palette)]
+			fmt.Fprintf(&b, `<rect x="%d" y="%d" width="%d" height="%d" fill="%s"/>`,
+				x*cell, y*cell, cell, cell, c)
+		}
+	}
+	b.WriteString(`</svg>`)
+	return b.String()
+}

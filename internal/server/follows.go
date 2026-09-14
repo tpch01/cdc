@@ -1,0 +1,65 @@
+package server
+
+import (
+	"errors"
+	"net/http"
+
+	"gorm.io/gorm"
+
+	"cdc/internal/models"
+)
+
+func (s *Server) handleFollow(w http.ResponseWriter, r *http.Request) {
+	user := ctxUser(r)
+	if user == nil {
+		http.Error(w, "inicia sesión", http.StatusUnauthorized)
+		return
+	}
+	username := r.PathValue("username")
+	var target models.User
+	if err := s.db.Where("username = ?", username).First(&target).Error; err != nil {
+		s.notFound(w, r)
+		return
+	}
+	if target.ID == user.ID {
+		http.Error(w, "no puedes seguirte a ti mismo", http.StatusBadRequest)
+		return
+	}
+
+	var following bool
+	err := s.db.Transaction(func(tx *gorm.DB) error {
+		var err error
+		following, err = toggleRow(tx,
+			"follower_id = ? AND followee_id = ?", []any{user.ID, target.ID},
+			func() *models.Follow {
+				return &models.Follow{FollowerID: user.ID, FolloweeID: target.ID, CreatedAt: models.Now()}
+			})
+		return err
+	})
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+
+	data := map[string]any{
+		"Username":  target.Username,
+		"Me":        true,
+		"IsSelf":    false,
+		"Following": following,
+	}
+	s.renderPartial(w, r, "follow_button", data, http.StatusOK)
+}
+
+// toggleRow crea la fila si no existe y la borra si existe; devuelve true si quedó creada.
+func toggleRow[T any](tx *gorm.DB, where string, args []any, build func() *T) (bool, error) {
+	var row T
+	err := tx.Where(where, args...).First(&row).Error
+	switch {
+	case errors.Is(err, gorm.ErrRecordNotFound):
+		return true, tx.Create(build()).Error
+	case err != nil:
+		return false, err
+	default:
+		return false, tx.Delete(&row).Error
+	}
+}

@@ -14,7 +14,7 @@ func TestOpenMigratesAndIndexes(t *testing.T) {
 	if err := gdb.Raw("SELECT name FROM sqlite_master WHERE type IN ('table','index') AND name LIKE 'idx_%'").Scan(&names).Error; err != nil {
 		t.Fatal(err)
 	}
-	for _, idx := range []string{"idx_posts_created", "idx_posts_popular", "idx_posts_author", "idx_posts_comm", "idx_votes_user", "idx_follows_followee", "idx_comments_post"} {
+	for _, idx := range []string{"idx_posts_created", "idx_posts_popular", "idx_posts_bump", "idx_posts_author", "idx_posts_comm", "idx_votes_user", "idx_follows_followee", "idx_comments_post", "idx_comment_votes_user", "idx_saved_user", "idx_hidden_user"} {
 		if !containsIdx(names, idx) {
 			t.Errorf("falta el índice %s; presentes: %v", idx, names)
 		}
@@ -80,6 +80,26 @@ func TestSeedPointsConsistent(t *testing.T) {
 	}
 }
 
+func TestSeedCommentPointsConsistent(t *testing.T) {
+	gdb := OpenTest(t)
+	if err := Seed(gdb); err != nil {
+		t.Fatal(err)
+	}
+	type row struct {
+		ID     uint
+		Points int
+		Sum    int
+	}
+	var rows []row
+	gdb.Raw(`SELECT c.id, c.points, COALESCE((SELECT SUM(value) FROM comment_votes v WHERE v.comment_id = c.id), 0) AS sum
+	         FROM comments c`).Scan(&rows)
+	for _, r := range rows {
+		if r.Points != r.Sum {
+			t.Errorf("comentario %d: points=%d != suma votos=%d", r.ID, r.Points, r.Sum)
+		}
+	}
+}
+
 func containsIdx(xs []string, s string) bool {
 	for _, x := range xs {
 		if strings.TrimSpace(x) == s {
@@ -87,4 +107,18 @@ func containsIdx(xs []string, s string) bool {
 		}
 	}
 	return false
+}
+
+func TestCloseOptimizesAndCloses(t *testing.T) {
+	gdb := OpenTest(t)
+	sqlDB, err := gdb.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Close(gdb); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+	if err := sqlDB.Ping(); err == nil {
+		t.Fatal("la conexión debería estar cerrada después de Close")
+	}
 }

@@ -1,8 +1,10 @@
 package config
 
 import (
+	"fmt"
 	"log"
 	"os"
+	"strconv"
 )
 
 type Config struct {
@@ -20,6 +22,20 @@ func Load() Config {
 		secret = "dev-only-secret-cambiar-en-produccion"
 	}
 	return Config{Port: port, DBPath: dbPath, Secret: []byte(secret)}
+}
+
+func (c Config) Validate() error {
+	port, err := strconv.Atoi(c.Port)
+	if err != nil || port < 1 || port > 65535 {
+		return fmt.Errorf("CDC_PORT inválido: %q", c.Port)
+	}
+	if c.DBPath == "" {
+		return fmt.Errorf("CDC_DB_PATH no puede estar vacío")
+	}
+	if len(c.Secret) == 0 {
+		return fmt.Errorf("CDC_SECRET no puede estar vacío")
+	}
+	return nil
 }
 
 func envOr(key, def string) string {
