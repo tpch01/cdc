@@ -1,4 +1,4 @@
-package http
+package identicon
 
 import (
 	"crypto/sha256"
