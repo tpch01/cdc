@@ -1,0 +1,25 @@
+{{define "content"}}
+<div class="mx-auto max-w-3xl space-y-3">
+  <h1 class="font-mono text-lg">legal</h1>
+  <div class="post space-y-3 p-3">
+    <div>
+      <h2 class="font-mono text-sm">términos de uso</h2>
+      <p>cdc se ofrece tal como está, sin garantías. El contenido publicado es responsabilidad de quien lo publica. Nos reservamos el derecho de borrar contenido y suspender cuentas que incumplan las <a href="/reglas">reglas</a>.</p>
+    </div>
+    <div>
+      <h2 class="font-mono text-sm">privacidad</h2>
+      <ul class="list-inside list-disc space-y-0.5">
+        <li>Guardamos tu nombre de usuario, la contraseña con hash argon2id y tu bio.</li>
+        <li>Usamos una cookie de sesión (<code>cdc_session</code>) y una cookie de últimos visitados (<code>cdc_recent</code>), ambas HttpOnly.</li>
+        <li>No hay trackers, analytics ni publicidad de terceros.</li>
+        <li>Los datos viven en la base SQLite del servidor, sin servicios externos.</li>
+      </ul>
+    </div>
+    <div>
+      <h2 class="font-mono text-sm">contacto legal</h2>
+      <p>Para pedidos legales o retiro de contenido, escribe a <a href="/u/admin">@admin</a> por <a href="/soporte#contacto">soporte</a>.</p>
+    </div>
+    <p class="meta">© 2026 cdc — todos los derechos reservados.</p>
+  </div>
+</div>
+{{end}}

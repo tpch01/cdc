@@ -1,0 +1,25 @@
+{{define "content"}}
+<div class="mx-auto max-w-3xl space-y-3">
+  <h1 class="font-mono text-lg">acerca de cdc</h1>
+  <div class="post space-y-3 p-3">
+    <p>cdc es un tablón híbrido: listas densas y puntos al estilo de los foros clásicos, hilos anidados y votos, con una estética retro de fondo crema y links azules. Es un proyecto independiente y no está afiliado a ninguna otra plataforma.</p>
+    <h2 class="font-mono text-sm">cómo está hecho</h2>
+    <ul class="list-inside list-disc space-y-0.5">
+      <li>Go con <code>net/http</code> de la stdlib → un solo binario con templates y estáticos embebidos.</li>
+      <li>SQLite en modo WAL con GORM y driver pure Go (sin CGO).</li>
+      <li>HTML server-side con <code>html/template</code>; HTMX para votos y follow.</li>
+      <li>Tailwind v4 generando un CSS chico; avatares y portadas en SVG generados, sin imágenes.</li>
+    </ul>
+    <h2 class="font-mono text-sm">filosofía</h2>
+    <p>Sin trackers, sin algoritmos de recomendación y sin notificaciones. Todo lo que se puede generar, se genera; todo lo que se puede evitar, se evita.</p>
+    <div id="prensa">
+      <h2 class="font-mono text-sm">prensa</h2>
+      <p>Para notas o difusión, contacta a <a href="/u/admin">@admin</a>.</p>
+    </div>
+    <div id="publicidad">
+      <h2 class="font-mono text-sm">publicidad</h2>
+      <p>Por ahora no hay publicidad ni anuncios: el proyecto se mantiene liviano y sin rastreo.</p>
+    </div>
+  </div>
+</div>
+{{end}}

@@ -1,0 +1,94 @@
+package server_test
+
+import (
+	"io"
+	stdhttp "net/http"
+	"net/http/cookiejar"
+	"net/http/httptest"
+	"net/url"
+	"regexp"
+	"testing"
+
+	"gorm.io/gorm"
+
+	"cdc/internal/auth"
+	"cdc/internal/db"
+	app "cdc/internal/server"
+)
+
+var testSecret = []byte("test-secret")
+
+func newTestServer(t *testing.T) (*app.Server, *gorm.DB) {
+	t.Helper()
+	gdb := db.OpenTest(t)
+	return app.NewServer(gdb, testSecret), gdb
+}
+
+func newClient(t *testing.T, s *app.Server) (*stdhttp.Client, string) {
+	t.Helper()
+	ts := httptest.NewServer(s)
+	t.Cleanup(ts.Close)
+	jar, err := cookiejar.New(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &stdhttp.Client{
+		Jar: jar,
+		CheckRedirect: func(req *stdhttp.Request, via []*stdhttp.Request) error {
+			return stdhttp.ErrUseLastResponse
+		},
+	}, ts.URL
+}
+
+var csrfRe = regexp.MustCompile(`name="csrf" content="([^"]+)"`)
+
+func getCSRF(t *testing.T, body string) string {
+	t.Helper()
+	m := csrfRe.FindStringSubmatch(body)
+	if m == nil {
+		t.Fatal("no se encontró el token csrf en el body")
+	}
+	return m[1]
+}
+
+func mustHash(t *testing.T, pw string) string {
+	t.Helper()
+	h, err := auth.HashPassword(pw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return h
+}
+
+// loginAs registra la sesión y devuelve un CSRF válido post-login.
+func loginAs(t *testing.T, c *stdhttp.Client, ts, user, pass string) string {
+	t.Helper()
+	res, err := c.Get(ts + "/login")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+
+	vals := url.Values{"username": {user}, "password": {pass}}
+	res, err = c.PostForm(ts+"/login", vals)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusSeeOther {
+		t.Fatalf("login: status %d", res.StatusCode)
+	}
+	return homeCSRF(t, c, ts)
+}
+
+// homeCSRF obtiene un token CSRF válido para la sesión actual.
+func homeCSRF(t *testing.T, c *stdhttp.Client, ts string) string {
+	t.Helper()
+	res, err := c.Get(ts + "/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	return getCSRF(t, string(body))
+}

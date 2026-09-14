@@ -1,0 +1,91 @@
+package server_test
+
+import (
+	"io"
+	stdhttp "net/http"
+	"net/url"
+	"strings"
+	"testing"
+
+	"cdc/internal/models"
+)
+
+func TestCommentFlow(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	au := seedUser(t, gdb, "autor")
+	id := seedPost(t, gdb, au, "short", "", "post con comentarios", 1, 0)
+	gdb.Create(&models.User{Username: "comentarista", PasswordHash: mustHash(t, "clave12345"), CreatedAt: models.Now()})
+	token := loginAs(t, c, ts, "comentarista", "clave12345")
+
+	res, err := c.PostForm(ts+"/posts/"+itoa(id)+"/comments", url.Values{
+		"content": {"primer comentario"}, "csrf": {token},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusSeeOther {
+		t.Fatalf("comentar debería redirigir, status=%d", res.StatusCode)
+	}
+
+	res, _ = c.Get(ts + "/posts/" + itoa(id))
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if !strings.Contains(string(body), "primer comentario") {
+		t.Fatal("el detalle debería mostrar el comentario")
+	}
+	if !strings.Contains(string(body), "respuestas (1)") {
+		t.Fatal("el contador de respuestas debería ser 1")
+	}
+}
+
+func TestCommentTooLong(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	au := seedUser(t, gdb, "autor")
+	id := seedPost(t, gdb, au, "short", "", "post", 1, 0)
+	gdb.Create(&models.User{Username: "comentarista2", PasswordHash: mustHash(t, "clave12345"), CreatedAt: models.Now()})
+	token := loginAs(t, c, ts, "comentarista2", "clave12345")
+
+	vals := url.Values{"content": {strings.Repeat("x", 1001)}, "csrf": {token}}
+	res, err := c.PostForm(ts+"/posts/"+itoa(id)+"/comments", vals)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusUnprocessableEntity {
+		t.Fatalf("comentario largo debería dar 422, status=%d", res.StatusCode)
+	}
+}
+
+func TestCommentRequiresLogin(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	au := seedUser(t, gdb, "autor")
+	id := seedPost(t, gdb, au, "short", "", "post", 1, 0)
+	res, err := c.PostForm(ts+"/posts/"+itoa(id)+"/comments", url.Values{"content": {"x"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusUnauthorized {
+		t.Fatalf("comentar sin login debería dar 401, status=%d", res.StatusCode)
+	}
+}
+
+func TestCommentMissingPost(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	gdb.Create(&models.User{Username: "comentarista3", PasswordHash: mustHash(t, "clave12345"), CreatedAt: models.Now()})
+	token := loginAs(t, c, ts, "comentarista3", "clave12345")
+
+	res, err := c.PostForm(ts+"/posts/9999/comments", url.Values{"content": {"hola"}, "csrf": {token}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusNotFound {
+		t.Fatalf("comentar un post inexistente debería dar 404, status=%d", res.StatusCode)
+	}
+}

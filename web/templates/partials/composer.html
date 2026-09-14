@@ -1,24 +1,25 @@
 {{define "composer"}}
-<form method="post" action="/posts" id="composer" class="border-2 border-tinta bg-white p-4 mb-6">
+<form method="post" action="/posts" id="composer" class="post mt-3">
   <input type="hidden" name="csrf" value="{{.CSRF}}">
-  <div class="flex items-center gap-4 font-mono text-sm mb-3">
-    <input type="radio" name="kind" value="short" id="k-short" checked class="sr-only">
-    <label for="k-short" class="border-2 border-tinta px-2 py-1 cursor-pointer">corto</label>
-    <input type="radio" name="kind" value="long" id="k-long" class="peer sr-only">
-    <label for="k-long" class="border-2 border-tinta px-2 py-1 cursor-pointer">largo</label>
+  <div class="flex items-center gap-3 font-mono text-xs mb-2">
+    <input type="radio" name="kind" value="short" id="k-short" checked class="kind-radio sr-only">
+    <label for="k-short" class="kind-option">corto</label>
+    <input type="radio" name="kind" value="long" id="k-long" class="kind-radio sr-only">
+    <label for="k-long" class="kind-option">largo</label>
+    <span class="text-tinta/60">elige el tipo y publica</span>
   </div>
-  <div class="hidden peer-checked:block space-y-2 mb-3">
-    <input name="title" maxlength="120" placeholder="título" class="w-full border-2 border-tinta px-2 py-1 font-bold">
-    <select name="community_id" class="border-2 border-tinta px-2 py-1 bg-white font-mono text-sm">
+  <div class="kind-long-fields space-y-1 mb-2">
+    <input name="title" maxlength="120" placeholder="título" class="field font-bold">
+    <select name="community_id" class="select">
       <option value="">sin comunidad</option>
       {{range .Communities}}<option value="{{.ID}}">#{{.Name}}</option>{{end}}
     </select>
   </div>
-  <textarea name="content" rows="3" maxlength="10000" placeholder="¿qué estás pensando?" class="w-full border-2 border-tinta px-2 py-1 mb-2"></textarea>
-  {{if .PostErr}}<p class="font-mono text-xs text-naranja mb-2">{{.PostErr}}</p>{{end}}
+  <textarea name="content" rows="3" maxlength="10000" placeholder="¿qué estás pensando?" class="field mb-1"></textarea>
+  {{if .PostErr}}<p class="form-error mb-1">{{.PostErr}}</p>{{end}}
   <div class="flex justify-between items-center font-mono text-xs">
     <span>corto: 300 / largo: 10.000 caracteres</span>
-    <button class="border-2 border-tinta bg-damasco px-4 py-1 font-bold hover:bg-naranja hover:text-white">publicar</button>
+    <button class="btn btn-primary">publicar</button>
   </div>
 </form>
 {{end}}
