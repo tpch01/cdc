@@ -7,6 +7,7 @@ type User struct {
 	Username     string `gorm:"uniqueIndex;not null;size:20"`
 	PasswordHash string `gorm:"not null"`
 	Bio          string `gorm:"not null;default:''"`
+	LastSeen     int64  `gorm:"not null;default:0"`
 	CreatedAt    int64  `gorm:"not null"`
 }
 
@@ -19,14 +20,15 @@ type Community struct {
 }
 
 type Post struct {
-	ID          uint   `gorm:"primaryKey"`
-	AuthorID    uint   `gorm:"not null"`
-	Kind        string `gorm:"not null;size:5;check:kind_chk,kind IN ('short','long')"`
-	Title       string `gorm:"size:120"`
-	Content     string `gorm:"not null"`
-	CommunityID *uint
-	Points      int  `gorm:"not null;default:0"`
-	CreatedAt   int64 `gorm:"not null"`
+	ID            uint   `gorm:"primaryKey"`
+	AuthorID      uint   `gorm:"not null"`
+	Kind          string `gorm:"not null;size:5;check:kind_chk,kind IN ('short','long')"`
+	Title         string `gorm:"size:120"`
+	Content       string `gorm:"not null"`
+	CommunityID   *uint
+	Points        int   `gorm:"not null;default:0"`
+	LastCommentAt int64 `gorm:"not null;default:0"`
+	CreatedAt     int64 `gorm:"not null"`
 }
 
 type Vote struct {
@@ -49,11 +51,32 @@ type CommunityFollow struct {
 }
 
 type Comment struct {
-	ID        uint   `gorm:"primaryKey"`
-	PostID    uint   `gorm:"not null"`
-	AuthorID  uint   `gorm:"not null"`
+	ID        uint `gorm:"primaryKey"`
+	PostID    uint `gorm:"not null"`
+	AuthorID  uint `gorm:"not null"`
+	ParentID  *uint
 	Content   string `gorm:"not null;check:content_len,length(content) <= 1000"`
+	Points    int    `gorm:"not null;default:0"`
 	CreatedAt int64  `gorm:"not null"`
+}
+
+type CommentVote struct {
+	CommentID uint  `gorm:"primaryKey"`
+	UserID    uint  `gorm:"primaryKey"`
+	Value     int   `gorm:"not null;check:comment_value_chk,value IN (-1,1)"`
+	CreatedAt int64 `gorm:"not null"`
+}
+
+type SavedPost struct {
+	UserID    uint  `gorm:"primaryKey"`
+	PostID    uint  `gorm:"primaryKey"`
+	CreatedAt int64 `gorm:"not null"`
+}
+
+type HiddenPost struct {
+	UserID    uint  `gorm:"primaryKey"`
+	PostID    uint  `gorm:"primaryKey"`
+	CreatedAt int64 `gorm:"not null"`
 }
 
 func Now() int64 { return time.Now().Unix() }
