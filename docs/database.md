@@ -37,14 +37,15 @@ CREATE TABLE communities (
 );
 
 CREATE TABLE posts (
-    id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    author_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    kind         TEXT NOT NULL CHECK (kind IN ('short','long')),
-    title        TEXT,                            -- solo kind='long'
-    content      TEXT NOT NULL,
-    community_id INTEGER REFERENCES communities(id) ON DELETE SET NULL,
-    points       INTEGER NOT NULL DEFAULT 0,      -- denormalizado (ADR-4)
-    created_at   INTEGER NOT NULL
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    author_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind            TEXT NOT NULL CHECK (kind IN ('short','long')),
+    title           TEXT,                            -- solo kind='long'
+    content         TEXT NOT NULL,
+    community_id    INTEGER REFERENCES communities(id) ON DELETE SET NULL,
+    points          INTEGER NOT NULL DEFAULT 0,      -- denormalizado (ADR-4)
+    last_comment_at INTEGER NOT NULL DEFAULT 0,      -- bump del tab "activos" y boards
+    created_at      INTEGER NOT NULL
 );
 
 CREATE TABLE votes (
@@ -74,27 +75,56 @@ CREATE TABLE comments (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     post_id    INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
     author_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    parent_id  INTEGER REFERENCES comments(id) ON DELETE CASCADE,  -- árbol de respuestas
     content    TEXT NOT NULL CHECK (length(content) <= 1000),
+    points     INTEGER NOT NULL DEFAULT 0,        -- denormalizado (votos de comentario)
     created_at INTEGER NOT NULL
+);
+
+CREATE TABLE comment_votes (
+    comment_id INTEGER NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    value      INTEGER NOT NULL CHECK (value IN (-1,1)),
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (comment_id, user_id)             -- un voto por usuario por comentario
+);
+
+CREATE TABLE saved_posts (
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    post_id    INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, post_id)                -- guardado por usuario
+);
+
+CREATE TABLE hidden_posts (
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    post_id    INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, post_id)                -- oculto por usuario
 );
 ```
 
 Notas:
 
 - `username` y `slug` se normalizan a minúsculas en la capa de aplicación (collation NOCASE no es necesaria así).
-- `votes` con PK compuesta: votar dos veces = `INSERT OR REPLACE` a nivel de lógica de negocio (toggle).
+- `votes` y `comment_votes` con PK compuesta: votar dos veces = toggle a nivel de lógica de negocio.
+- `users.last_seen` (no listado arriba por brevedad) guarda la última actividad; alimenta el contador de online con ventana de 5 minutos.
 - Los `ON DELETE CASCADE` hacen que borrar un usuario limpie sus posts/votos/follows/comentarios.
 
 ## 3. Índices
 
 ```sql
-CREATE INDEX idx_posts_created ON posts(created_at DESC, id DESC);   -- feed "recientes", perfil, comunidad
-CREATE INDEX idx_posts_popular ON posts(points DESC, id DESC);       -- feed "populares" (cursor tupla)
-CREATE INDEX idx_posts_author  ON posts(author_id, created_at DESC); -- perfil de usuario
+CREATE INDEX idx_posts_created ON posts(created_at DESC, id DESC);      -- feed "recientes", perfil
+CREATE INDEX idx_posts_popular ON posts(points DESC, id DESC);          -- feed "destacados" y /tops
+CREATE INDEX idx_posts_bump    ON posts(last_comment_at DESC, id DESC); -- feed "activos" y boards
+CREATE INDEX idx_posts_author  ON posts(author_id, created_at DESC);    -- perfil de usuario
 CREATE INDEX idx_posts_comm    ON posts(community_id, created_at DESC); -- página de comunidad
-CREATE INDEX idx_votes_user    ON votes(user_id);                    -- "mis votos" / reversión
-CREATE INDEX idx_follows_followee ON follows(followee_id);           -- contador de seguidores
-CREATE INDEX idx_comments_post ON comments(post_id, created_at);     -- detalle de post
+CREATE INDEX idx_votes_user    ON votes(user_id);                       -- "mis votos" / reversión
+CREATE INDEX idx_follows_followee ON follows(followee_id);              -- contador de seguidores
+CREATE INDEX idx_comments_post ON comments(post_id, created_at);        -- hilo de respuestas
+CREATE INDEX idx_comment_votes_user ON comment_votes(user_id);          -- "mis votos" de comentarios
+CREATE INDEX idx_saved_user ON saved_posts(user_id, created_at DESC);   -- pestaña guardados
+CREATE INDEX idx_hidden_user ON hidden_posts(user_id, created_at DESC); -- pestaña ocultos y filtros
 ```
 
 **Decisión documentada (ADR-8):** NO hay `idx_follows_follower`: la PK compuesta `(follower_id, followee_id)` ya cubre las búsquedas por `follower_id` como covering index (verificado con EXPLAIN QUERY PLAN — el feed "siguiendo" usa `SEARCH follows USING COVERING INDEX sqlite_autoindex_follows_1`). Igual razonamiento aplica a `community_follows`: la PK `(user_id, community_id)` cubre "mis comunidades".
@@ -103,26 +133,34 @@ Los índices se crean con `CREATE INDEX IF NOT EXISTS` tras el AutoMigrate; el t
 
 ## 4. Transacción crítica: el voto
 
-`handleVote` (internal/http/handlers_vote.go) ejecuta en una única transacción GORM:
+`handleVote` y `handleCommentVote` (internal/server/votes.go y comment_votes.go) ejecutan en una única transacción GORM, compartiendo `voteDelta`:
 
 | Estado previo | Acción | Delta de puntos |
 |---|---|---|
-| Sin voto | `INSERT votes(value)` | `+value` |
-| Voto igual (toggle off) | `DELETE votes` | `-value` |
-| Voto opuesto (up→down) | `UPDATE votes SET value` | `2*value` (resta 2) |
+| Sin voto | `INSERT …` | `+value` |
+| Voto igual (toggle off) | `DELETE …` | `-value` |
+| Voto opuesto (up→down) | `UPDATE … SET value` | `2*value` (resta 2) |
 
-En todos los casos: `UPDATE posts SET points = points + delta WHERE id = ?` en la misma transacción. **Consistencia garantizada:** nunca hay un voto sin su ajuste de puntos, ni viceversa.
+En todos los casos: `UPDATE posts/comments SET points = points + delta WHERE id = ?` en la misma transacción. **Consistencia garantizada:** nunca hay un voto sin su ajuste de puntos, ni viceversa. Al comentar también se actualiza `posts.last_comment_at` (bump) en la misma transacción.
 
-## 5. Cursors de paginación
+## 4b. Guardados y ocultos
 
-Sin `OFFSET`. `feedQuery` trae `LIMIT 21`, corta a 20 y devuelve `hasMore` + cursor:
+`handleSave` y `handleHide` (internal/server/saves.go) también usan transacciones con `toggleRow`: crean o borran la fila en `saved_posts`/`hidden_posts`. Ocultar además excluye el post de feeds, boards y búsqueda mediante `posts.id NOT IN (SELECT post_id FROM hidden_posts WHERE user_id = ?)`. El estado se resuelve por lote en `enrich`.
 
-- **Recientes / Siguiendo / Comunidad:** `cursor = id` del último post visible → `WHERE id < ? ORDER BY created_at DESC, id DESC`.
-- **Populares:** cursor tupla `"points-id"` → `WHERE points < ? OR (points = ? AND id < ?) ORDER BY points DESC, id DESC`. El `id` desempata puntajes iguales, así el cursor es estable aunque cambien los votos entre páginas.
+## 5. Paginación numerada
+
+Decisión en **ADR-9**. `feedQuery` usa `LIMIT 20 OFFSET (pagina-1)*20` + `COUNT(*)` por tab; los boards hacen lo mismo filtrando por `community_id` y ordenando por `last_comment_at DESC`.
+
+- **Recientes:** `ORDER BY created_at DESC, id DESC`.
+- **Destacados:** `ORDER BY points DESC, id DESC`.
+- **Activos:** `ORDER BY last_comment_at DESC, id DESC`.
+- **Siguiendo:** `JOIN follows` + orden por fecha.
+
+El pager arma `[1][2][3]…[N]` con una ventana de ±2 y extremos; una página fuera de rango responde 404.
 
 ## 6. Mantenimiento
 
-- **`PRAGMA optimize`** al cierre del proceso (en la ruta de shutdown) o periódico — reúne estadísticas del planner.
+- **`PRAGMA optimize`** al cierre del proceso: `db.Close` lo ejecuta antes de cerrar la conexión (ver `cmd/server/main.go`, shutdown por SIGINT/SIGTERM).
 - **VACUUM** solo si `PRAGMA freelist_count > 1000` páginas; con WAL casi nunca es necesario.
 - **Backup en caliente:** `sqlite3 data/cdc.db "VACUUM INTO 'backup-$(date +%F).db'"` — consistente sin detener el servicio.
 - **Integridad:** `PRAGMA integrity_check` periódico si se sospecha corrupción (discos, cortes de energía).
@@ -139,4 +177,4 @@ Para v2 (cuando haya datos reales en producción):
 
 ## 8. Seed
 
-`db.Seed` es idempotente (no-op si ya hay usuarios): 6 usuarios demo (contraseña `demo1234`), 4 comunidades, 15 posts mixtos, 14 votos, 4 follows y 4 comentarios. Al final **recalcula** `posts.points` desde la suma de votos para garantizar consistencia del dato denormalizado.
+`db.Seed` es idempotente (no-op si ya hay usuarios): 6 usuarios demo (contraseña `demo1234`, con `last_seen` reciente), 4 comunidades, 15 posts mixtos, 14 votos, 4 follows, 5 comentarios (incluye una respuesta anidada con quotelink) y 4 votos de comentarios. Al final **recalcula** `posts.points`, `comments.points` y `posts.last_comment_at` para garantizar consistencia de los datos denormalizados.
