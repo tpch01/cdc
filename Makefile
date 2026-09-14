@@ -34,7 +34,7 @@ endif
 
 TAILWIND_URL := https://github.com/tailwindlabs/tailwindcss/releases/latest/download/$(TW_ASSET)
 
-.PHONY: all css build run test test-race vet fmt tidy clean
+.PHONY: all css build run test test-race vet fmt tidy clean verify hooks
 
 all: build
 
@@ -74,6 +74,13 @@ fmt:
 
 tidy:
 	$(GO) mod tidy
+
+verify: vet test-race build
+	@echo "verify: ok"
+
+hooks:
+	git config core.hooksPath .githooks
+	@echo "hooks: activados (.githooks/pre-commit)"
 
 clean:
 	rm -f cdc web/static/css/style.css
