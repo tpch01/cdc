@@ -46,7 +46,12 @@ func (s *Server) handleCommentVote(w http.ResponseWriter, r *http.Request) {
 		var v models.CommentVote
 		err := tx.Where("comment_id = ? AND user_id = ?", commentID, user.ID).First(&v).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			if e := tx.Create(&models.CommentVote{CommentID: commentID, UserID: user.ID, Value: value, CreatedAt: models.Now()}).Error; e != nil {
+			if e := tx.Create(&models.CommentVote{
+				CommentID: commentID,
+				UserID:    user.ID,
+				Value:     value,
+				CreatedAt: models.Now(),
+			}).Error; e != nil {
 				return e
 			}
 			return tx.Model(&models.Comment{}).Where("id = ?", commentID).

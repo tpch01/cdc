@@ -14,11 +14,14 @@ const (
 	gridSize = 5
 )
 
+const svgOpen = `<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" ` +
+	`viewBox="0 0 50 50" shape-rendering="crispEdges">`
+
 // IdenticonSVG genera un avatar 5x5 simétrico y determinístico a partir del nombre.
 func IdenticonSVG(name string) string {
 	h := sha256.Sum256([]byte(strings.ToLower(name)))
 	var b strings.Builder
-	b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 50 50" shape-rendering="crispEdges">`)
+	b.WriteString(svgOpen)
 	fmt.Fprintf(&b, `<rect width="50" height="50" fill="%s"/>`, bgColor)
 	for y := 0; y < gridSize; y++ {
 		for x := 0; x < (gridSize+1)/2; x++ {

@@ -50,7 +50,11 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.setSession(w, r, u.ID)
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(
+		w, r,
+		"/",
+		http.StatusSeeOther,
+	)
 }
 
 func (s *Server) renderInvalidLogin(w http.ResponseWriter, r *http.Request) {
@@ -105,7 +109,11 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 	}
 	log.Printf("usuario registrado: %s", username)
 	s.setSession(w, r, u.ID)
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(
+		w, r,
+		"/",
+		http.StatusSeeOther,
+	)
 }
 
 func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
@@ -113,7 +121,11 @@ func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 		Name: auth.CookieName, Value: "", Path: "/",
 		HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: -1,
 	})
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(
+		w, r,
+		"/",
+		http.StatusSeeOther,
+	)
 }
 
 func (s *Server) setSession(w http.ResponseWriter, r *http.Request, userID uint) {

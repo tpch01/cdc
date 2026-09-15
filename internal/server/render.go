@@ -23,8 +23,11 @@ func newTemplates() (map[string]*template.Template, error) {
 		"rankClass": rankClass,
 		"body":      formatBody,
 	}
-	pages := []string{"index", "login", "register", "post", "profile", "community", "search", "error", "tops", "communities",
-		"bienvenida", "faq", "reglas", "soporte", "acerca", "legal", "noticias", "blog"}
+	pages := []string{
+		"index", "login", "register", "post", "profile", "community", "search",
+		"error", "tops", "communities", "bienvenida", "faq", "reglas", "soporte",
+		"acerca", "legal", "noticias", "blog",
+	}
 	out := make(map[string]*template.Template, len(pages))
 	for _, p := range pages {
 		t, err := template.New("cdc").Funcs(funcs).ParseFS(web.Templates,

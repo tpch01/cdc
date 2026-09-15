@@ -52,7 +52,8 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 	if tab == "" {
 		tab = "overview"
 	}
-	if !isProfileTab(tab) || (isPrivateProfileTab(tab) && !isSelf) {
+	invalidTab := !isProfileTab(tab) || (isPrivateProfileTab(tab) && !isSelf)
+	if invalidTab {
 		s.notFound(w, r)
 		return
 	}
@@ -121,9 +122,7 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		data.Posts = posts
-		data.Pagination = pagination(page, total, "/u/"+u.Username+"?tab=submitted")
-		if page > data.Pagination.TotalPages {
-			s.notFound(w, r)
+		if !s.setPagination(w, r, &data, page, total, "/u/"+u.Username+"?tab=submitted") {
 			return
 		}
 	case "comments":
@@ -133,9 +132,7 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		data.Comments = comments
-		data.Pagination = pagination(page, total, "/u/"+u.Username+"?tab=comments")
-		if page > data.Pagination.TotalPages {
-			s.notFound(w, r)
+		if !s.setPagination(w, r, &data, page, total, "/u/"+u.Username+"?tab=comments") {
 			return
 		}
 	case "upvoted", "downvoted":
@@ -143,49 +140,66 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 		if tab == "downvoted" {
 			value = -1
 		}
-		posts, total, err := s.profileJoined(
-			"JOIN votes ON votes.post_id = posts.id AND votes.user_id = ? AND votes.value = ?",
-			[]any{u.ID, value}, "votes.created_at DESC, posts.id DESC", page, uid)
+		posts, total, err := s.profileJoined(joinedQuery{
+			join:  "JOIN votes ON votes.post_id = posts.id AND votes.user_id = ? AND votes.value = ?",
+			args:  []any{u.ID, value},
+			order: "votes.created_at DESC, posts.id DESC",
+		}, page, uid)
 		if err != nil {
 			s.serverError(w, r, err)
 			return
 		}
 		data.Posts = posts
-		data.Pagination = pagination(page, total, "/u/"+u.Username+"?tab="+tab)
-		if page > data.Pagination.TotalPages {
-			s.notFound(w, r)
+		if !s.setPagination(w, r, &data, page, total, "/u/"+u.Username+"?tab="+tab) {
 			return
 		}
 	case "hidden":
-		posts, total, err := s.profileJoined(
-			"JOIN hidden_posts ON hidden_posts.post_id = posts.id AND hidden_posts.user_id = ?",
-			[]any{u.ID}, "hidden_posts.created_at DESC, posts.id DESC", page, uid)
+		posts, total, err := s.profileJoined(joinedQuery{
+			join:  "JOIN hidden_posts ON hidden_posts.post_id = posts.id AND hidden_posts.user_id = ?",
+			args:  []any{u.ID},
+			order: "hidden_posts.created_at DESC, posts.id DESC",
+		}, page, uid)
 		if err != nil {
 			s.serverError(w, r, err)
 			return
 		}
 		data.Posts = posts
-		data.Pagination = pagination(page, total, "/u/"+u.Username+"?tab=hidden")
-		if page > data.Pagination.TotalPages {
-			s.notFound(w, r)
+		if !s.setPagination(w, r, &data, page, total, "/u/"+u.Username+"?tab=hidden") {
 			return
 		}
 	case "saved":
-		posts, total, err := s.profileJoined(
-			"JOIN saved_posts ON saved_posts.post_id = posts.id AND saved_posts.user_id = ?",
-			[]any{u.ID}, "saved_posts.created_at DESC, posts.id DESC", page, uid)
+		posts, total, err := s.profileJoined(joinedQuery{
+			join:  "JOIN saved_posts ON saved_posts.post_id = posts.id AND saved_posts.user_id = ?",
+			args:  []any{u.ID},
+			order: "saved_posts.created_at DESC, posts.id DESC",
+		}, page, uid)
 		if err != nil {
 			s.serverError(w, r, err)
 			return
 		}
 		data.Posts = posts
-		data.Pagination = pagination(page, total, "/u/"+u.Username+"?tab=saved")
-		if page > data.Pagination.TotalPages {
-			s.notFound(w, r)
+		if !s.setPagination(w, r, &data, page, total, "/u/"+u.Username+"?tab=saved") {
 			return
 		}
 	}
 	s.render(w, r, "profile", data, http.StatusOK)
+}
+
+// setPagination arma la paginación del perfil y rechaza páginas fuera de rango.
+func (s *Server) setPagination(
+	w http.ResponseWriter,
+	r *http.Request,
+	data *ProfileData,
+	page int,
+	total int64,
+	baseURL string,
+) bool {
+	data.Pagination = pagination(page, total, baseURL)
+	if page > data.Pagination.TotalPages {
+		s.notFound(w, r)
+		return false
+	}
+	return true
 }
 
 func (s *Server) profilePosts(authorID uint, page, limit int, viewer uint) ([]FeedPost, int64, error) {
@@ -231,14 +245,22 @@ func (s *Server) profileComments(authorID uint, page, limit int) ([]ProfileComme
 	return comments, total, nil
 }
 
-func (s *Server) profileJoined(join string, args []any, order string, page int, viewer uint) ([]FeedPost, int64, error) {
+// joinedQuery describe un join de posts con una tabla auxiliar (votos,
+// ocultos, guardados): el join lleva parámetros, el order fija el criterio.
+type joinedQuery struct {
+	join  string
+	args  []any
+	order string
+}
+
+func (s *Server) profileJoined(q joinedQuery, page int, viewer uint) ([]FeedPost, int64, error) {
 	var total int64
-	if err := s.db.Model(&models.Post{}).Joins(join, args...).Count(&total).Error; err != nil {
+	if err := s.db.Model(&models.Post{}).Joins(q.join, q.args...).Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
 	var posts []models.Post
-	if err := s.db.Model(&models.Post{}).Select("posts.*").Joins(join, args...).
-		Order(order).Limit(feedLimit).Offset((page - 1) * feedLimit).Find(&posts).Error; err != nil {
+	if err := s.db.Model(&models.Post{}).Select("posts.*").Joins(q.join, q.args...).
+		Order(q.order).Limit(feedLimit).Offset((page - 1) * feedLimit).Find(&posts).Error; err != nil {
 		return nil, 0, err
 	}
 	enriched, err := s.enrich(posts, viewer)
