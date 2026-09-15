@@ -7,7 +7,7 @@
       {{if .Profile.Bio}}<p class="text-xs mt-1">{{.Profile.Bio}}</p>{{end}}
       <p class="meta mt-1">posts: {{num .Stats.Posts}} · comentarios: {{num .Stats.Comments}} · seguidores: {{num .Stats.Followers}} · siguiendo: {{num .Stats.Following}} · en cdc desde {{absTime .Profile.CreatedAt}}</p>
     </div>
-    <span class="ml-auto">{{template "follow_button" dict "Username" .Profile.Username "Me" (not (eq .User nil)) "IsSelf" .IsSelf "Following" .Following}}</span>
+    <span class="ml-auto">{{template "follow_button" dict "Username" .Profile.Username "Me" (not (eq .User nil)) "IsSelf" .IsSelf "Following" .Following "CSRF" $.CSRF}}</span>
   </div>
 </div>
 <nav class="tabs mb-3" aria-label="secciones del perfil">

@@ -1,10 +1,12 @@
 {{define "follow_community_button"}}
 <span id="cfollow-{{.Slug}}">
 {{if .Me}}
-  <button hx-post="/c/{{.Slug}}/follow" hx-target="#cfollow-{{.Slug}}" hx-swap="outerHTML"
-    class="btn {{if .Following}}btn-following{{end}}">
-    {{if .Following}}✓ siguiendo{{else}}+ seguir{{end}}
-  </button>
+  <form class="inline" hx-post="/c/{{.Slug}}/follow" hx-target="#cfollow-{{.Slug}}" hx-swap="outerHTML">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <button class="btn {{if .Following}}btn-following{{end}}">
+      {{if .Following}}✓ siguiendo{{else}}+ seguir{{end}}
+    </button>
+  </form>
 {{end}}
 </span>
 {{end}}

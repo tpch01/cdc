@@ -97,6 +97,7 @@ func (s *Server) handleCommunityFollow(w http.ResponseWriter, r *http.Request) {
 		"Slug":      com.Slug,
 		"Me":        true,
 		"Following": following,
+		"CSRF":      tokenOf(s.secret, user.ID),
 	}
 	s.renderPartial(w, r, "follow_community_button", data, http.StatusOK)
 }

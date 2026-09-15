@@ -6,7 +6,7 @@
     <span class="ml-auto flex items-center gap-1">
       <a href="/c/{{.Community.Slug}}" class="btn {{if eq .Vista "lista"}}btn-primary{{end}}">Lista</a>
       <a href="/c/{{.Community.Slug}}?vista=catalogo" class="btn {{if eq .Vista "catalogo"}}btn-primary{{end}}">Catálogo</a>
-      {{template "follow_community_button" dict "Slug" .Community.Slug "Me" (not (eq .User nil)) "Following" .Following}}
+      {{template "follow_community_button" dict "Slug" .Community.Slug "Me" (not (eq .User nil)) "Following" .Following "CSRF" $.CSRF}}
     </span>
   </div>
   {{if .Community.Description}}<p class="mt-1 text-xs">{{.Community.Description}}</p>{{end}}
