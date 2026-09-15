@@ -46,6 +46,7 @@ func (s *Server) handleFollow(w http.ResponseWriter, r *http.Request) {
 		"Me":        true,
 		"IsSelf":    false,
 		"Following": following,
+		"CSRF":      tokenOf(s.secret, user.ID),
 	}
 	s.renderPartial(w, r, "follow_button", data, http.StatusOK)
 }

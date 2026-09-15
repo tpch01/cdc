@@ -6,7 +6,7 @@
     <div class="flex flex-wrap items-center gap-2">
       <a href="/c/{{.Slug}}" class="font-bold no-underline">#{{.Name}}</a>
       <span class="meta">posts: {{num .Posts}} · miembros: {{num .Members}}</span>
-      <span class="ml-auto">{{template "follow_community_button" dict "Slug" .Slug "Me" (not (eq $.User nil)) "Following" .Following}}</span>
+      <span class="ml-auto">{{template "follow_community_button" dict "Slug" .Slug "Me" (not (eq $.User nil)) "Following" .Following "CSRF" $.CSRF}}</span>
     </div>
     {{if .Description}}<p class="text-xs mt-0.5">{{.Description}}</p>{{end}}
   </div>
