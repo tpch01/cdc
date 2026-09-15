@@ -38,6 +38,22 @@ func TestStaticETagRevalidation(t *testing.T) {
 	}
 }
 
+func TestStaticHtmxErrorsJS(t *testing.T) {
+	s, _ := newTestServer(t)
+	c, ts := newClient(t, s)
+	res, err := c.Get(ts + "/static/js/htmx-errors.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusOK {
+		t.Fatalf("htmx-errors.js: status=%d", res.StatusCode)
+	}
+	if ct := res.Header.Get("Content-Type"); !strings.Contains(ct, "text/javascript") {
+		t.Fatalf("content-type inesperado: %q", ct)
+	}
+}
+
 func TestStaticUnknownFile(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)

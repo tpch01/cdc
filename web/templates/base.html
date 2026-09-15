@@ -13,8 +13,11 @@
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="/static/css/style.css">
 <script src="/static/js/htmx.min.js" defer></script>
+<script src="/static/js/htmx-errors.js" defer></script>
 </head>
 <body>
+<div id="htmx-toast" role="alert" aria-live="polite"
+  class="fixed bottom-2 left-1/2 -translate-x-1/2 z-50 max-w-[90vw] bg-alerta text-fondo font-mono text-xs px-2 py-1 border border-titulo hidden"></div>
 <header class="site-header">
   <div class="max-w-6xl xl:max-w-7xl mx-auto flex flex-wrap items-center gap-x-4 gap-y-2">
     <a href="/" class="logo shrink-0">cdc<span class="text-titulo">.</span></a>

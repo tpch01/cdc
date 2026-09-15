@@ -2,14 +2,14 @@
 <span id="cvote-{{.Comment.ID}}" class="inline-flex items-center gap-1">
   <form class="inline" hx-post="/comments/{{.Comment.ID}}/vote?dir=up" hx-target="#cvote-{{.Comment.ID}}" hx-swap="outerHTML">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
-    <button {{if or (not .Me) (eq .Comment.MyVote 1)}}disabled{{end}}
+    <button {{if not .Me}}disabled{{end}}
       aria-label="votar a favor" aria-pressed="{{if eq .Comment.MyVote 1}}true{{else}}false{{end}}"
       class="vote-btn {{if eq .Comment.MyVote 1}}vote-btn-on{{end}}">▲</button>
   </form>
   <span class="pts {{if lt .Comment.Points 0}}text-alerta{{end}}" aria-live="polite" aria-label="puntos">{{num .Comment.Points}}</span>
   <form class="inline" hx-post="/comments/{{.Comment.ID}}/vote?dir=down" hx-target="#cvote-{{.Comment.ID}}" hx-swap="outerHTML">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
-    <button {{if or (not .Me) (eq .Comment.MyVote -1)}}disabled{{end}}
+    <button {{if not .Me}}disabled{{end}}
       aria-label="votar en contra" aria-pressed="{{if eq .Comment.MyVote -1}}true{{else}}false{{end}}"
       class="vote-btn {{if eq .Comment.MyVote -1}}vote-btn-on{{end}}">▼</button>
   </form>

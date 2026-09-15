@@ -26,8 +26,9 @@ func (s *Server) staticHandler() http.Handler {
 	}
 	files := map[string]*embeddedStatic{}
 	for name, ct := range map[string]string{
-		"css/style.css":  "text/css; charset=utf-8",
-		"js/htmx.min.js": "text/javascript; charset=utf-8",
+		"css/style.css":     "text/css; charset=utf-8",
+		"js/htmx.min.js":    "text/javascript; charset=utf-8",
+		"js/htmx-errors.js": "text/javascript; charset=utf-8",
 	} {
 		b, err := fs.ReadFile(sub, name)
 		if err != nil {
