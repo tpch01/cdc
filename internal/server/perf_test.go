@@ -88,6 +88,7 @@ func BenchmarkFeedPage(b *testing.B) {
 	if err != nil {
 		b.Fatal(err)
 	}
+	b.Cleanup(func() { _ = db.Close(gdb) })
 	if err := db.Seed(gdb); err != nil {
 		b.Fatal(err)
 	}
@@ -113,6 +114,7 @@ func BenchmarkPostDetail(b *testing.B) {
 	if err != nil {
 		b.Fatal(err)
 	}
+	b.Cleanup(func() { _ = db.Close(gdb) })
 	if err := db.Seed(gdb); err != nil {
 		b.Fatal(err)
 	}
