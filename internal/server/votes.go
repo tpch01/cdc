@@ -58,7 +58,12 @@ func (s *Server) handleVote(w http.ResponseWriter, r *http.Request) {
 		var v models.Vote
 		err := tx.Where("post_id = ? AND user_id = ?", postID, user.ID).First(&v).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			if e := tx.Create(&models.Vote{PostID: postID, UserID: user.ID, Value: value, CreatedAt: models.Now()}).Error; e != nil {
+			if e := tx.Create(&models.Vote{
+				PostID:    postID,
+				UserID:    user.ID,
+				Value:     value,
+				CreatedAt: models.Now(),
+			}).Error; e != nil {
 				return e
 			}
 			return tx.Model(&models.Post{}).Where("id = ?", postID).

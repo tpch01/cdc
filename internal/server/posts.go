@@ -72,10 +72,18 @@ func (s *Server) handlePublish(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if kind == "long" {
-		http.Redirect(w, r, "/posts/"+strconv.FormatUint(uint64(post.ID), 10), http.StatusSeeOther)
+		http.Redirect(
+			w, r,
+			"/posts/"+strconv.FormatUint(uint64(post.ID), 10),
+			http.StatusSeeOther,
+		)
 		return
 	}
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(
+		w, r,
+		"/",
+		http.StatusSeeOther,
+	)
 }
 
 func (s *Server) renderFeedError(w http.ResponseWriter, r *http.Request, msg string) {

@@ -15,11 +15,14 @@ const (
 
 var palette = []string{"#800000", "#117743", "#0000EE", "#789922", "#AF0A0F", "#D9BFB7"}
 
+const svgHeader = `<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" ` +
+	`viewBox="0 0 %d %d" shape-rendering="crispEdges">`
+
 // SVG devuelve una portada 12x9 celdas derivada del seed.
 func SVG(seed string) string {
 	h := sha256.Sum256([]byte(seed))
 	var b strings.Builder
-	fmt.Fprintf(&b, `<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" shape-rendering="crispEdges">`, width, height, width, height)
+	fmt.Fprintf(&b, svgHeader, width, height, width, height)
 	b.WriteString(`<rect width="100%" height="100%" fill="#FFFFEE"/>`)
 	cols, rows := width/cell, height/cell
 	for y := 0; y < rows; y++ {

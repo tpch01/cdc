@@ -20,7 +20,9 @@ func baseURL(r *http.Request) string {
 
 func (s *Server) handleRobots(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	fmt.Fprintf(w, "User-agent: *\nAllow: /\nDisallow: /login\nDisallow: /register\nDisallow: /logout\n\nSitemap: %s/sitemap.xml\n", baseURL(r))
+	const robots = "User-agent: *\nAllow: /\nDisallow: /login\nDisallow: /register\n" +
+		"Disallow: /logout\n\nSitemap: %s/sitemap.xml\n"
+	fmt.Fprintf(w, robots, baseURL(r))
 }
 
 func (s *Server) handleSitemap(w http.ResponseWriter, r *http.Request) {

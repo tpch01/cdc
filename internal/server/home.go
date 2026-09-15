@@ -20,7 +20,7 @@ func (s *Server) handleFeed(w http.ResponseWriter, r *http.Request) {
 	var posts []models.Post
 	var total int64
 	if tab == "siguiendo" && uid == 0 {
-		posts, total = nil, 0
+		posts, total = []models.Post{}, 0
 	} else {
 		var err error
 		posts, total, err = s.feedQuery(tab, page, uid)

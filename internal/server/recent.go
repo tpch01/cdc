@@ -67,7 +67,7 @@ func pushRecent(w http.ResponseWriter, r *http.Request, postID uint) {
 func (s *Server) recentPosts(r *http.Request) ([]RecentView, error) {
 	ids := readRecentIDs(r)
 	if len(ids) == 0 {
-		return nil, nil
+		return []RecentView{}, nil
 	}
 	var posts []models.Post
 	if err := s.db.Where("id IN ?", ids).Find(&posts).Error; err != nil {

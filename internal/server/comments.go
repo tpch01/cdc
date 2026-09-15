@@ -63,7 +63,11 @@ func (s *Server) handleComment(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	http.Redirect(w, r, "/posts/"+strconv.FormatUint(id, 10)+"#c"+strconv.FormatUint(uint64(cm.ID), 10), http.StatusSeeOther)
+	http.Redirect(
+		w, r,
+		"/posts/"+strconv.FormatUint(id, 10)+"#c"+strconv.FormatUint(uint64(cm.ID), 10),
+		http.StatusSeeOther,
+	)
 }
 
 // commentsForPost arma el árbol de respuestas con autor, karma y mi voto.
@@ -73,7 +77,7 @@ func (s *Server) commentsForPost(postID uint, uid uint) ([]*CommentView, error) 
 		return nil, err
 	}
 	if len(comments) == 0 {
-		return nil, nil
+		return []*CommentView{}, nil
 	}
 	authorIDs := make([]uint, 0, len(comments))
 	commentIDs := make([]uint, 0, len(comments))
@@ -137,7 +141,7 @@ func (s *Server) commentView(id, uid uint) (CommentView, error) {
 	if err != nil {
 		return CommentView{}, err
 	}
-	myVote := 0
+	var myVote int
 	if uid != 0 {
 		var v models.CommentVote
 		if err := s.db.Where("comment_id = ? AND user_id = ?", id, uid).First(&v).Error; err == nil {

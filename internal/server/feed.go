@@ -229,7 +229,8 @@ func (s *Server) loadStats() (Stats, error) {
 	if err := s.db.Model(&models.Comment{}).Count(&st.Comments).Error; err != nil {
 		return st, err
 	}
-	if err := s.db.Model(&models.User{}).Where("last_seen >= ?", models.Now()-onlineWindow).Count(&st.Online).Error; err != nil {
+	if err := s.db.Model(&models.User{}).
+		Where("last_seen >= ?", models.Now()-onlineWindow).Count(&st.Online).Error; err != nil {
 		return st, err
 	}
 	return st, nil
