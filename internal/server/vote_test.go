@@ -68,6 +68,9 @@ func TestVoteToggleFlow(t *testing.T) {
 	if st != stdhttp.StatusOK || !strings.Contains(body, `id="vote-`) {
 		t.Fatalf("voto up: status=%d body=%.200s", st, body)
 	}
+	if strings.Contains(body, "disabled") {
+		t.Fatal("tras votar, el botón activo no debería quedar disabled (permite desvotar)")
+	}
 	var v models.Vote
 	if err := gdb.Where("post_id = ? AND user_id = ?", id, mustUserID(t, gdb, "votante")).First(&v).Error; err != nil {
 		t.Fatalf("voto no guardado: %v", err)

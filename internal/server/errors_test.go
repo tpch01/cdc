@@ -12,18 +12,43 @@ func TestUnknownRouteReturns404(t *testing.T) {
 	c, ts := newClient(t, s)
 
 	for _, path := range []string{"/ruta/que/no/existe", "/posts/abc/extra"} {
-		res, err := c.Get(ts + path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		body, _ := io.ReadAll(res.Body)
-		res.Body.Close()
-		if res.StatusCode != stdhttp.StatusNotFound {
-			t.Errorf("%s: se esperaba 404, status=%d", path, res.StatusCode)
-		}
-		if !strings.Contains(string(body), "404") {
-			t.Errorf("%s: la respuesta debería ser la página 404", path)
-		}
+		t.Run(path, func(t *testing.T) {
+			res, err := c.Get(ts + path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			body, _ := io.ReadAll(res.Body)
+			res.Body.Close()
+			if res.StatusCode != stdhttp.StatusNotFound {
+				t.Errorf("se esperaba 404, status=%d", res.StatusCode)
+			}
+			if !strings.Contains(string(body), "404") {
+				t.Error("la respuesta debería ser la página 404")
+			}
+		})
+	}
+}
+
+func TestHXRequestErrorIsPlainText(t *testing.T) {
+	s, _ := newTestServer(t)
+	c, ts := newClient(t, s)
+
+	req, _ := stdhttp.NewRequest("GET", ts+"/ruta/que/no/existe", nil)
+	req.Header.Set("HX-Request", "true")
+	res, err := c.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusNotFound {
+		t.Fatalf("se esperaba 404, status=%d", res.StatusCode)
+	}
+	if strings.Contains(string(body), "<html") {
+		t.Fatal("un error en petición htmx no debería devolver la página completa")
+	}
+	if !strings.Contains(string(body), "esa página no existe") {
+		t.Fatalf("debería traer el mensaje plano, body=%q", body)
 	}
 }
 

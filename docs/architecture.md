@@ -85,7 +85,7 @@ Cuatro endpoints devuelven partials (HTML fragmentado, no JSON); la navegación 
 | Comentar | `POST /posts/{id}/comments` (con `parent_id` opcional) | 303 al ancla `#c{id}` | — (sin HTMX) |
 | Paginar | `GET /?tab=…&pagina=N`, `GET /c/{slug}?pagina=N` | página completa numerada | — |
 
-**Criterio `HX-Request`:** solo los votos y los botones de seguir devuelven partials. Cero JavaScript propio: los formularios HTMX llevan el token CSRF en un input oculto que htmx serializa automáticamente.
+**Criterio `HX-Request`:** solo los votos y los botones de seguir devuelven partials. Los formularios HTMX llevan el token CSRF en un input oculto que htmx serializa automáticamente. Única excepción de JavaScript propio: `static/js/htmx-errors.js` muestra en un toast (`#htmx-toast`) los errores 4xx/5xx de peticiones htmx, que htmx no swapea por defecto.
 
 ## 5. Paginación numerada
 
