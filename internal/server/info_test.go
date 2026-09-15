@@ -27,18 +27,20 @@ func TestInfoPages(t *testing.T) {
 		{"/blog", "tablón retro"},
 	}
 	for _, tc := range cases {
-		res, err := c.Get(ts + tc.path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		body, _ := io.ReadAll(res.Body)
-		res.Body.Close()
-		if res.StatusCode != stdhttp.StatusOK {
-			t.Errorf("%s: status=%d", tc.path, res.StatusCode)
-		}
-		if !strings.Contains(string(body), tc.want) {
-			t.Errorf("%s: debería contener %q", tc.path, tc.want)
-		}
+		t.Run(tc.path, func(t *testing.T) {
+			res, err := c.Get(ts + tc.path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			body, _ := io.ReadAll(res.Body)
+			res.Body.Close()
+			if res.StatusCode != stdhttp.StatusOK {
+				t.Errorf("status=%d", res.StatusCode)
+			}
+			if !strings.Contains(string(body), tc.want) {
+				t.Errorf("debería contener %q", tc.want)
+			}
+		})
 	}
 }
 

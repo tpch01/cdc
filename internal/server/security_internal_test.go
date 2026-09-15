@@ -1,7 +1,9 @@
 package server
 
 import (
+	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -17,5 +19,20 @@ func TestIsHTTPS(t *testing.T) {
 	tlsReq := httptest.NewRequest("GET", "https://example.com/", nil)
 	if !isHTTPS(tlsReq) {
 		t.Fatal("TLS directo debería detectarse")
+	}
+}
+
+func TestWithRecoverCatchesPanic(t *testing.T) {
+	s := &Server{}
+	h := s.withRecover(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		panic("boom")
+	}))
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/", nil))
+	if w.Code != http.StatusInternalServerError {
+		t.Fatalf("un panic debería dar 500, status=%d", w.Code)
+	}
+	if !strings.Contains(w.Body.String(), "error interno") {
+		t.Fatalf("mensaje inesperado: %q", w.Body.String())
 	}
 }

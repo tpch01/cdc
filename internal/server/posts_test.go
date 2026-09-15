@@ -64,18 +64,23 @@ func TestPublishValidation(t *testing.T) {
 	gdb.Create(usermodel(t, "autor3", "clave12345"))
 	token := loginAs(t, c, ts, "autor3", "clave12345")
 
-	cases := []url.Values{
-		{"kind": {"short"}, "content": {""}},
-		{"kind": {"short"}, "content": {strings.Repeat("x", 301)}},
-		{"kind": {"long"}, "content": {strings.Repeat("x", 300)}},
-		{"kind": {"long"}, "title": {"t"}, "content": {strings.Repeat("x", 10001)}},
-		{"kind": {"bogus"}, "content": {"x"}},
+	cases := []struct {
+		name string
+		vals url.Values
+	}{
+		{"short vacío", url.Values{"kind": {"short"}, "content": {""}}},
+		{"short muy largo", url.Values{"kind": {"short"}, "content": {strings.Repeat("x", 301)}}},
+		{"long sin título", url.Values{"kind": {"long"}, "content": {strings.Repeat("x", 300)}}},
+		{"long muy largo", url.Values{"kind": {"long"}, "title": {"t"}, "content": {strings.Repeat("x", 10001)}}},
+		{"kind inválido", url.Values{"kind": {"bogus"}, "content": {"x"}}},
 	}
-	for i, vals := range cases {
-		res, body := publishForm(c, ts, token, vals)
-		if res.StatusCode != stdhttp.StatusUnprocessableEntity {
-			t.Errorf("caso %d: se esperaba 422, status=%d body=%.120s", i, res.StatusCode, body)
-		}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			res, body := publishForm(c, ts, token, tc.vals)
+			if res.StatusCode != stdhttp.StatusUnprocessableEntity {
+				t.Errorf("se esperaba 422, status=%d body=%.120s", res.StatusCode, body)
+			}
+		})
 	}
 }
 
@@ -85,5 +90,79 @@ func TestPublishRequiresLogin(t *testing.T) {
 	res, _ := publishForm(c, ts, "", url.Values{"kind": {"short"}, "content": {"x"}})
 	if res.StatusCode != stdhttp.StatusUnauthorized {
 		t.Fatalf("publicar sin login debería dar 401, status=%d", res.StatusCode)
+	}
+}
+
+func TestPublishLongPostWithCommunity(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	gdb.Create(&models.Community{Slug: "juegos", Name: "Juegos", CreatedAt: models.Now()})
+	gdb.Create(usermodel(t, "autor4", "clave12345"))
+	token := loginAs(t, c, ts, "autor4", "clave12345")
+
+	var com models.Community
+	if err := gdb.Where("slug = ?", "juegos").First(&com).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	res, _ := publishForm(c, ts, token, url.Values{
+		"kind": {"long"}, "title": {"En juegos"}, "content": {"contenido del post"},
+		"community_id": {itoa(com.ID)},
+	})
+	if res.StatusCode != stdhttp.StatusSeeOther {
+		t.Fatalf("se esperaba 303, status=%d", res.StatusCode)
+	}
+	var p models.Post
+	if err := gdb.Where("title = ?", "En juegos").First(&p).Error; err != nil {
+		t.Fatal(err)
+	}
+	if p.CommunityID == nil || *p.CommunityID != com.ID {
+		t.Fatalf("community_id debería ser %d, es %v", com.ID, p.CommunityID)
+	}
+}
+
+func TestPublishLongPostIgnoresUnknownCommunity(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	gdb.Create(usermodel(t, "autor5", "clave12345"))
+	token := loginAs(t, c, ts, "autor5", "clave12345")
+
+	res, _ := publishForm(c, ts, token, url.Values{
+		"kind": {"long"}, "title": {"Sin comunidad"}, "content": {"contenido"},
+		"community_id": {"9999"},
+	})
+	if res.StatusCode != stdhttp.StatusSeeOther {
+		t.Fatalf("se esperaba 303, status=%d", res.StatusCode)
+	}
+	var p models.Post
+	if err := gdb.Where("title = ?", "Sin comunidad").First(&p).Error; err != nil {
+		t.Fatal(err)
+	}
+	if p.CommunityID != nil {
+		t.Fatalf("una comunidad inexistente debería ignorarse, es %v", p.CommunityID)
+	}
+}
+
+func TestPostDetailReplyPreloadsQuote(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	au := seedUser(t, gdb, "autor")
+	id := seedPost(t, gdb, au, "short", "", "post con respuesta", 1, 0)
+	gdb.Create(&models.User{Username: "replier", PasswordHash: mustHash(t, "clave12345"), CreatedAt: models.Now()})
+	token := loginAs(t, c, ts, "replier", "clave12345")
+	cm := commentOn(t, c, ts, token, id, 0, "comentario a citar")
+
+	res, _ := c.Get(ts + "/posts/" + itoa(id) + "?reply=" + itoa(cm))
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	html := string(body)
+	if !strings.Contains(html, `name="parent_id" value="`+itoa(cm)+`"`) {
+		t.Fatal("debería precargar el parent_id del comentario citado")
+	}
+	if !strings.Contains(html, "respondiendo al comentario No."+itoa(cm)) {
+		t.Fatal("debería indicar que está respondiendo al comentario")
+	}
+	if !strings.Contains(html, "&gt;&gt;"+itoa(cm)) {
+		t.Fatal("la cita >>N debería precargarse en el textarea")
 	}
 }

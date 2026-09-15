@@ -52,9 +52,11 @@ func TestSitemapXML(t *testing.T) {
 	for _, want := range []string{
 		"<urlset", "/u/autor", "/c/juegos", "/posts/" + itoa(id),
 	} {
-		if !strings.Contains(string(body), want) {
-			t.Errorf("sitemap debería contener %q", want)
-		}
+		t.Run(want, func(t *testing.T) {
+			if !strings.Contains(string(body), want) {
+				t.Errorf("sitemap debería contener %q", want)
+			}
+		})
 	}
 }
 
