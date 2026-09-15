@@ -140,7 +140,7 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 ## 9. Operación
 
 - **Config:** `CDC_PORT` (8080), `CDC_DB_PATH` (data/cdc.db), `CDC_SECRET` (secreto de firma; en dev se usa uno fijo con warning). `Load()` valida puerto y rutas antes de arrancar.
-- **Build:** `make build` (genera CSS con Tailwind y compila el binario `./cdc`). Docker: `Dockerfile` multi-stage con usuario no root y volumen `/data` para la BD.
+- **Build:** `make build` (genera CSS con Tailwind y compila el binario `./cdc`). Dev: `make dev` recompila y reinicia con `air` al cambiar código, templates o estáticos; tras tocar `web/static/css/input.css` hay que correr `make css` para regenerar el CSS. Docker: `Dockerfile` multi-stage con usuario no root y volumen `/data` para la BD.
 - **Shutdown:** SIGINT/SIGTERM drena requests (timeout 5 s), ejecuta `PRAGMA optimize` y cierra SQLite.
 - **CI:** GitHub Actions corre `go vet`, `go test -race` y `golangci-lint` (govet, staticcheck, ineffassign, unused).
 - **Seed:** automático e idempotente en el primer arranque (6 usuarios, 4 comunidades, 15 posts, hilo anidado y votos de comentarios).
