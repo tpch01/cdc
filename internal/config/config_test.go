@@ -16,10 +16,12 @@ func TestValidate(t *testing.T) {
 		{"secret vacío", Config{Port: "8080", DBPath: "data/cdc.db", Secret: nil}, true},
 	}
 	for _, tc := range cases {
-		err := tc.cfg.Validate()
-		if (err != nil) != tc.wantErr {
-			t.Errorf("%s: err=%v, wantErr=%v", tc.name, err, tc.wantErr)
-		}
+		t.Run(tc.name, func(t *testing.T) {
+			err := tc.cfg.Validate()
+			if (err != nil) != tc.wantErr {
+				t.Errorf("err=%v, wantErr=%v", err, tc.wantErr)
+			}
+		})
 	}
 }
 
@@ -27,12 +29,22 @@ func TestLoadDefaults(t *testing.T) {
 	t.Setenv("CDC_PORT", "")
 	t.Setenv("CDC_DB_PATH", "")
 	t.Setenv("CDC_SECRET", "")
+	t.Setenv("CDC_DEV", "1")
 	cfg := Load()
 	if cfg.Port != "8080" || cfg.DBPath != "data/cdc.db" || len(cfg.Secret) == 0 {
 		t.Fatalf("defaults inesperados: %+v", cfg)
 	}
 	if err := cfg.Validate(); err != nil {
 		t.Fatalf("los defaults deberían validar: %v", err)
+	}
+}
+
+func TestLoadRequiresSecret(t *testing.T) {
+	t.Setenv("CDC_SECRET", "")
+	t.Setenv("CDC_DEV", "")
+	cfg := Load()
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("sin CDC_SECRET ni CDC_DEV la config debería fallar")
 	}
 }
 

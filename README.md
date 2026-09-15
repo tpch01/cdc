@@ -36,7 +36,8 @@ Abrí http://localhost:8080. El primer arranque crea `data/cdc.db` con datos dem
 |---|---|---|
 | `CDC_PORT` | `8080` | Puerto del servidor |
 | `CDC_DB_PATH` | `data/cdc.db` | Ruta del archivo SQLite |
-| `CDC_SECRET` | (dev, con warning) | Secreto de firma de sesiones y CSRF. **Obligatorio en producción.** |
+| `CDC_SECRET` | (obligatorio) | Secreto de firma de sesiones y CSRF. Sin él el server no arranca. |
+| `CDC_DEV` | `""` | Solo desarrollo: con `1` y sin `CDC_SECRET` usa un secreto de desarrollo de ejemplo (no sirvas así en producción). `make run`/`make dev` lo setean solos. |
 
 ## Comandos útiles
 

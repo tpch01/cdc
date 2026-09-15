@@ -17,12 +17,15 @@ func Load() Config {
 	port := envOr("CDC_PORT", "8080")
 	dbPath := envOr("CDC_DB_PATH", "data/cdc.db")
 	secret := os.Getenv("CDC_SECRET")
-	if secret == "" {
-		log.Println("AVISO: CDC_SECRET no está definido; usando secreto de desarrollo")
-		secret = "dev-only-secret-cambiar-en-produccion"
+	if secret == "" && os.Getenv("CDC_DEV") == "1" {
+		log.Println("AVISO: CDC_DEV activo; usando secreto de desarrollo")
+		secret = devSecretFallback
 	}
 	return Config{Port: port, DBPath: dbPath, Secret: []byte(secret)}
 }
+
+// devSecretFallback es un secreto público, forjable: solo debe usarse con CDC_DEV=1.
+const devSecretFallback = "dev-only-secret-cambiar-en-produccion"
 
 func (c Config) Validate() error {
 	port, err := strconv.Atoi(c.Port)
