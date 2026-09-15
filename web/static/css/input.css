@@ -268,7 +268,7 @@
   .kind-long-fields {
     display: none;
   }
-  #k-long:checked ~ .kind-long-fields {
+  form:has(#k-long:checked) .kind-long-fields {
     display: block;
   }
 }
