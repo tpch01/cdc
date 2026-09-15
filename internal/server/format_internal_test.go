@@ -1,8 +1,10 @@
 package server
 
 import (
+	"fmt"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestFormatBodyEscapesHTML(t *testing.T) {
@@ -41,23 +43,26 @@ func TestFormatBodyQuoteWithScript(t *testing.T) {
 
 func TestRankThresholds(t *testing.T) {
 	cases := []struct {
+		desc  string
 		karma int64
 		name  string
 		class string
 	}{
-		{0, "Novato", "rank-novato"},
-		{10, "Aprendiz", "rank-novato"},
-		{100, "Colaborador", "rank-colaborador"},
-		{500, "Veterano", "rank-veterano"},
-		{2000, "Leyenda", "rank-leyenda"},
+		{"novato", 0, "Novato", "rank-novato"},
+		{"aprendiz", 10, "Aprendiz", "rank-novato"},
+		{"colaborador", 100, "Colaborador", "rank-colaborador"},
+		{"veterano", 500, "Veterano", "rank-veterano"},
+		{"leyenda", 2000, "Leyenda", "rank-leyenda"},
 	}
 	for _, tc := range cases {
-		if got := rankName(tc.karma); got != tc.name {
-			t.Errorf("rankName(%d)=%q, esperaba %q", tc.karma, got, tc.name)
-		}
-		if got := rankClass(tc.karma); got != tc.class {
-			t.Errorf("rankClass(%d)=%q, esperaba %q", tc.karma, got, tc.class)
-		}
+		t.Run(tc.desc, func(t *testing.T) {
+			if got := rankName(tc.karma); got != tc.name {
+				t.Errorf("rankName(%d)=%q, esperaba %q", tc.karma, got, tc.name)
+			}
+			if got := rankClass(tc.karma); got != tc.class {
+				t.Errorf("rankClass(%d)=%q, esperaba %q", tc.karma, got, tc.class)
+			}
+		})
 	}
 }
 
@@ -78,5 +83,133 @@ func TestPaginationWindow(t *testing.T) {
 	last := p.Links[len(p.Links)-1]
 	if last.Num != 100 {
 		t.Fatalf("el último link debería ser 100: %+v", last)
+	}
+}
+
+func TestPaginationWindowMiddle(t *testing.T) {
+	p := pagination(50, 100*int64(feedLimit), "/?tab=recientes")
+	if p.PrevURL == "" || p.NextURL == "" {
+		t.Fatal("la página 50 debería tener anterior y siguiente")
+	}
+	var nums []int
+	var gaps, current int
+	for _, l := range p.Links {
+		if l.Num == 0 {
+			gaps++
+			continue
+		}
+		nums = append(nums, l.Num)
+		if l.Current {
+			current = l.Num
+		}
+	}
+	if gaps != 2 || len(nums) != 7 {
+		t.Fatalf("links inesperados: %+v", p.Links)
+	}
+	want := []int{1, 48, 49, 50, 51, 52, 100}
+	for i := range want {
+		if nums[i] != want[i] {
+			t.Fatalf("números inesperados: %v, esperaba %v", nums, want)
+		}
+	}
+	if current != 50 {
+		t.Fatalf("la página actual debería marcarse, current=%d", current)
+	}
+}
+
+func TestNum(t *testing.T) {
+	cases := []struct {
+		in   any
+		want string
+	}{
+		{0, "0"},
+		{999, "999"},
+		{1000, "1.000"},
+		{1234567, "1.234.567"},
+		{-5000, "-5.000"},
+		{int64(1000000), "1.000.000"},
+		{uint(42), "42"},
+		{uint64(3000), "3.000"},
+		{"no num", "no num"},
+	}
+	for _, tc := range cases {
+		t.Run(fmt.Sprintf("%v", tc.in), func(t *testing.T) {
+			if got := num(tc.in); got != tc.want {
+				t.Errorf("num(%v)=%q, esperaba %q", tc.in, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestRelTime(t *testing.T) {
+	now := time.Now()
+	cases := []struct {
+		desc string
+		in   int64
+		want string
+	}{
+		{"ahora", now.Add(-30 * time.Second).Unix(), "ahora"},
+		{"minutos", now.Add(-5 * time.Minute).Unix(), "hace 5 min"},
+		{"horas", now.Add(-3 * time.Hour).Unix(), "hace 3 h"},
+		{"días", now.Add(-2 * 24 * time.Hour).Unix(), "hace 2 d"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.desc, func(t *testing.T) {
+			if got := relTime(tc.in); got != tc.want {
+				t.Errorf("relTime=%q, esperaba %q", got, tc.want)
+			}
+		})
+	}
+	t.Run("fecha absoluta", func(t *testing.T) {
+		old := now.Add(-40 * 24 * time.Hour)
+		if got := relTime(old.Unix()); !strings.Contains(got, "/") {
+			t.Errorf("para fechas viejas debería dar fecha absoluta: %q", got)
+		}
+	})
+}
+
+func TestAbsTime(t *testing.T) {
+	unix := time.Now().Unix()
+	want := time.Unix(unix, 0).Format("02/01/06(Mon)15:04:05")
+	if got := absTime(unix); got != want {
+		t.Errorf("absTime=%q, esperaba %q", got, want)
+	}
+}
+
+func TestPreview(t *testing.T) {
+	cases := []struct {
+		desc string
+		in   string
+		n    int
+		want string
+	}{
+		{"corto", "hola", 10, "hola"},
+		{"igual", "hola", 4, "hola"},
+		{"trunca", "hola mundo", 5, "hola …"},
+		{"multibyte", "héllo wörld", 6, "héllo …"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.desc, func(t *testing.T) {
+			if got := preview(tc.in, tc.n); got != tc.want {
+				t.Errorf("preview(%q, %d)=%q, esperaba %q", tc.in, tc.n, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestDict(t *testing.T) {
+	m, err := dict("a", 1, "b", "dos")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m["a"] != 1 || m["b"] != "dos" {
+		t.Fatalf("dict inesperado: %v", m)
+	}
+
+	if _, err := dict("a"); err == nil {
+		t.Error("cantidad impar de argumentos debería fallar")
+	}
+	if _, err := dict(1, 2); err == nil {
+		t.Error("una clave no string debería fallar")
 	}
 }

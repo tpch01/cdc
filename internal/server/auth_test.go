@@ -78,41 +78,37 @@ func TestRegisterValidation(t *testing.T) {
 	res.Body.Close()
 	token := getCSRF(t, string(body))
 
-	cases := []struct{ user, pass string }{
-		{"ab", "clave12345"},
-		{"nombre con espacios", "clave12345"},
-		{"tester!", "clave12345"},
-		{"tester", "corta"},
-		{"Tester", "clave12345"},
-		{"tester", "clave12345"},
+	cases := []struct {
+		name       string
+		user, pass string
+		wantStatus int
+	}{
+		{"usuario muy corto", "ab", "clave12345", stdhttp.StatusUnprocessableEntity},
+		{"usuario con espacios", "nombre con espacios", "clave12345", stdhttp.StatusUnprocessableEntity},
+		{"usuario con símbolo", "tester!", "clave12345", stdhttp.StatusUnprocessableEntity},
+		{"clave corta", "tester", "corta", stdhttp.StatusUnprocessableEntity},
+		{"registro válido", "Tester", "clave12345", stdhttp.StatusSeeOther},
+		{"usuario duplicado", "Tester", "clave12345", stdhttp.StatusUnprocessableEntity},
 	}
-	for i, tc := range cases {
-		vals := url.Values{"username": {tc.user}, "password": {tc.pass}, "password2": {tc.pass}, "csrf": {token}}
-		res, err := c.PostForm(ts+"/register", vals)
-		if err != nil {
-			t.Fatal(err)
-		}
-		body, _ := io.ReadAll(res.Body)
-		res.Body.Close()
-		if i == 4 {
-			if res.StatusCode != stdhttp.StatusSeeOther {
-				t.Errorf("caso %d (%s): se esperaba redirect, status %d", i, tc.user, res.StatusCode)
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			vals := url.Values{"username": {tc.user}, "password": {tc.pass}, "password2": {tc.pass}, "csrf": {token}}
+			res, err := c.PostForm(ts+"/register", vals)
+			if err != nil {
+				t.Fatal(err)
 			}
-			res, _ := c.Get(ts + "/register")
 			body, _ := io.ReadAll(res.Body)
 			res.Body.Close()
-			token = getCSRF(t, string(body))
-			continue
-		}
-		if i == 5 {
-			if res.StatusCode != stdhttp.StatusUnprocessableEntity {
-				t.Errorf("caso %d (%s): se esperaba 422 por duplicado, status %d", i, tc.user, res.StatusCode)
+			if res.StatusCode != tc.wantStatus {
+				t.Errorf("%s: se esperaba %d, status %d, body: %s", tc.user, tc.wantStatus, res.StatusCode, body)
 			}
-			continue
-		}
-		if res.StatusCode != stdhttp.StatusUnprocessableEntity {
-			t.Errorf("caso %d (%q): se esperaba 422, status %d, body: %s", i, tc.user, res.StatusCode, body)
-		}
+			if res.StatusCode == stdhttp.StatusSeeOther {
+				res, _ := c.Get(ts + "/register")
+				body, _ := io.ReadAll(res.Body)
+				res.Body.Close()
+				token = getCSRF(t, string(body))
+			}
+		})
 	}
 }
 

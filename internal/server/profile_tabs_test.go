@@ -19,11 +19,13 @@ func TestProfilePrivateTabs(t *testing.T) {
 	seedPost(t, gdb, u.ID, "short", "", "algo del dueño", 1, 0)
 
 	for _, tab := range []string{"upvoted", "downvoted", "hidden", "saved"} {
-		res, _ := c.Get(ts + "/u/dueno?tab=" + tab)
-		res.Body.Close()
-		if res.StatusCode != stdhttp.StatusNotFound {
-			t.Errorf("visitante en %s debería dar 404, status=%d", tab, res.StatusCode)
-		}
+		t.Run("visitante/"+tab, func(t *testing.T) {
+			res, _ := c.Get(ts + "/u/dueno?tab=" + tab)
+			res.Body.Close()
+			if res.StatusCode != stdhttp.StatusNotFound {
+				t.Errorf("visitante en %s debería dar 404, status=%d", tab, res.StatusCode)
+			}
+		})
 	}
 
 	res, _ := c.Get(ts + "/u/dueno")
@@ -41,11 +43,13 @@ func TestProfilePrivateTabs(t *testing.T) {
 	c2, ts2 := newClient(t, s)
 	loginAs(t, c2, ts2, "dueno", "clave12345")
 	for _, tab := range []string{"overview", "comments", "submitted", "upvoted", "downvoted", "hidden", "saved"} {
-		res, _ := c2.Get(ts2 + "/u/dueno?tab=" + tab)
-		res.Body.Close()
-		if res.StatusCode != stdhttp.StatusOK {
-			t.Errorf("el dueño en %s debería ver 200, status=%d", tab, res.StatusCode)
-		}
+		t.Run("dueño/"+tab, func(t *testing.T) {
+			res, _ := c2.Get(ts2 + "/u/dueno?tab=" + tab)
+			res.Body.Close()
+			if res.StatusCode != stdhttp.StatusOK {
+				t.Errorf("el dueño en %s debería ver 200, status=%d", tab, res.StatusCode)
+			}
+		})
 	}
 }
 
