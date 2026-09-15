@@ -4,18 +4,29 @@ Red social retro: tablón híbrido Taringa + Reddit con piel de 4chan viejo (Yot
 Un solo binario Go, SQLite embebido, HTMX, templates server-side, cero frameworks JS.
 Documentación de diseño y arquitectura en `docs/`.
 
+- Entrypoint: `cmd/server`; templates y estáticos van embebidos vía `web/embed.go` (no leer de disco en runtime).
+- Requiere Go ≥ 1.27 (ver `go.mod`).
+- Env vars: `CDC_PORT`, `CDC_DB_PATH`, `CDC_SECRET` (ver `README.md`).
+
 ## Comandos clave
 
 | Comando | Qué hace |
 |---|---|
 | `make build` | Genera CSS y compila `./cdc` |
 | `make run` | Build + sirve en :8080 |
+| `make dev` | Hot reload con air: recompila y reinicia `./cdc` al cambiar `.go`, templates, CSS o JS |
 | `make test` | `go test ./...` |
 | `make test-race` | `go test -race ./...` |
 | `make vet` | `go vet ./...` |
 | `make css` | Regenera `web/static/css/style.css` (Tailwind standalone) |
+| `make fmt` / `make tidy` | `go fmt ./...` / `go mod tidy` |
 | `make verify` | vet + test-race + build (lo que exige CI y el pre-commit) |
 | `make hooks` | Activa los git hooks locales (`.githooks/pre-commit`) |
+
+- El primer `make build`/`make css` descarga el binario de Tailwind a `tools/tailwindcss` (requiere `curl` y red); `make dev` descarga `air` (v1.67.4, pinneado en el Makefile) a `tools/air` del mismo modo.
+- Editar `web/static/css/input.css` no regenera el CSS: correr `make css` (air detecta `style.css` y reinicia solo).
+- Test de un solo paquete: `go test ./internal/server/`. Los tests son autocontenidos (httptest + SQLite en memoria/temp vía `db.OpenTest`), sin servicios externos ni env vars.
+- `go test -count=1` (no caché) solo se usa en CI; el hook corre `go test -race ./...` sin `-count=1`.
 
 ## Ramas
 
@@ -71,7 +82,7 @@ Footer (opcional): `Refs: #123` o `Closes: #123` cuando haya issues.
 
 ## Verificación pre-commit
 
-- El hook `.githooks/pre-commit` corre `make verify` (vet + `go test -race -count=1` + build) antes de cada commit. Si falla, aborta.
+- El hook `.githooks/pre-commit` corre `make verify` (vet + `go test -race ./...` + build) antes de cada commit. Si falla, aborta.
 - Override de emergencia: `git commit --no-verify`, dejando constancia del motivo en el cuerpo del mensaje.
 
 ## Lo que NO va en commits

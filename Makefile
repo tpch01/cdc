@@ -34,7 +34,34 @@ endif
 
 TAILWIND_URL := https://github.com/tailwindlabs/tailwindcss/releases/latest/download/$(TW_ASSET)
 
-.PHONY: all css build run test test-race vet fmt tidy clean verify hooks
+AIR_VERSION := 1.67.4
+
+AIR_OS := $(UNAME_S)
+ifneq ($(filter mingw% msys% cygwin%,$(UNAME_S)),)
+	AIR_OS := windows
+endif
+
+ifneq ($(filter x86_64 amd64,$(UNAME_M)),)
+	AIR_ARCH := amd64
+else ifneq ($(filter arm64 aarch64,$(UNAME_M)),)
+	AIR_ARCH := arm64
+else
+	AIR_ARCH := unsupported
+endif
+
+AIR_ASSET := air_$(AIR_VERSION)_$(AIR_OS)_$(AIR_ARCH)
+ifeq ($(AIR_OS),windows)
+	AIR_ASSET := $(AIR_ASSET).exe
+endif
+
+AIR_BIN := tools/air
+ifeq ($(AIR_OS),windows)
+	AIR_BIN := $(AIR_BIN).exe
+endif
+
+AIR_URL := https://github.com/air-verse/air/releases/download/v$(AIR_VERSION)/$(AIR_ASSET)
+
+.PHONY: all css build run dev test test-race vet fmt tidy clean verify hooks
 
 all: build
 
@@ -58,7 +85,22 @@ build: css
 	$(GO) build -o cdc ./cmd/server
 
 run: build
-	./cdc
+	CDC_DEV=1 ./cdc
+
+tools/air:
+	@if [ "$(AIR_OS)" = "unsupported" ] || [ "$(AIR_ARCH)" = "unsupported" ]; then \
+		echo "Plataforma no soportada para air: $$(uname -s) $$(uname -m)"; \
+		echo "Assets oficiales: darwin-amd64, darwin-arm64, linux-amd64, linux-arm64, windows-amd64."; \
+		echo "Descargalo a mano y guardalo como $(AIR_BIN)."; \
+		exit 1; \
+	fi
+	@mkdir -p tools
+	@echo "Descargando $(AIR_ASSET) para $$(uname -s) $$(uname -m)..."
+	curl -sL "$(AIR_URL)" -o "$(AIR_BIN)"
+	chmod +x "$(AIR_BIN)"
+
+dev: tools/air
+	CDC_DEV=1 ./$(AIR_BIN)
 
 test:
 	$(GO) test ./...
