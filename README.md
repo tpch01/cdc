@@ -55,7 +55,8 @@ make run     # build + servir
 - Feed con pestañas **recientes · destacados · activos · siguiendo** y **paginación numerada** `[1][2][3]…[N]` (ADR-9)
 - **Buscador** de usuarios y posts (`/buscar?q=…`, con escape de wildcards LIKE)
 - Posts cortos (≤300 caracteres) y largos (título + contenido ≤10.000, con comunidad)
-- Votos ↑↓ de posts **y comentarios** atómicos (puntos denormalizados en la misma transacción)
+- Votos ↑↓ de posts **y comentarios** atómicos, con desvoto tocando de nuevo el voto activo (puntos denormalizados en la misma transacción)
+- Interacciones HTMX (votos, seguir, guardar, ocultar) que muestran los errores 4xx/5xx en un toast
 - **Hilos anidados** con quotelinks `>>123`, greentext `>` y `Responder` que precarga la cita
 - **Perfil estilo Reddit** con pestañas: overview (posts + comentarios), comentarios, posts, votados +/−, ocultos y guardados (las cuatro últimas solo visibles para el dueño)
 - **Guardar y ocultar** posts desde el detalle y desde cada fila; ocultar los saca de feeds, boards y búsqueda
