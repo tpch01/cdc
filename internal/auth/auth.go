@@ -28,7 +28,14 @@ const (
 	argonSaltLen = 16
 )
 
+// semArgon limita la concurrencia de argon2: cada operación reserva
+// argonMemory (64 MiB), así que un flood de logins/registros concurrentes
+// no puede agotar la memoria del proceso.
+var semArgon = make(chan struct{}, 4)
+
 func HashPassword(password string) (string, error) {
+	semArgon <- struct{}{}
+	defer func() { <-semArgon }()
 	salt := make([]byte, argonSaltLen)
 	if _, err := rand.Read(salt); err != nil {
 		return "", err
@@ -41,6 +48,8 @@ func HashPassword(password string) (string, error) {
 }
 
 func VerifyPassword(encoded, password string) bool {
+	semArgon <- struct{}{}
+	defer func() { <-semArgon }()
 	parts := strings.Split(encoded, "$")
 	if len(parts) != 4 || parts[0] != "argon2id" {
 		return false

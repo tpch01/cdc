@@ -104,6 +104,16 @@ func (s *Server) withCSRF(next http.Handler) http.Handler {
 	})
 }
 
+func (s *Server) withAuthRateLimit(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !s.authLimit.allow(clientIP(r), time.Now()) {
+			http.Error(w, "demasiados intentos, esperá un momento", http.StatusTooManyRequests)
+			return
+		}
+		next(w, r)
+	}
+}
+
 type gzipWriter struct {
 	http.ResponseWriter
 	zw *gzip.Writer

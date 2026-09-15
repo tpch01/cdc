@@ -31,7 +31,15 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	srv := &stdhttp.Server{Addr: ":" + cfg.Port, Handler: server.NewServer(gdb, cfg.Secret)}
+	srv := &stdhttp.Server{
+		Addr:              ":" + cfg.Port,
+		Handler:           server.NewServer(gdb, cfg.Secret),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      20 * time.Second,
+		IdleTimeout:       120 * time.Second,
+		MaxHeaderBytes:    1 << 20,
+	}
 	errCh := make(chan error, 1)
 	go func() { errCh <- srv.ListenAndServe() }()
 	log.Printf("cdc escuchando en http://localhost:%s", cfg.Port)

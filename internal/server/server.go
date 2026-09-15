@@ -14,11 +14,12 @@ type ctxKey int
 const ctxKeyUser ctxKey = iota
 
 type Server struct {
-	db      *gorm.DB
-	tmpls   map[string]*template.Template
-	secret  []byte
-	mux     *http.ServeMux
-	handler http.Handler
+	db        *gorm.DB
+	tmpls     map[string]*template.Template
+	secret    []byte
+	mux       *http.ServeMux
+	handler   http.Handler
+	authLimit *ipLimiter
 }
 
 func NewServer(gdb *gorm.DB, secret []byte) *Server {
@@ -26,7 +27,12 @@ func NewServer(gdb *gorm.DB, secret []byte) *Server {
 	if err != nil {
 		panic(err)
 	}
-	s := &Server{db: gdb, tmpls: tmpls, secret: secret}
+	s := &Server{
+		db:        gdb,
+		tmpls:     tmpls,
+		secret:    secret,
+		authLimit: newIPLimiter(authLimitMax, authLimitWindow),
+	}
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /{$}", s.handleFeed)
@@ -34,9 +40,9 @@ func NewServer(gdb *gorm.DB, secret []byte) *Server {
 	mux.HandleFunc("GET /tops", s.handleTops)
 	mux.HandleFunc("GET /comunidades", s.handleCommunities)
 	mux.HandleFunc("GET /login", s.handleLoginForm)
-	mux.HandleFunc("POST /login", s.handleLogin)
+	mux.HandleFunc("POST /login", s.withAuthRateLimit(s.handleLogin))
 	mux.HandleFunc("GET /register", s.handleRegisterForm)
-	mux.HandleFunc("POST /register", s.handleRegister)
+	mux.HandleFunc("POST /register", s.withAuthRateLimit(s.handleRegister))
 	mux.HandleFunc("POST /logout", s.handleLogout)
 	mux.HandleFunc("POST /posts", s.handlePublish)
 	mux.HandleFunc("GET /posts/{id}", s.handlePostDetail)

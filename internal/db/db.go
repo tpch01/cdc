@@ -29,7 +29,7 @@ CREATE INDEX IF NOT EXISTS idx_hidden_user ON hidden_posts(user_id, created_at D
 
 func Open(path string) (*gorm.DB, error) {
 	if dir := filepath.Dir(path); dir != "." && dir != "" {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
+		if err := os.MkdirAll(dir, 0o700); err != nil {
 			return nil, fmt.Errorf("crear directorio %s: %w", dir, err)
 		}
 	}
@@ -38,6 +38,11 @@ func Open(path string) (*gorm.DB, error) {
 	})
 	if err != nil {
 		return nil, fmt.Errorf("abrir sqlite: %w", err)
+	}
+	if path != ":memory:" {
+		if err := os.Chmod(path, 0o600); err != nil {
+			return nil, fmt.Errorf("permisos de %s: %w", path, err)
+		}
 	}
 	sqlDB, err := gdb.DB()
 	if err != nil {
@@ -55,7 +60,18 @@ func Open(path string) (*gorm.DB, error) {
 			return nil, fmt.Errorf("%s: %w", pragma, err)
 		}
 	}
-	if err := gdb.AutoMigrate(&models.User{}, &models.Community{}, &models.Post{}, &models.Vote{}, &models.Follow{}, &models.CommunityFollow{}, &models.Comment{}, &models.CommentVote{}, &models.SavedPost{}, &models.HiddenPost{}); err != nil {
+	if err := gdb.AutoMigrate(
+		&models.User{},
+		&models.Community{},
+		&models.Post{},
+		&models.Vote{},
+		&models.Follow{},
+		&models.CommunityFollow{},
+		&models.Comment{},
+		&models.CommentVote{},
+		&models.SavedPost{},
+		&models.HiddenPost{},
+	); err != nil {
 		return nil, fmt.Errorf("automigrate: %w", err)
 	}
 	if err := gdb.Exec(schemaIndexes).Error; err != nil {
@@ -73,6 +89,7 @@ func OpenTest(t *testing.T) *gorm.DB {
 	if err != nil {
 		t.Fatalf("abrir db de test: %v", err)
 	}
+	t.Cleanup(func() { _ = Close(gdb) })
 	return gdb
 }
 
