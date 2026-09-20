@@ -52,7 +52,7 @@ func (s *Server) handleSave(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		return
 	}
-	data := map[string]any{"PostID": postID, "Saved": saved, "CSRF": tokenOf(s.secret, user.ID)}
+	data := saveButtonData{PostID: postID, Saved: saved}
 	s.renderPartial(w, r, "save_button", data, http.StatusOK)
 }
 
@@ -99,7 +99,7 @@ func (s *Server) handleHide(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		return
 	}
-	data := map[string]any{"PostID": postID, "Hidden": hidden, "CSRF": tokenOf(s.secret, user.ID)}
+	data := hideButtonData{PostID: postID, Hidden: hidden}
 	s.renderPartial(w, r, "hide_button", data, http.StatusOK)
 }
 

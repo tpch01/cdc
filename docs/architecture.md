@@ -57,7 +57,7 @@ internal/server/pagination.go paginación numerada ([1][2][3]…[N]), ventana de
 internal/server/recent.go     cookie de últimos visitados (ADR-10)
 internal/server/info.go       páginas de información (bienvenida, faq, reglas, soporte, acerca, legal)
 internal/server/viewmodels.go structs de vista (Page, FeedData, PostData, …)
-internal/server/format.go     funcs de template (relTime, absTime, num, rank, body, …)
+internal/server/format.go     funcs de template (relTime, absTime, num, rank, body, bodyIn, …)
 internal/server/feed.go       queries del feed, enrich anti N+1, karma y estadísticas
 internal/server/home.go       handler del feed + sidebar
 internal/server/errors.go     páginas 404/500 y logging de errores
@@ -119,7 +119,7 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 - **Inyección SQL:** 100% queries parametrizadas (GORM); nombres de tablas/columnas fijos en el código. Checks `kind`, `value` y longitud en la BD como segunda línea.
 - **XSS:** `html/template` autoescapa todo; los posts son texto plano (sin HTML), así que no hay markdown que sanitizar.
 - **Validación de entrada:** username `^[a-z0-9_]{3,20}$` (normalizado a minúsculas), password ≥ 8, short ≤ 300, título ≤ 120, largo ≤ 10.000, comentario ≤ 1.000, bio ≤ 200 (runas).
-- **Contenido rico:** `formatBody` escapa primero y recién después convierte `>>123` en links y las líneas `>` en greentext; nunca se inyecta HTML del usuario (tests con `<script>`).
+- **Contenido rico:** `formatBody` (y `bodyIn` para el perfil) escapa primero y recién después convierte `>>123` en links y las líneas `>` en greentext; nunca se inyecta HTML del usuario (tests con `<script>`).
 - **Recientes:** la cookie `cdc_recent` guarda los últimos 5 posts visitados (`HttpOnly`, `SameSite=Lax`, 30 días, `Secure` bajo TLS). No va firmada: los IDs se validan contra la base al renderizar el rail (ADR-10).
 - **Sin información interna en errores:** los mensajes de error al usuario nunca exponen detalles de la BD.
 

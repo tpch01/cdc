@@ -73,10 +73,10 @@ func (s *Server) handleCommentVote(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	view.ID = commentID
-	data := map[string]any{
-		"Comment": view,
-		"CSRF":    tokenOf(s.secret, user.ID),
-		"Me":      true,
+	data := commentVoteData{
+		Comment: view,
+		CSRF:    tokenOf(s.secret, user.ID),
+		Me:      true,
 	}
 	s.renderPartial(w, r, "comment_vote", data, http.StatusOK)
 }

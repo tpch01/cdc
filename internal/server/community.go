@@ -135,11 +135,11 @@ func (s *Server) handleCommunityFollow(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	data := map[string]any{
-		"Slug":      com.Slug,
-		"Me":        true,
-		"Following": following,
-		"CSRF":      tokenOf(s.secret, user.ID),
+	data := followCommunityData{
+		Slug:      com.Slug,
+		Me:        true,
+		Following: following,
+		CSRF:      tokenOf(s.secret, user.ID),
 	}
 	s.renderPartial(w, r, "follow_community_button", data, http.StatusOK)
 }

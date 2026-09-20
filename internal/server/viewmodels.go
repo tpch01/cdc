@@ -189,3 +189,42 @@ type ErrorData struct {
 	Code    int
 	Message string
 }
+
+// Datos tipados de los partials de acción (votos, seguir, guardar/ocultar):
+// un campo mal escrito falla al compilar en vez de al renderizar.
+type postVoteData struct {
+	Post voteView
+	CSRF string
+	Me   bool
+}
+
+type commentVoteData struct {
+	Comment voteView
+	CSRF    string
+	Me      bool
+}
+
+type followButtonData struct {
+	Username  string
+	Me        bool
+	IsSelf    bool
+	Following bool
+	CSRF      string
+}
+
+type followCommunityData struct {
+	Slug      string
+	Me        bool
+	Following bool
+	CSRF      string
+}
+
+type saveButtonData struct {
+	PostID uint
+	Saved  bool
+}
+
+type hideButtonData struct {
+	PostID uint
+	Hidden bool
+}

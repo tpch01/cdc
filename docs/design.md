@@ -101,7 +101,7 @@ Preferencias del usuario en cookies `cdc_tema` (paleta) y `cdc_theme` (modo), ed
 ## 3. Reglas de contenido
 
 - Los cuerpos se **escapan primero** y después se decoran: greentext por línea y linkificado de `>>123` (solo dígitos). Nunca se inyecta HTML del usuario.
-- Los `>>123` apuntan a `#c{id}` del mismo hilo; si el comentario no está en la página, se resuelve navegando.
+- Los `>>123` apuntan a `#c{id}` del mismo hilo; en vistas sin el hilo completo (perfil) usan `bodyIn` y apuntan a `/posts/{id}#c{id}`.
 - El formulario de respuesta acepta `?quote=123` y precarga `>>123` en el textarea (sin JS).
 
 ## 4. Wireframes

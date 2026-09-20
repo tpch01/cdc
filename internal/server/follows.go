@@ -42,12 +42,11 @@ func (s *Server) handleFollow(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data := map[string]any{
-		"Username":  target.Username,
-		"Me":        true,
-		"IsSelf":    false,
-		"Following": following,
-		"CSRF":      tokenOf(s.secret, user.ID),
+	data := followButtonData{
+		Username:  target.Username,
+		Me:        true,
+		Following: following,
+		CSRF:      tokenOf(s.secret, user.ID),
 	}
 	s.renderPartial(w, r, "follow_button", data, http.StatusOK)
 }
