@@ -125,3 +125,15 @@ func TestProfileSubmittedPagination(t *testing.T) {
 		t.Fatalf("página fuera de rango debería dar 404, status=%d", res.StatusCode)
 	}
 }
+
+func TestProfileOverviewOutOfRange(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	seedUser(t, gdb, "solo")
+
+	res, _ := c.Get(ts + "/u/solo?tab=overview&pagina=2")
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusNotFound {
+		t.Fatalf("overview fuera de rango debería dar 404, status=%d", res.StatusCode)
+	}
+}

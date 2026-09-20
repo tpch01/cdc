@@ -43,7 +43,7 @@ func (s *Server) handleFeed(w http.ResponseWriter, r *http.Request) {
 	data := FeedData{Tab: tab, Posts: enriched, Pagination: p}
 	data.Page = s.page(r, "cdc — tablón retro")
 	data.Nav = "posts"
-	if err := s.siteSidebarData(r, data.Communities, &data.Sidebar); err != nil {
+	if err := s.siteSidebarData(r, &data.Page); err != nil {
 		s.serverError(w, r, err)
 		return
 	}
@@ -61,65 +61,66 @@ func (s *Server) userSidebarData(uid uint, sb *Sidebar) error {
 		return err
 	}
 	sb.MeKarma = karma
-	var follows []models.Follow
-	if err := s.db.Where("follower_id = ?", uid).Order("created_at DESC").Limit(8).Find(&follows).Error; err != nil {
+	if err := s.db.Model(&models.User{}).
+		Where("id IN (?)", s.db.Model(&models.Follow{}).
+			Select("followee_id").
+			Where("follower_id = ?", uid).
+			Order("created_at DESC").
+			Limit(8)).
+		Order("username ASC").
+		Find(&sb.FollowingUsers).Error; err != nil {
 		return err
 	}
-	followedIDs := make([]uint, 0, len(follows))
-	for _, f := range follows {
-		followedIDs = append(followedIDs, f.FolloweeID)
-	}
-	if len(followedIDs) > 0 {
-		if err := s.db.Where("id IN ?", followedIDs).Order("username ASC").Find(&sb.FollowingUsers).Error; err != nil {
-			return err
-		}
-	}
-	var cfs []models.CommunityFollow
-	if err := s.db.Where("user_id = ?", uid).Order("created_at DESC").Limit(8).Find(&cfs).Error; err != nil {
+	if err := s.db.Model(&models.Community{}).
+		Where("id IN (?)", s.db.Model(&models.CommunityFollow{}).
+			Select("community_id").
+			Where("user_id = ?", uid).
+			Order("created_at DESC").
+			Limit(8)).
+		Order("name ASC").
+		Find(&sb.MyCommunities).Error; err != nil {
 		return err
 	}
-	commIDs := make([]uint, 0, len(cfs))
-	for _, cf := range cfs {
-		commIDs = append(commIDs, cf.CommunityID)
-	}
-	if len(commIDs) > 0 {
-		if err := s.db.Where("id IN ?", commIDs).Order("name ASC").Find(&sb.MyCommunities).Error; err != nil {
-			return err
-		}
-	}
-	excluded := append([]uint{uid}, followedIDs...)
 	return s.db.Model(&models.User{}).
 		Select("users.*, COUNT(posts.id) AS post_count").
 		Joins("LEFT JOIN posts ON posts.author_id = users.id").
-		Where("users.id NOT IN ?", excluded).
+		Where("users.id <> ?", uid).
+		Where("users.id NOT IN (?)", s.db.Model(&models.Follow{}).
+			Select("followee_id").
+			Where("follower_id = ?", uid)).
 		Group("users.id").
 		Order("post_count DESC, users.id ASC").
 		Limit(5).
 		Find(&sb.Suggestions).Error
 }
 
-// siteSidebarData arma el rail derecho: estadísticas, top usuarios, boards y
-// últimos visitados. Se usa en las vistas que muestran el rail del sitio.
-func (s *Server) siteSidebarData(r *http.Request, communities []models.Community, sb *Sidebar) error {
+// siteSidebarData completa el rail derecho (estadísticas, top usuarios, boards
+// y últimos visitados) y deja las comunidades en la Page para el composer.
+func (s *Server) siteSidebarData(r *http.Request, p *Page) error {
 	stats, err := s.loadStats()
 	if err != nil {
 		return err
 	}
-	sb.Stats = stats
+	p.Stats = stats
 	top, err := s.topUsers(5)
 	if err != nil {
 		return err
 	}
-	sb.TopUsers = top
+	p.TopUsers = top
+	communities, err := s.communities()
+	if err != nil {
+		return err
+	}
+	p.Communities = communities
 	counts, err := s.countByCommunity(&models.Post{})
 	if err != nil {
 		return err
 	}
-	sb.Boards = boardsByActivity(communities, counts, 8)
+	p.Boards = boardsByActivity(communities, counts, 8)
 	recent, err := s.recentPosts(r)
 	if err != nil {
 		return err
 	}
-	sb.Recent = recent
+	p.Recent = recent
 	return nil
 }

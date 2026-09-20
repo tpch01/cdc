@@ -220,20 +220,13 @@ func (s *Server) topUsers(limit int) ([]UserWithPoints, error) {
 
 func (s *Server) loadStats() (Stats, error) {
 	var st Stats
-	if err := s.db.Model(&models.User{}).Count(&st.Members).Error; err != nil {
-		return st, err
-	}
-	if err := s.db.Model(&models.Post{}).Count(&st.Posts).Error; err != nil {
-		return st, err
-	}
-	if err := s.db.Model(&models.Comment{}).Count(&st.Comments).Error; err != nil {
-		return st, err
-	}
-	if err := s.db.Model(&models.User{}).
-		Where("last_seen >= ?", models.Now()-onlineWindow).Count(&st.Online).Error; err != nil {
-		return st, err
-	}
-	return st, nil
+	err := s.db.Raw(`SELECT
+		(SELECT COUNT(*) FROM users) AS members,
+		(SELECT COUNT(*) FROM posts) AS posts,
+		(SELECT COUNT(*) FROM comments) AS comments,
+		(SELECT COUNT(*) FROM users WHERE last_seen >= ?) AS online`,
+		models.Now()-onlineWindow).Scan(&st).Error
+	return st, err
 }
 
 // lastReplies trae hasta limitPer respuestas recientes por post (ventana SQL).

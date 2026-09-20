@@ -19,7 +19,6 @@ func (s *Server) barePage(r *http.Request, title string) Page {
 		CSRF:        tokenOf(s.secret, currentUserID(r)),
 		Query:       r.URL.Query().Get("q"),
 		Description: siteDescription,
-		Communities: s.communities(),
 		Theme:       themeOf(r),
 		Tema:        temaOf(r),
 	}
@@ -33,10 +32,10 @@ func (s *Server) page(r *http.Request, title string) Page {
 	return p
 }
 
-func (s *Server) communities() []models.Community {
+func (s *Server) communities() ([]models.Community, error) {
 	var cs []models.Community
-	s.db.Order("name ASC").Limit(50).Find(&cs)
-	return cs
+	err := s.db.Order("name ASC").Limit(50).Find(&cs).Error
+	return cs, err
 }
 
 func tokenOf(secret []byte, uid uint) string { return auth.CSRFToken(secret, uid) }

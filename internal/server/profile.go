@@ -107,6 +107,10 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 
 	switch tab {
 	case "overview":
+		if page > 1 {
+			s.notFound(w, r)
+			return
+		}
 		posts, _, err := s.profilePosts(u.ID, 1, profileOverviewLimit, uid)
 		if err != nil {
 			s.serverError(w, r, err)

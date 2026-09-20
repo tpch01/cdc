@@ -13,7 +13,24 @@ import (
 )
 
 func (s *Server) withMiddleware(next http.Handler) http.Handler {
-	return withSecurityHeaders(withBodyLimit(s.withSession(s.withCSRF(s.withGzip(s.withRecover(logger(next)))))))
+	return chain(next,
+		withSecurityHeaders, // headers incluso en rechazos tempranos
+		withBodyLimit,
+		logger,        // loguea todo, incluidas las respuestas 4xx de CSRF/rate limit
+		s.withRecover, // los panics de sesión/CSRF/gzip también dan 500
+		s.withGzip,
+		s.withSession,
+		s.withCSRF,
+	)
+}
+
+// chain aplica los middlewares en orden: el primero de la lista es el más
+// externo y el último envuelve al handler.
+func chain(h http.Handler, mws ...func(http.Handler) http.Handler) http.Handler {
+	for i := len(mws) - 1; i >= 0; i-- {
+		h = mws[i](h)
+	}
+	return h
 }
 
 const contentSecurityPolicy = "default-src 'self'; script-src 'self'; style-src 'self'; " +

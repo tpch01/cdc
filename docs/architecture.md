@@ -20,21 +20,22 @@ cdc es una red social híbrida (microblogging + posts largos con votos y comunid
 ## 2. Pipeline de request
 
 ```
-Browser ──HTTP──> security headers ──> logger ──> recover ──> gzip ──> sesión ──> CSRF (POST autenticados)
-                                                                          │
-                                                                          └─> handler (GORM/SQLite)
-                                                                               └─> html/template
-                                                                                    └─> página completa o partial HTMX
+Browser ──HTTP──> security headers ──> body limit ──> logger ──> recover ──> gzip ──> sesión ──> CSRF (POST autenticados)
+                                                                                                   │
+                                                                                                   └─> handler (GORM/SQLite)
+                                                                                                        └─> html/template
+                                                                                                             └─> página completa o partial HTMX
 ```
 
-Cadena exacta en `withMiddleware` (internal/server/middleware.go):
+Cadena exacta en `withMiddleware` (internal/server/middleware.go), de más externo a más interno:
 
-1. **security headers** — CSP (`script-src 'self'`, htmx corre con `allowEval:false`), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` y HSTS bajo TLS.
-2. **logger** — método, path, duración.
-3. **recover** — convierte panics en 500.
-4. **gzip** — comprime respuestas si `Accept-Encoding: gzip` (agrega `Vary`).
-5. **sesión** — lee la cookie firmada, resuelve el usuario (1 query por PK) y lo deja en el contexto.
-6. **CSRF** — en POSTs con sesión, valida el token (`campo csrf` o header `X-CSRF-Token`).
+1. **security headers** — CSP (`script-src 'self'`, htmx corre con `allowEval:false` e `includeIndicatorStyles:false`), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` y HSTS bajo TLS. Se aplican incluso en rechazos tempranos (403 de CSRF, 429).
+2. **body limit** — `MaxBytesReader` de 1 MiB en POSTs.
+3. **logger** — método, path, duración (también de los rechazos tempranos).
+4. **recover** — convierte panics (incluidos los de sesión/CSRF/gzip) en 500.
+5. **gzip** — comprime respuestas si `Accept-Encoding: gzip` (agrega `Vary`).
+6. **sesión** — lee la cookie firmada, resuelve el usuario (1 query por PK) y lo deja en el contexto.
+7. **CSRF** — en POSTs con sesión, valida el token (`campo csrf` o header `X-CSRF-Token`).
 
 Los errores de BD y de render se loguean y muestran la página 500; las rutas inexistentes caen en un catch-all que renderiza la 404 (el feed se registra como `GET /{$}` para no capturar subrutas). Los estáticos (`/static/*`) pasan por la misma cadena con `ETag` + revalidación 304.
 
@@ -126,13 +127,14 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 
 | Medida | Valor |
 |---|---|
-| Home con seed | ~560 µs/página (20 posts + enrich + rails con stats, top 5, boards y recientes) |
+| Home con seed | ~0,9 ms/página en `BenchmarkFeedPage` (20 posts + enrich + rails) |
 | CSS servido | ~24 KB minificado, revalidación por ETag |
 | JS servido | 50 KB (htmx), revalidación por ETag |
 | Avatares y portadas | SVG generado en µs, cache 24 h |
 | Páginas | `LIMIT/OFFSET` + `COUNT(*)`; `TestFeedUsesIndexes` valida el uso de índices |
 
 - gzip en todas las respuestas textuales (`Vary: Accept-Encoding`).
+- Rails: el rail del usuario son 4 queries (karma, siguiendo, comunidades y sugerencias) y el del sitio 5 (stats en 1 query, top, boards, comunidades y recientes); las vistas sin sidebar no consultan ninguno.
 - `MaxOpenConns(1)` en SQLite (evita contención de escritura; WAL permite lecturas concurrentes igual).
 - `last_seen` se escribe con throttle de 60 s por usuario (evita un write por request).
 - Binario único: templates y estáticos embebidos; `data/cdc.db` es el único archivo mutable.
