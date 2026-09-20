@@ -1,0 +1,45 @@
+{{define "rail_site"}}
+<div class="space-y-3">
+  <details class="sidebar-card" open>
+    <summary>estadísticas</summary>
+    <ul class="mt-1 space-y-0.5 font-mono text-xs">
+      <li class="flex justify-between"><span>miembros</span><span>{{num .Stats.Members}}</span></li>
+      <li class="flex justify-between"><span>posts</span><span>{{num .Stats.Posts}}</span></li>
+      <li class="flex justify-between"><span>comentarios</span><span>{{num .Stats.Comments}}</span></li>
+      <li class="flex justify-between"><span>online</span><span>{{num .Stats.Online}}</span></li>
+    </ul>
+  </details>
+  {{if .TopUsers}}
+  <details class="sidebar-card" open>
+    <summary>top usuarios</summary>
+    <ol class="mt-1 space-y-0.5 font-mono text-xs">
+      {{range $i, $u := .TopUsers}}
+      <li class="flex items-center gap-1">
+        <span class="rank-num">{{add $i 1}}</span>
+        <a href="/u/{{$u.Username}}" class="no-underline {{rankClass $u.Karma}}">@{{$u.Username}}</a>
+        <span class="ml-auto">{{num $u.Karma}} pts</span>
+      </li>
+      {{end}}
+    </ol>
+    <a href="/tops" class="meta mt-1 inline-block">ver todos »</a>
+  </details>
+  {{end}}
+  {{if .Boards}}
+  <details class="sidebar-card" open>
+    <summary>boards</summary>
+    <ul class="mt-1 space-y-0.5 font-mono text-xs">
+      {{range .Boards}}<li class="flex justify-between"><a href="/c/{{.Slug}}" class="no-underline">#{{.Name}}</a><span class="text-tinta/50">{{num .Posts}}</span></li>{{end}}
+    </ul>
+    <a href="/comunidades" class="meta mt-1 inline-block">ver todas »</a>
+  </details>
+  {{end}}
+  {{if .Recent}}
+  <details class="sidebar-card" open>
+    <summary>último visitado</summary>
+    <ul class="mt-1 space-y-0.5 font-mono text-xs">
+      {{range .Recent}}<li class="truncate"><a href="/posts/{{.ID}}" class="no-underline">{{.Title}}</a></li>{{end}}
+    </ul>
+  </details>
+  {{end}}
+</div>
+{{end}}

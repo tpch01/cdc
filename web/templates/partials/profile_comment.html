@@ -5,9 +5,12 @@
       {{if .CommunitySlug}}<a href="/c/{{.CommunitySlug}}" class="tag">#{{.CommunityName}}</a>{{end}}
       <a href="/posts/{{.PostID}}">{{if eq .PostKind "long"}}{{.PostTitle}}{{else}}{{preview .PostContent 60}}{{end}}</a>
     </span>
-    <span class="meta">{{relTime .CreatedAt}}</span>
-    <span class="pts">{{num .Points}} pts</span>
-    <a href="/posts/{{.PostID}}#c{{.ID}}" class="no-underline">ver contexto</a>
+    <span class="meta">· {{relTime .CreatedAt}}</span>
+    <span class="ml-auto flex items-center gap-1">
+      <span class="pts">{{num .Points}} pts</span>
+      <span class="text-tinta/40">·</span>
+      <a href="/posts/{{.PostID}}#c{{.ID}}" class="no-underline">ver contexto</a>
+    </span>
   </div>
   <div class="whitespace-pre-wrap">{{body .Content}}</div>
 </article>

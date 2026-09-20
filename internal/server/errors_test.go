@@ -100,3 +100,25 @@ func TestServerErrorOnClosedDB(t *testing.T) {
 		t.Fatal("la respuesta debería ser la página 500")
 	}
 }
+
+func TestNotFoundKeepsThemeFromCookie(t *testing.T) {
+	s, _ := newTestServer(t)
+	c, ts := newClient(t, s)
+
+	req, _ := stdhttp.NewRequest("GET", ts+"/ruta/que/no/existe", nil)
+	req.AddCookie(&stdhttp.Cookie{Name: "cdc_tema", Value: "yotsuba"})
+	req.AddCookie(&stdhttp.Cookie{Name: "cdc_theme", Value: "oscuro"})
+	res, err := c.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusNotFound {
+		t.Fatalf("se esperaba 404, status=%d", res.StatusCode)
+	}
+	html := string(body)
+	if !strings.Contains(html, `data-tema="yotsuba"`) || !strings.Contains(html, `data-theme="oscuro"`) {
+		t.Fatalf("la 404 debería conservar el tema de las cookies; body: %.300s", html)
+	}
+}

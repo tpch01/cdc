@@ -1,6 +1,6 @@
 # cdc
 
-Red social retro: **tablón** híbrido entre Taringa (listas densas, puntos, tops, estadísticas) y Reddit (votos, hilos anidados, karma, comunidades) con piel de 4chan viejo (Yotsuba: fondo crema, bloques melocotón, links azules, `No.`, quotelinks `>>` y greentext `>`). Máxima liviandad: **un solo binario, SQLite embebido, cero JavaScript de frameworks**.
+Red social retro: **tablón** híbrido entre Taringa (listas densas, puntos, tops, estadísticas) y Reddit (votos, hilos anidados, karma, comunidades) con piel retro de 4chan y paleta azul moderna (`No.`, quotelinks `>>` y greentext `>`). Máxima liviandad: **un solo binario, SQLite embebido, cero JavaScript de frameworks**.
 
 ## Stack
 
@@ -63,6 +63,7 @@ make run     # build + servir
 - **Comunidades** (`/c/{slug}`) con vista **Lista** (OP + últimas respuestas) y **Catálogo** de portadas
 - **Tops** (`/tops`): ranking numerado de posts y usuarios; **/comunidades** con miembros y seguir
 - **Karma y rangos** (Novato → Leyenda) por usuario; rails estilo Reddit (izquierda: tu perfil, siguiendo, comunidades; derecha: estadísticas, top usuarios, boards y **último visitado**)
+- **Temas y modo oscuro**: paletas `azul`/`yotsuba`/`verde`/`morado`/`burichan`/`rojo`/`rosa`/`gris`/`cafe`/`naranja`, cada una con su modo `auto/claro/oscuro` propio, en `/settings` (cookies `cdc_tema`/`cdc_theme`)
 - **Páginas de información**: `/bienvenida`, `/faq`, `/reglas`, `/soporte`, `/acerca`, `/legal`, `/noticias`, `/blog`, enlazadas desde el footer
 - Portadas y avatares SVG generados (sin imágenes), con cache de 24 h
 - gzip en todo, ETag en estáticos, queries verificadas con EXPLAIN QUERY PLAN
@@ -84,7 +85,7 @@ internal/
 web/
   embed.go         go:embed (templates + estáticos)
   templates/       layout + páginas + partials
-  static/          input.css (tema Yotsuba) → style.css (generado), htmx.min.js
+  static/          input.css (tokens y paletas) → style.css (generado), htmx.min.js, htmx-errors.js, theme.js
 docs/              design, architecture, database, decisions (ADRs), plan
 ```
 

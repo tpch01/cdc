@@ -29,6 +29,7 @@ func (s *Server) staticHandler() http.Handler {
 		"css/style.css":     "text/css; charset=utf-8",
 		"js/htmx.min.js":    "text/javascript; charset=utf-8",
 		"js/htmx-errors.js": "text/javascript; charset=utf-8",
+		"js/theme.js":       "text/javascript; charset=utf-8",
 	} {
 		b, err := fs.ReadFile(sub, name)
 		if err != nil {

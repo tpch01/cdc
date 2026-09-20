@@ -46,7 +46,7 @@ func (s *Server) handlePublish(w http.ResponseWriter, r *http.Request) {
 		perr = "tipo de post inválido"
 	}
 	if perr != "" {
-		s.renderFeedError(w, r, perr)
+		s.renderPublishError(w, r, perr, r.FormValue("community_id"))
 		return
 	}
 
@@ -55,15 +55,13 @@ func (s *Server) handlePublish(w http.ResponseWriter, r *http.Request) {
 		AuthorID: user.ID, Kind: kind, Title: title, Content: content,
 		LastCommentAt: now, CreatedAt: now,
 	}
-	if kind == "long" {
-		if cid := r.FormValue("community_id"); cid != "" {
-			if id, err := strconv.ParseUint(cid, 10, 64); err == nil {
-				var n int64
-				s.db.Model(&models.Community{}).Where("id = ?", id).Count(&n)
-				if n > 0 {
-					c := uint(id)
-					post.CommunityID = &c
-				}
+	var comSlug string
+	if cid := r.FormValue("community_id"); cid != "" {
+		if id, err := strconv.ParseUint(cid, 10, 64); err == nil {
+			var com models.Community
+			if err := s.db.Select("id, slug").Where("id = ?", uint(id)).First(&com).Error; err == nil {
+				post.CommunityID = &com.ID
+				comSlug = com.Slug
 			}
 		}
 	}
@@ -79,11 +77,28 @@ func (s *Server) handlePublish(w http.ResponseWriter, r *http.Request) {
 		)
 		return
 	}
+	if comSlug != "" {
+		http.Redirect(w, r, "/c/"+comSlug, http.StatusSeeOther)
+		return
+	}
 	http.Redirect(
 		w, r,
 		"/",
 		http.StatusSeeOther,
 	)
+}
+
+func (s *Server) renderPublishError(w http.ResponseWriter, r *http.Request, msg, cid string) {
+	if cid != "" {
+		if id, err := strconv.ParseUint(cid, 10, 64); err == nil {
+			var com models.Community
+			if err := s.db.Select("slug").Where("id = ?", uint(id)).First(&com).Error; err == nil {
+				s.renderCommunity(w, r, com.Slug, "lista", 1, msg, http.StatusUnprocessableEntity)
+				return
+			}
+		}
+	}
+	s.renderFeedError(w, r, msg)
 }
 
 func (s *Server) renderFeedError(w http.ResponseWriter, r *http.Request, msg string) {
@@ -106,7 +121,7 @@ func (s *Server) renderFeedError(w http.ResponseWriter, r *http.Request, msg str
 		PostErr:    msg,
 	}
 	data.Nav = "posts"
-	if err := s.sidebarData(r, uid, &data); err != nil {
+	if err := s.siteSidebarData(r, data.Communities, &data.Sidebar); err != nil {
 		s.serverError(w, r, err)
 		return
 	}
@@ -150,6 +165,10 @@ func (s *Server) handlePostDetail(w http.ResponseWriter, r *http.Request) {
 	}
 	data.Description = preview(fp.Content, 160)
 	data.OGType = "article"
+	if err := s.siteSidebarData(r, data.Communities, &data.Sidebar); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	pushRecent(w, r, uint(id))
 	s.render(w, r, "post", data, http.StatusOK)
 }
