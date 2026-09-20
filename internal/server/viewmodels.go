@@ -95,9 +95,10 @@ type AuthData struct {
 
 type SearchData struct {
 	Page
-	TooShort bool
-	Users    []models.User
-	Posts    []FeedPost
+	TooShort   bool
+	Users      []models.User
+	Posts      []FeedPost
+	Pagination Pagination
 }
 
 type CommunityView struct {
