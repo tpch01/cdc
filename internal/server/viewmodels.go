@@ -66,8 +66,6 @@ type FeedData struct {
 
 type CommentView struct {
 	ID             uint
-	PostID         uint
-	AuthorID       uint
 	ParentID       *uint
 	Content        string
 	Points         int
@@ -121,7 +119,6 @@ type CommentPreview struct {
 
 type ThreadView struct {
 	FeedPost
-	Replies     int64
 	LastReplies []CommentPreview
 }
 
