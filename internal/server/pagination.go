@@ -5,7 +5,34 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+
+	"gorm.io/gorm"
 )
+
+// pageQuery arma una consulta paginada: count() para el total y page() para
+// la página. Casi siempre alcanza el mismo builder (sameQuery); se separan
+// cuando el SELECT de columnas de la página no sirve para el COUNT.
+type pageQuery struct {
+	count func() *gorm.DB
+	page  func() *gorm.DB
+}
+
+func sameQuery(base func() *gorm.DB) pageQuery {
+	return pageQuery{count: base, page: base}
+}
+
+// paginate corre el COUNT y la página pedida sobre los builders del query.
+func paginate[T any](q pageQuery, page, limit int) ([]T, int64, error) {
+	var total int64
+	if err := q.count().Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	var rows []T
+	if err := q.page().Limit(limit).Offset((page - 1) * limit).Find(&rows).Error; err != nil {
+		return nil, 0, err
+	}
+	return rows, total, nil
+}
 
 func parsePage(r *http.Request) int {
 	p, _ := strconv.Atoi(r.URL.Query().Get("pagina"))

@@ -1,19 +1,16 @@
 {{define "composer"}}
-<form method="post" action="/posts" id="composer" class="post mt-3">
+<form method="post" action="/posts" id="composer" class="post">
   <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <input type="hidden" name="community_id" value="{{.Community.ID}}">
   <div class="flex items-center gap-3 font-mono text-xs mb-2">
     <input type="radio" name="kind" value="short" id="k-short" checked class="kind-radio sr-only">
     <label for="k-short" class="kind-option">corto</label>
     <input type="radio" name="kind" value="long" id="k-long" class="kind-radio sr-only">
     <label for="k-long" class="kind-option">largo</label>
-    <span class="text-tinta/60">elige el tipo y publica</span>
+    <span class="text-tinta/60">publicando en <a href="/c/{{.Community.Slug}}" class="tag">#{{.Community.Name}}</a></span>
   </div>
   <div class="kind-long-fields space-y-1 mb-2">
     <input name="title" maxlength="120" placeholder="título" class="field font-bold">
-    <select name="community_id" class="select">
-      <option value="">sin comunidad</option>
-      {{range .Communities}}<option value="{{.ID}}">#{{.Name}}</option>{{end}}
-    </select>
   </div>
   <textarea name="content" rows="3" maxlength="10000" placeholder="¿qué estás pensando?" class="field mb-1"></textarea>
   {{if .PostErr}}<p class="form-error mb-1">{{.PostErr}}</p>{{end}}

@@ -48,11 +48,11 @@ func (s *Server) handleSave(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	if strings.HasPrefix(r.Header.Get("HX-Target"), "post-") {
+	if target := r.Header.Get("HX-Target"); isRowTarget(target) {
 		w.WriteHeader(http.StatusOK)
 		return
 	}
-	data := map[string]any{"PostID": postID, "Saved": saved, "CSRF": tokenOf(s.secret, user.ID)}
+	data := saveButtonData{PostID: postID, Saved: saved}
 	s.renderPartial(w, r, "save_button", data, http.StatusOK)
 }
 
@@ -93,10 +93,18 @@ func (s *Server) handleHide(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	if strings.HasPrefix(r.Header.Get("HX-Target"), "post-") {
+	// Si el target es la fila completa (thread-N en boards) htmx la elimina
+	// con outerHTML: el server responde vacío en vez del botón.
+	if target := r.Header.Get("HX-Target"); isRowTarget(target) {
 		w.WriteHeader(http.StatusOK)
 		return
 	}
-	data := map[string]any{"PostID": postID, "Hidden": hidden, "CSRF": tokenOf(s.secret, user.ID)}
+	data := hideButtonData{PostID: postID, Hidden: hidden}
 	s.renderPartial(w, r, "hide_button", data, http.StatusOK)
+}
+
+// isRowTarget indica si el swap de htmx apunta a una fila completa que debe
+// desaparecer (post-N en feeds, perfil y pestañas, thread-N en boards).
+func isRowTarget(target string) bool {
+	return strings.HasPrefix(target, "post-") || strings.HasPrefix(target, "thread-")
 }

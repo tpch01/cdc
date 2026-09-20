@@ -13,7 +13,7 @@ const (
 	cell   = 6
 )
 
-var palette = []string{"#800000", "#117743", "#0000EE", "#789922", "#AF0A0F", "#D9BFB7"}
+var palette = []string{"#2563EB", "#3B82F6", "#60A5FA", "#93C5FD", "#1D4ED8", "#BFDBFE"}
 
 const svgHeader = `<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" ` +
 	`viewBox="0 0 %d %d" shape-rendering="crispEdges">`
@@ -23,7 +23,7 @@ func SVG(seed string) string {
 	h := sha256.Sum256([]byte(seed))
 	var b strings.Builder
 	fmt.Fprintf(&b, svgHeader, width, height, width, height)
-	b.WriteString(`<rect width="100%" height="100%" fill="#FFFFEE"/>`)
+	b.WriteString(`<rect width="100%" height="100%" fill="#EFF6FF"/>`)
 	cols, rows := width/cell, height/cell
 	for y := 0; y < rows; y++ {
 		for x := 0; x < cols; x++ {

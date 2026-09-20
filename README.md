@@ -1,6 +1,6 @@
 # cdc
 
-Red social retro: **tablón** híbrido entre Taringa (listas densas, puntos, tops, estadísticas) y Reddit (votos, hilos anidados, karma, comunidades) con piel de 4chan viejo (Yotsuba: fondo crema, bloques melocotón, links azules, `No.`, quotelinks `>>` y greentext `>`). Máxima liviandad: **un solo binario, SQLite embebido, cero JavaScript de frameworks**.
+Red social retro: **tablón** híbrido entre Taringa (listas densas, puntos, tops, estadísticas) y Reddit (votos, hilos anidados, karma, comunidades) con piel retro de 4chan y paleta azul moderna (`No.`, quotelinks `>>` y greentext `>`). Máxima liviandad: **un solo binario, SQLite embebido, cero JavaScript de frameworks**.
 
 ## Stack
 
@@ -28,7 +28,7 @@ make build                 # descarga Tailwind CLI, genera CSS y compila ./cdc
 make run                   # build + arranca en :8080
 ```
 
-Abrí http://localhost:8080. El primer arranque crea `data/cdc.db` con datos demo (no hace falta registrarse para mirar; probá con `admin` / `demo1234`).
+Abrí http://localhost:8080. El primer arranque crea `data/cdc.db`; `make run`/`make dev` activan `CDC_DEV=1`, que siembra los datos demo (no hace falta registrarse para mirar; probá con `admin` / `demo1234`).
 
 ## Configuración (env vars)
 
@@ -37,7 +37,9 @@ Abrí http://localhost:8080. El primer arranque crea `data/cdc.db` con datos dem
 | `CDC_PORT` | `8080` | Puerto del servidor |
 | `CDC_DB_PATH` | `data/cdc.db` | Ruta del archivo SQLite |
 | `CDC_SECRET` | (obligatorio) | Secreto de firma de sesiones y CSRF. Sin él el server no arranca. |
-| `CDC_DEV` | `""` | Solo desarrollo: con `1` y sin `CDC_SECRET` usa un secreto de desarrollo de ejemplo (no sirvas así en producción). `make run`/`make dev` lo setean solos. |
+| `CDC_DEV` | `""` | Solo desarrollo: con `1` permite arrancar sin `CDC_SECRET` (secreto de ejemplo) y siembra los datos demo. `make run`/`make dev` lo setean solos. |
+| `CDC_TRUST_PROXY` | `""` | Con `1`, el rate limit lee la IP del primer salto de `X-Forwarded-For`. Activalo solo detrás de un reverse proxy propio. |
+| `CDC_BASE_URL` | `""` | URL pública (ej. `https://cdc.example`) para `robots.txt` y `sitemap.xml`. Si está vacía se deriva del request. |
 
 ## Comandos útiles
 
@@ -53,8 +55,8 @@ make run     # build + servir
 
 - Registro / login / logout con CSRF
 - Feed con pestañas **recientes · destacados · activos · siguiendo** y **paginación numerada** `[1][2][3]…[N]` (ADR-9)
-- **Buscador** de usuarios y posts (`/buscar?q=…`, con escape de wildcards LIKE)
-- Posts cortos (≤300 caracteres) y largos (título + contenido ≤10.000, con comunidad)
+- **Buscador** de usuarios y posts (`/buscar?q=…`, con escape de wildcards LIKE, paginación numerada; la comparación case-insensitive de SQLite cubre ASCII)
+- Posts cortos (≤300 caracteres) y largos (título + contenido ≤10.000), publicados dentro de una comunidad
 - Votos ↑↓ de posts **y comentarios** atómicos, con desvoto tocando de nuevo el voto activo (puntos denormalizados en la misma transacción)
 - Interacciones HTMX (votos, seguir, guardar, ocultar) que muestran los errores 4xx/5xx en un toast
 - **Hilos anidados** con quotelinks `>>123`, greentext `>` y `Responder` que precarga la cita
@@ -63,6 +65,7 @@ make run     # build + servir
 - **Comunidades** (`/c/{slug}`) con vista **Lista** (OP + últimas respuestas) y **Catálogo** de portadas
 - **Tops** (`/tops`): ranking numerado de posts y usuarios; **/comunidades** con miembros y seguir
 - **Karma y rangos** (Novato → Leyenda) por usuario; rails estilo Reddit (izquierda: tu perfil, siguiendo, comunidades; derecha: estadísticas, top usuarios, boards y **último visitado**)
+- **Temas y modo oscuro**: paletas `azul`/`yotsuba`/`verde`/`morado`/`burichan`/`rojo`/`rosa`/`gris`/`cafe`/`naranja`, cada una con su modo `auto/claro/oscuro` propio, en `/settings` (cookies `cdc_tema`/`cdc_theme`)
 - **Páginas de información**: `/bienvenida`, `/faq`, `/reglas`, `/soporte`, `/acerca`, `/legal`, `/noticias`, `/blog`, enlazadas desde el footer
 - Portadas y avatares SVG generados (sin imágenes), con cache de 24 h
 - gzip en todo, ETag en estáticos, queries verificadas con EXPLAIN QUERY PLAN
@@ -84,7 +87,7 @@ internal/
 web/
   embed.go         go:embed (templates + estáticos)
   templates/       layout + páginas + partials
-  static/          input.css (tema Yotsuba) → style.css (generado), htmx.min.js
+  static/          input.css (tokens y paletas) → style.css (generado), htmx.min.js, htmx-errors.js, theme.js
 docs/              design, architecture, database, decisions (ADRs), plan
 ```
 
@@ -95,7 +98,7 @@ docker build -t cdc .
 docker run --rm -p 8080:8080 -e CDC_SECRET=cambiame -v cdc-data:/data cdc
 ```
 
-La imagen es multi-stage (Go alpine → alpine), corre como usuario no root y guarda la BD en el volumen `/data`.
+La imagen es multi-stage (Go alpine → alpine), corre como usuario no root y guarda la BD en el volumen `/data`. Para datos demo agregá `-e CDC_DEV=1` (y usá siempre un `CDC_SECRET` propio).
 
 ## Límites de validación
 

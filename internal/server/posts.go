@@ -20,6 +20,13 @@ func (s *Server) handlePublish(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "inicia sesión", http.StatusUnauthorized)
 		return
 	}
+	// Publicar es dentro de una comunidad (ADR-16): se resuelve primero para
+	// poder devolver cualquier error en el board.
+	com, ok := s.communityFromForm(r.FormValue("community_id"))
+	if !ok {
+		s.renderError(w, r, http.StatusUnprocessableEntity, "para publicar elegí una comunidad")
+		return
+	}
 	kind := r.FormValue("kind")
 	content := strings.TrimSpace(r.FormValue("content"))
 	title := strings.TrimSpace(r.FormValue("title"))
@@ -46,26 +53,19 @@ func (s *Server) handlePublish(w http.ResponseWriter, r *http.Request) {
 		perr = "tipo de post inválido"
 	}
 	if perr != "" {
-		s.renderFeedError(w, r, perr)
+		s.renderCommunity(w, r, com.Slug, "lista", 1, perr, http.StatusUnprocessableEntity)
 		return
+	}
+	// El título es solo de los largos: en los cortos se descarta aunque el
+	// formulario lo mande (el rail de "último visitado" lo usa sin mirar kind).
+	if kind != "long" {
+		title = ""
 	}
 
 	now := models.Now()
 	post := models.Post{
-		AuthorID: user.ID, Kind: kind, Title: title, Content: content,
-		LastCommentAt: now, CreatedAt: now,
-	}
-	if kind == "long" {
-		if cid := r.FormValue("community_id"); cid != "" {
-			if id, err := strconv.ParseUint(cid, 10, 64); err == nil {
-				var n int64
-				s.db.Model(&models.Community{}).Where("id = ?", id).Count(&n)
-				if n > 0 {
-					c := uint(id)
-					post.CommunityID = &c
-				}
-			}
-		}
+		AuthorID: user.ID, Kind: models.PostKind(kind), Title: title, Content: content,
+		CommunityID: &com.ID, LastCommentAt: now, CreatedAt: now,
 	}
 	if err := s.db.Create(&post).Error; err != nil {
 		s.serverError(w, r, err)
@@ -79,38 +79,21 @@ func (s *Server) handlePublish(w http.ResponseWriter, r *http.Request) {
 		)
 		return
 	}
-	http.Redirect(
-		w, r,
-		"/",
-		http.StatusSeeOther,
-	)
+	http.Redirect(w, r, "/c/"+com.Slug, http.StatusSeeOther)
 }
 
-func (s *Server) renderFeedError(w http.ResponseWriter, r *http.Request, msg string) {
-	uid := currentUserID(r)
-	posts, total, err := s.feedQuery("recientes", 1, uid)
+// communityFromForm resuelve la comunidad elegida para publicar; sin una
+// comunidad válida no se publica (ADR-16).
+func (s *Server) communityFromForm(cid string) (models.Community, bool) {
+	id, err := strconv.ParseUint(cid, 10, 64)
 	if err != nil {
-		s.serverError(w, r, err)
-		return
+		return models.Community{}, false
 	}
-	enriched, err := s.enrich(posts, uid)
-	if err != nil {
-		s.serverError(w, r, err)
-		return
+	var com models.Community
+	if err := s.db.Select("id, slug").Where("id = ?", uint(id)).First(&com).Error; err != nil {
+		return models.Community{}, false
 	}
-	data := FeedData{
-		Page:       s.page(r, "cdc — tablón retro"),
-		Tab:        "recientes",
-		Posts:      enriched,
-		Pagination: pagination(1, total, "/?tab=recientes"),
-		PostErr:    msg,
-	}
-	data.Nav = "posts"
-	if err := s.sidebarData(r, uid, &data); err != nil {
-		s.serverError(w, r, err)
-		return
-	}
-	s.render(w, r, "index", data, http.StatusUnprocessableEntity)
+	return com, true
 }
 
 func (s *Server) handlePostDetail(w http.ResponseWriter, r *http.Request) {
@@ -150,12 +133,16 @@ func (s *Server) handlePostDetail(w http.ResponseWriter, r *http.Request) {
 	}
 	data.Description = preview(fp.Content, 160)
 	data.OGType = "article"
+	if err := s.siteSidebarData(r, &data.Page); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	pushRecent(w, r, uint(id))
 	s.render(w, r, "post", data, http.StatusOK)
 }
 
 func postTitle(p FeedPost) string {
-	if p.Kind == "long" && p.Title != "" {
+	if p.Kind == models.KindLong && p.Title != "" {
 		return p.Title
 	}
 	return "post de @" + p.AuthorUsername

@@ -41,6 +41,19 @@ func TestFormatBodyQuoteWithScript(t *testing.T) {
 	}
 }
 
+func TestFormatBodyIn(t *testing.T) {
+	got := string(formatBodyIn(42, "che >>7 mirá"))
+	if !strings.Contains(got, `href="/posts/42#c7"`) {
+		t.Fatalf("el quotelink debería apuntar al post: %s", got)
+	}
+	if got := string(formatBody("che >>7 mirá")); !strings.Contains(got, `href="#c7"`) {
+		t.Fatalf("formatBody debería conservar el ancla local: %s", got)
+	}
+	if got := string(formatBodyIn(42, ">>7<script>alert(1)</script>")); strings.Contains(got, "<script>") {
+		t.Fatalf("no debería inyectar HTML: %s", got)
+	}
+}
+
 func TestRankThresholds(t *testing.T) {
 	cases := []struct {
 		desc  string
@@ -117,6 +130,38 @@ func TestPaginationWindowMiddle(t *testing.T) {
 	}
 }
 
+func TestPaginationEdgeCases(t *testing.T) {
+	t.Run("sin resultados", func(t *testing.T) {
+		p := pagination(1, 0, "/")
+		if p.TotalPages != 1 || len(p.Links) != 1 || p.Links[0].Num != 1 || !p.Links[0].Current {
+			t.Fatalf("sin resultados: %+v", p)
+		}
+		if p.PrevURL != "" || p.NextURL != "" {
+			t.Fatalf("sin resultados no debería haber prev/next: %+v", p)
+		}
+	})
+	t.Run("borde de página", func(t *testing.T) {
+		if got := pagination(1, 20, "/").TotalPages; got != 1 {
+			t.Fatalf("20 posts deberían dar 1 página, dio %d", got)
+		}
+		if got := pagination(1, 21, "/").TotalPages; got != 2 {
+			t.Fatalf("21 posts deberían dar 2 páginas, dio %d", got)
+		}
+	})
+	t.Run("base con query", func(t *testing.T) {
+		p := pagination(2, 100, "/c/juegos?vista=catalogo")
+		if !strings.Contains(p.NextURL, "vista=catalogo&pagina=3") {
+			t.Fatalf("la base con query debería usar &: %q", p.NextURL)
+		}
+	})
+	t.Run("página fuera de rango", func(t *testing.T) {
+		p := pagination(999, 21, "/")
+		if p.NextURL != "" {
+			t.Fatalf("una página gigante no debería tener siguiente: %q", p.NextURL)
+		}
+	})
+}
+
 func TestNum(t *testing.T) {
 	cases := []struct {
 		in   any
@@ -170,7 +215,8 @@ func TestRelTime(t *testing.T) {
 
 func TestAbsTime(t *testing.T) {
 	unix := time.Now().Unix()
-	want := time.Unix(unix, 0).Format("02/01/06(Mon)15:04:05")
+	tm := time.Unix(unix, 0)
+	want := tm.Format("02/01/06") + "(" + diasSemana[tm.Weekday()] + ")" + tm.Format("15:04:05")
 	if got := absTime(unix); got != want {
 		t.Errorf("absTime=%q, esperaba %q", got, want)
 	}

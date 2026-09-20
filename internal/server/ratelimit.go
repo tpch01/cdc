@@ -34,6 +34,11 @@ func (l *ipLimiter) allow(ip string, now time.Time) bool {
 	cutoff := now.Add(-l.window)
 	if len(l.stamps) > authLimitMaxIPs {
 		l.sweep(cutoff)
+		if len(l.stamps) > authLimitMaxIPs {
+			// Presión de IPs (p. ej. X-Forwarded-For falsificado): mejor
+			// perder el estado del limitador que crecer sin tope.
+			clear(l.stamps)
+		}
 	}
 	stamps := l.stamps[ip]
 	keep := stamps[:0]
@@ -66,10 +71,12 @@ func (l *ipLimiter) sweep(cutoff time.Time) {
 	}
 }
 
-// clientIP devuelve la IP del cliente, respetando X-Forwarded-For cuando hay
-// un reverse proxy delante (primer salto, el único que el proxy controla).
-func clientIP(r *http.Request) string {
-	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+// clientIP devuelve la IP del cliente. Solo respeta X-Forwarded-For con
+// CDC_TRUST_PROXY=1 (primer salto, el único que el proxy controla): sin un
+// proxy confiable el header lo controla el atacante y permitiría rotar IPs
+// para esquivar el rate limit.
+func (s *Server) clientIP(r *http.Request) string {
+	if xff := r.Header.Get("X-Forwarded-For"); s.trustProxy && xff != "" {
 		if i := strings.IndexByte(xff, ','); i >= 0 {
 			return strings.TrimSpace(xff[:i])
 		}

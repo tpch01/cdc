@@ -13,11 +13,28 @@ import (
 )
 
 func (s *Server) withMiddleware(next http.Handler) http.Handler {
-	return withSecurityHeaders(s.withSession(s.withCSRF(s.withGzip(s.withRecover(logger(next))))))
+	return chain(next,
+		withSecurityHeaders, // headers incluso en rechazos tempranos
+		withBodyLimit,
+		logger,        // loguea todo, incluidas las respuestas 4xx de CSRF/rate limit
+		s.withRecover, // los panics de sesión/CSRF/gzip también dan 500
+		s.withGzip,
+		s.withSession,
+		s.withCSRF,
+	)
+}
+
+// chain aplica los middlewares en orden: el primero de la lista es el más
+// externo y el último envuelve al handler.
+func chain(h http.Handler, mws ...func(http.Handler) http.Handler) http.Handler {
+	for i := len(mws) - 1; i >= 0; i-- {
+		h = mws[i](h)
+	}
+	return h
 }
 
 const contentSecurityPolicy = "default-src 'self'; script-src 'self'; style-src 'self'; " +
-	"img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+	"img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 
 func withSecurityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -36,6 +53,19 @@ func withSecurityHeaders(next http.Handler) http.Handler {
 // isHTTPS detecta TLS directo o terminado en un reverse proxy.
 func isHTTPS(r *http.Request) bool {
 	return r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"
+}
+
+// maxBodyBytes acota el cuerpo de los POST: sin límite, FormValue puede
+// parsear multipart de hasta 32 MiB por request.
+const maxBodyBytes = 1 << 20
+
+func withBodyLimit(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func logger(next http.Handler) http.Handler {
@@ -106,7 +136,7 @@ func (s *Server) withCSRF(next http.Handler) http.Handler {
 
 func (s *Server) withAuthRateLimit(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if !s.authLimit.allow(clientIP(r), time.Now()) {
+		if !s.authLimit.allow(s.clientIP(r), time.Now()) {
 			http.Error(w, "demasiados intentos, esperá un momento", http.StatusTooManyRequests)
 			return
 		}

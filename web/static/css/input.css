@@ -1,18 +1,22 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
-  --color-fondo: #FFFFEE;
-  --color-bloque: #F0E0D6;
-  --color-bloque-hover: #F7E7DE;
-  --color-borde: #D9BFB7;
-  --color-titulo: #800000;
-  --color-link: #0000EE;
-  --color-visitado: #551A8B;
+  --color-fondo: #EFF6FF;
+  --color-bloque: #DBEAFE;
+  --color-bloque-hover: #BFDBFE;
+  --color-borde: #93C5FD;
+  --color-titulo: #2563EB;
+  --color-link: #2563EB;
+  --color-link-hover: #1D4ED8;
+  --color-visitado: #6D28D9;
   --color-nombre: #117743;
   --color-greentext: #789922;
   --color-alerta: #AF0A0F;
   --color-exito: #117743;
   --color-tinta: #000000;
+  --color-white: #FFFFFF; /* superficie de tarjetas; los temas oscuros la sobreescriben */
   --font-sans: Verdana, Geneva, Tahoma, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -34,10 +38,13 @@
     color: var(--color-visitado);
   }
   a:hover {
-    color: #FF0000;
+    color: var(--color-link-hover);
   }
   h1, h2, h3 {
     @apply font-bold text-titulo;
+  }
+  code {
+    @apply border border-borde bg-bloque px-1 py-px font-mono text-[12px];
   }
   :focus-visible {
     outline: 2px solid var(--color-titulo);
@@ -112,7 +119,7 @@
   }
   .select {
     @apply w-full appearance-none border border-borde bg-white px-1.5 py-1 pr-6 font-mono text-xs text-tinta;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23800000' stroke-width='2'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%232563EB' stroke-width='2'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.4rem center;
     background-size: 0.65rem;
@@ -136,7 +143,7 @@
     @apply bg-titulo font-bold text-fondo;
   }
   .tabs {
-    @apply flex border border-borde bg-bloque font-mono text-xs;
+    @apply flex flex-wrap border border-borde bg-bloque font-mono text-xs;
   }
   .tab {
     @apply flex-1 px-2 py-1 text-center no-underline;
@@ -154,7 +161,7 @@
     @apply cursor-pointer border-0 bg-transparent p-0 font-mono text-xs text-link underline;
   }
   .link-btn:hover {
-    color: #FF0000;
+    color: var(--color-link-hover);
   }
   .post {
     @apply mb-2 border border-borde bg-bloque p-2;
@@ -169,11 +176,24 @@
     @apply mt-2 border border-borde bg-bloque p-2;
   }
   .reply .reply {
-    margin-left: 1rem;
+    margin-left: min(1rem, 2.5vw);
     border-left: 3px solid var(--color-borde);
+  }
+  .reply-depth-1,
+  .reply-depth-3 {
+    background-color: var(--color-white);
   }
   .quote-link {
     color: var(--color-link);
+  }
+  /* Sobre bg-bloque el azul base no llega a 4.5:1 (AA): los enlaces no
+     visitados de tarjetas y posts usan el tono hover; botones y tags quedan
+     con su propio color. */
+  .post a:link:not(.btn):not(.tag),
+  .reply a:link:not(.btn):not(.tag),
+  .sidebar-card a:link:not(.btn):not(.tag),
+  .empty a:link:not(.btn) {
+    color: var(--color-link-hover);
   }
   .greentext {
     color: var(--color-greentext);
@@ -182,11 +202,14 @@
     @apply shrink-0 border border-borde;
     image-rendering: pixelated;
   }
+  a:hover > .thumb {
+    opacity: 0.85;
+  }
   .pts {
     @apply font-mono text-xs font-bold;
   }
   .vote-btn {
-    @apply inline-flex h-5 w-5 cursor-pointer items-center justify-center border border-borde bg-fondo text-[10px] leading-none no-underline;
+    @apply inline-flex h-6 w-6 cursor-pointer items-center justify-center border border-borde bg-fondo text-[10px] leading-none no-underline;
   }
   .vote-btn:hover:not(:disabled) {
     @apply bg-bloque-hover;
@@ -196,6 +219,21 @@
   }
   .vote-btn-on {
     @apply bg-titulo text-fondo;
+  }
+  .icon-btn {
+    @apply inline-flex h-6 w-6 cursor-pointer items-center justify-center border border-borde bg-fondo text-[11px] leading-none no-underline;
+  }
+  .icon-btn:hover:not(:disabled) {
+    @apply bg-bloque-hover;
+  }
+  .icon-btn:disabled {
+    @apply cursor-not-allowed opacity-40;
+  }
+  .icon-btn-on {
+    @apply bg-titulo text-fondo;
+  }
+  .htmx-request {
+    opacity: 0.6;
   }
   .row {
     @apply flex items-start gap-2 border-b border-borde px-2 py-2;
@@ -207,10 +245,7 @@
     @apply bg-bloque-hover;
   }
   .row-title {
-    @apply font-bold;
-  }
-  .row-stats {
-    @apply ml-auto whitespace-nowrap text-right font-mono text-xs;
+    @apply block font-bold line-clamp-2;
   }
   .thread-row {
     @apply border-b border-borde px-2 py-2;
@@ -271,4 +306,359 @@
   form:has(#k-long:checked) .kind-long-fields {
     display: block;
   }
+  .board-list {
+    @apply list-none space-y-0.5;
+  }
+  .board-list > li::before {
+    content: "> ";
+    color: var(--color-titulo);
+    font-family: var(--font-mono);
+    font-weight: bold;
+  }
+}
+
+/* Temas de paleta (claro): la clase .tema-{id} va en <html>. "azul" es el
+   default de @theme, así que no necesita regla propia. */
+.tema-yotsuba {
+  color-scheme: light;
+  --color-fondo: #FFFFEE;
+  --color-bloque: #F0E0D6;
+  --color-bloque-hover: #F7E7DE;
+  --color-borde: #D9BFB7;
+  --color-titulo: #800000;
+  --color-link: #0000EE;
+  --color-link-hover: #FF0000;
+  --color-visitado: #551A8B;
+  --color-nombre: #117743;
+  --color-greentext: #789922;
+  --color-alerta: #AF0A0F;
+  --color-exito: #117743;
+  --color-tinta: #000000;
+}
+
+.tema-verde {
+  color-scheme: light;
+  --color-fondo: #F0FDF4;
+  --color-bloque: #DCFCE7;
+  --color-bloque-hover: #BBF7D0;
+  --color-borde: #86EFAC;
+  --color-titulo: #166534;
+  --color-link: #166534;
+  --color-link-hover: #14532D;
+  --color-visitado: #6D28D9;
+  --color-nombre: #117743;
+  --color-greentext: #4D7C0F;
+  --color-alerta: #AF0A0F;
+  --color-exito: #166534;
+  --color-tinta: #000000;
+}
+
+.tema-morado {
+  color-scheme: light;
+  --color-fondo: #FAF5FF;
+  --color-bloque: #F3E8FF;
+  --color-bloque-hover: #E9D5FF;
+  --color-borde: #D8B4FE;
+  --color-titulo: #7C3AED;
+  --color-link: #7C3AED;
+  --color-link-hover: #6D28D9;
+  --color-visitado: #9333EA;
+  --color-nombre: #117743;
+  --color-greentext: #789922;
+  --color-alerta: #AF0A0F;
+  --color-exito: #7C3AED;
+  --color-tinta: #000000;
+}
+
+.tema-burichan {
+  color-scheme: light;
+  --color-fondo: #D6DAF0;
+  --color-bloque: #E4E7F5;
+  --color-bloque-hover: #CED6EB;
+  --color-borde: #B7C5D9;
+  --color-titulo: #0F0C5A;
+  --color-link: #0000EE;
+  --color-link-hover: #0000CC;
+  --color-visitado: #551A8B;
+  --color-nombre: #117743;
+  --color-greentext: #789922;
+  --color-alerta: #AF0A0F;
+  --color-exito: #117743;
+  --color-tinta: #000000;
+}
+
+.tema-rojo {
+  color-scheme: light;
+  --color-fondo: #FFF5F5;
+  --color-bloque: #FED7D7;
+  --color-bloque-hover: #FECACA;
+  --color-borde: #FCA5A5;
+  --color-titulo: #B91C1C;
+  --color-link: #B91C1C;
+  --color-link-hover: #991B1B;
+  --color-visitado: #9D174D;
+  --color-nombre: #117743;
+  --color-greentext: #789922;
+  --color-alerta: #DC2626;
+  --color-exito: #B91C1C;
+  --color-tinta: #000000;
+}
+
+.tema-rosa {
+  color-scheme: light;
+  --color-fondo: #FDF2F8;
+  --color-bloque: #FCE7F3;
+  --color-bloque-hover: #FBCFE8;
+  --color-borde: #F9A8D4;
+  --color-titulo: #BE185D;
+  --color-link: #BE185D;
+  --color-link-hover: #9D174D;
+  --color-visitado: #A21CAF;
+  --color-nombre: #117743;
+  --color-greentext: #789922;
+  --color-alerta: #AF0A0F;
+  --color-exito: #BE185D;
+  --color-tinta: #000000;
+}
+
+.tema-gris {
+  color-scheme: light;
+  --color-fondo: #F4F4F5;
+  --color-bloque: #E4E4E7;
+  --color-bloque-hover: #D4D4D8;
+  --color-borde: #A1A1AA;
+  --color-titulo: #18181B;
+  --color-link: #3F3F46;
+  --color-link-hover: #18181B;
+  --color-visitado: #52525B;
+  --color-nombre: #3F3F46;
+  --color-greentext: #71717A;
+  --color-alerta: #B91C1C;
+  --color-exito: #3F3F46;
+  --color-tinta: #000000;
+}
+
+.tema-cafe {
+  color-scheme: light;
+  --color-fondo: #FAF6F1;
+  --color-bloque: #EDE0D0;
+  --color-bloque-hover: #E2D1BC;
+  --color-borde: #C9B39A;
+  --color-titulo: #6B4F2E;
+  --color-link: #8B5E34;
+  --color-link-hover: #5C4020;
+  --color-visitado: #7C5C4C;
+  --color-nombre: #6B4F2E;
+  --color-greentext: #789922;
+  --color-alerta: #AF0A0F;
+  --color-exito: #6B4F2E;
+  --color-tinta: #000000;
+}
+
+.tema-naranja {
+  color-scheme: light;
+  --color-fondo: #FFF7ED;
+  --color-bloque: #FFEDD5;
+  --color-bloque-hover: #FED7AA;
+  --color-borde: #FDBA74;
+  --color-titulo: #C2410C;
+  --color-link: #EA580C;
+  --color-link-hover: #9A3412;
+  --color-visitado: #7C2D12;
+  --color-nombre: #117743;
+  --color-greentext: #789922;
+  --color-alerta: #AF0A0F;
+  --color-exito: #C2410C;
+  --color-tinta: #000000;
+}
+
+/* Modo oscuro: se activa con la clase .dark en <html>. El bloque base
+   corresponde a "azul" (default); cada tema lo sobreescribe con
+   .tema-{id}.dark gracias a la mayor especificidad. */
+.dark {
+  color-scheme: dark;
+  --color-fondo: #0B1322;
+  --color-bloque: #182741;
+  --color-bloque-hover: #22345A;
+  --color-borde: #2E4168;
+  --color-titulo: #60A5FA;
+  --color-link: #60A5FA;
+  --color-link-hover: #93C5FD;
+  --color-visitado: #A78BFA;
+  --color-nombre: #4ADE80;
+  --color-greentext: #A3E635;
+  --color-alerta: #F87171;
+  --color-exito: #4ADE80;
+  --color-white: #142033;
+  --color-tinta: #E2E8F0;
+}
+
+.tema-yotsuba.dark {
+  color-scheme: dark;
+  --color-fondo: #1B1510;
+  --color-bloque: #292019;
+  --color-bloque-hover: #352A20;
+  --color-borde: #4A3A2C;
+  --color-titulo: #F05A4E;
+  --color-link: #8AB4F8;
+  --color-link-hover: #A9C8FC;
+  --color-visitado: #C9A0DC;
+  --color-nombre: #7DD68C;
+  --color-greentext: #B5C24E;
+  --color-alerta: #F87171;
+  --color-exito: #7DD68C;
+  --color-white: #221A13;
+  --color-tinta: #F0E6DC;
+}
+
+.tema-verde.dark {
+  color-scheme: dark;
+  --color-fondo: #0B1F14;
+  --color-bloque: #123027;
+  --color-bloque-hover: #1A3B2E;
+  --color-borde: #2A5240;
+  --color-titulo: #4ADE80;
+  --color-link: #4ADE80;
+  --color-link-hover: #86EFAC;
+  --color-visitado: #A78BFA;
+  --color-nombre: #4ADE80;
+  --color-greentext: #A3E635;
+  --color-alerta: #F87171;
+  --color-exito: #4ADE80;
+  --color-white: #0E241A;
+  --color-tinta: #E2E8F0;
+}
+
+.tema-morado.dark {
+  color-scheme: dark;
+  --color-fondo: #160B2A;
+  --color-bloque: #241741;
+  --color-bloque-hover: #2E1D52;
+  --color-borde: #463080;
+  --color-titulo: #C4B5FD;
+  --color-link: #A78BFA;
+  --color-link-hover: #C4B5FD;
+  --color-visitado: #C4B5FD;
+  --color-nombre: #4ADE80;
+  --color-greentext: #A3E635;
+  --color-alerta: #F87171;
+  --color-exito: #A78BFA;
+  --color-white: #1B0F33;
+  --color-tinta: #EDE9FE;
+}
+
+.tema-burichan.dark {
+  color-scheme: dark;
+  --color-fondo: #0D0F2E;
+  --color-bloque: #1A1E45;
+  --color-bloque-hover: #232A57;
+  --color-borde: #333B6B;
+  --color-titulo: #818CF8;
+  --color-link: #818CF8;
+  --color-link-hover: #A5B4FC;
+  --color-visitado: #A78BFA;
+  --color-nombre: #4ADE80;
+  --color-greentext: #A3E635;
+  --color-alerta: #F87171;
+  --color-exito: #818CF8;
+  --color-white: #12153A;
+  --color-tinta: #E0E7FF;
+}
+
+.tema-rojo.dark {
+  color-scheme: dark;
+  --color-fondo: #1F0A0A;
+  --color-bloque: #331313;
+  --color-bloque-hover: #421A1A;
+  --color-borde: #5C2626;
+  --color-titulo: #F87171;
+  --color-link: #F87171;
+  --color-link-hover: #FCA5A5;
+  --color-visitado: #E879F9;
+  --color-nombre: #4ADE80;
+  --color-greentext: #A3E635;
+  --color-alerta: #EF4444;
+  --color-exito: #F87171;
+  --color-white: #290E0E;
+  --color-tinta: #FECACA;
+}
+
+.tema-rosa.dark {
+  color-scheme: dark;
+  --color-fondo: #1F0D1A;
+  --color-bloque: #331427;
+  --color-bloque-hover: #421A33;
+  --color-borde: #5C2643;
+  --color-titulo: #F9A8D4;
+  --color-link: #F9A8D4;
+  --color-link-hover: #FBCFE8;
+  --color-visitado: #E879F9;
+  --color-nombre: #4ADE80;
+  --color-greentext: #A3E635;
+  --color-alerta: #F87171;
+  --color-exito: #F9A8D4;
+  --color-white: #291022;
+  --color-tinta: #FCE7F3;
+}
+
+.tema-gris.dark {
+  color-scheme: dark;
+  --color-fondo: #0E0E11;
+  --color-bloque: #18181B;
+  --color-bloque-hover: #202024;
+  --color-borde: #3F3F46;
+  --color-titulo: #D4D4D8;
+  --color-link: #D4D4D8;
+  --color-link-hover: #E4E4E7;
+  --color-visitado: #A1A1AA;
+  --color-nombre: #A1A1AA;
+  --color-greentext: #A1A1AA;
+  --color-alerta: #F87171;
+  --color-exito: #D4D4D8;
+  --color-white: #141417;
+  --color-tinta: #F4F4F5;
+}
+
+.tema-cafe.dark {
+  color-scheme: dark;
+  --color-fondo: #140F0A;
+  --color-bloque: #211810;
+  --color-bloque-hover: #2A1F15;
+  --color-borde: #3D2E1E;
+  --color-titulo: #D9A566;
+  --color-link: #D9A566;
+  --color-link-hover: #E8BC82;
+  --color-visitado: #C9A0DC;
+  --color-nombre: #7DD68C;
+  --color-greentext: #B5C24E;
+  --color-alerta: #F87171;
+  --color-exito: #D9A566;
+  --color-white: #1B140D;
+  --color-tinta: #EFE3D3;
+}
+
+.tema-naranja.dark {
+  color-scheme: dark;
+  --color-fondo: #1A0E06;
+  --color-bloque: #2B1A0C;
+  --color-bloque-hover: #382312;
+  --color-borde: #5A3A1F;
+  --color-titulo: #FB923C;
+  --color-link: #FDBA74;
+  --color-link-hover: #FED7AA;
+  --color-visitado: #C9A0DC;
+  --color-nombre: #4ADE80;
+  --color-greentext: #A3E635;
+  --color-alerta: #F87171;
+  --color-exito: #FB923C;
+  --color-white: #22130A;
+  --color-tinta: #FFEDD5;
+}
+
+.dark .field::placeholder {
+  color: #94A3B8;
+}
+
+.dark .rank-colaborador {
+  color: #60A5FA;
 }

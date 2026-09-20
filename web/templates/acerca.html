@@ -4,7 +4,7 @@
   <div class="post space-y-3 p-3">
     <p>cdc es un tablón híbrido: listas densas y puntos al estilo de los foros clásicos, hilos anidados y votos, con una estética retro de fondo crema y links azules. Es un proyecto independiente y no está afiliado a ninguna otra plataforma.</p>
     <h2 class="font-mono text-sm">cómo está hecho</h2>
-    <ul class="list-inside list-disc space-y-0.5">
+    <ul class="board-list">
       <li>Go con <code>net/http</code> de la stdlib → un solo binario con templates y estáticos embebidos.</li>
       <li>SQLite en modo WAL con GORM y driver pure Go (sin CGO).</li>
       <li>HTML server-side con <code>html/template</code>; HTMX para votos y follow.</li>

@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -56,6 +57,11 @@ func VerifyPassword(encoded, password string) bool {
 	}
 	var m, t, p uint64
 	if _, err := fmt.Sscanf(parts[1], "m=%d,t=%d,p=%d", &m, &t, &p); err != nil {
+		return false
+	}
+	// argon2.IDKey paniquea con parámetros fuera de rango: un hash corrupto
+	// debe devolver false, no tumbar el request.
+	if t < 1 || t > 1<<20 || p < 1 || p > 255 || m < 8*p || m > math.MaxUint32 {
 		return false
 	}
 	salt, err := base64.RawStdEncoding.DecodeString(parts[2])
