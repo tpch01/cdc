@@ -48,14 +48,24 @@ func absTime(unix int64) string {
 var quoteRe = regexp.MustCompile(`&gt;&gt;(\d+)`)
 
 // formatBody escapa el contenido y recién después decora greentext y quotelinks.
-func formatBody(s string) template.HTML {
+func formatBody(s string) template.HTML { return formatBodyIn(0, s) }
+
+// formatBodyIn es formatBody con los quotelinks apuntando a
+// /posts/{postID}#cN: en vistas donde el hilo no está completo (perfil) el
+// ancla local no existe.
+func formatBodyIn(postID uint, s string) template.HTML {
+	href := "#c$1"
+	if postID != 0 {
+		href = "/posts/" + strconv.FormatUint(uint64(postID), 10) + "#c$1"
+	}
+	link := `<a class="quote-link" href="` + href + `">&gt;&gt;$1</a>`
 	var b strings.Builder
 	for i, line := range strings.Split(s, "\n") {
 		if i > 0 {
 			b.WriteByte('\n')
 		}
 		esc := template.HTMLEscapeString(line)
-		esc = quoteRe.ReplaceAllString(esc, `<a class="quote-link" href="#c$1">&gt;&gt;$1</a>`)
+		esc = quoteRe.ReplaceAllString(esc, link)
 		if strings.HasPrefix(line, ">") && !strings.HasPrefix(line, ">>") {
 			b.WriteString(`<span class="greentext">` + esc + `</span>`)
 		} else {

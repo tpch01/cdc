@@ -12,6 +12,6 @@
       <a href="/posts/{{.PostID}}#c{{.ID}}" class="no-underline">ver contexto</a>
     </span>
   </div>
-  <div class="whitespace-pre-wrap">{{body .Content}}</div>
+  <div class="whitespace-pre-wrap">{{bodyIn .PostID .Content}}</div>
 </article>
 {{end}}

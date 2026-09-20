@@ -137,3 +137,22 @@ func TestProfileOverviewOutOfRange(t *testing.T) {
 		t.Fatalf("overview fuera de rango debería dar 404, status=%d", res.StatusCode)
 	}
 }
+
+func TestProfileCommentQuotelinkAbsolute(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	au := seedUser(t, gdb, "autor")
+	postID := seedPost(t, gdb, au, "short", "", "post con citas", 1, 0)
+	gdb.Create(&models.User{Username: "citador", PasswordHash: mustHash(t, "clave12345"), CreatedAt: models.Now()})
+	token := loginAs(t, c, ts, "citador", "clave12345")
+	cm := commentOn(t, c, ts, token, postID, 0, "comentario citado")
+	commentOn(t, c, ts, token, postID, 0, "che >>"+itoa(cm)+" mirá")
+
+	res, _ := c.Get(ts + "/u/citador?tab=comments")
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	want := `href="/posts/` + itoa(postID) + `#c` + itoa(cm) + `"`
+	if !strings.Contains(string(body), want) {
+		t.Fatalf("el quotelink del perfil debería apuntar al post (%s); body: %.400s", want, body)
+	}
+}

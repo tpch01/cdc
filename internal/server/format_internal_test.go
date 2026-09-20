@@ -41,6 +41,19 @@ func TestFormatBodyQuoteWithScript(t *testing.T) {
 	}
 }
 
+func TestFormatBodyIn(t *testing.T) {
+	got := string(formatBodyIn(42, "che >>7 mirá"))
+	if !strings.Contains(got, `href="/posts/42#c7"`) {
+		t.Fatalf("el quotelink debería apuntar al post: %s", got)
+	}
+	if got := string(formatBody("che >>7 mirá")); !strings.Contains(got, `href="#c7"`) {
+		t.Fatalf("formatBody debería conservar el ancla local: %s", got)
+	}
+	if got := string(formatBodyIn(42, ">>7<script>alert(1)</script>")); strings.Contains(got, "<script>") {
+		t.Fatalf("no debería inyectar HTML: %s", got)
+	}
+}
+
 func TestRankThresholds(t *testing.T) {
 	cases := []struct {
 		desc  string

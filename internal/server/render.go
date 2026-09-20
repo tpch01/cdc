@@ -23,6 +23,7 @@ func newTemplates() (map[string]*template.Template, error) {
 		"rank":      rankName,
 		"rankClass": rankClass,
 		"body":      formatBody,
+		"bodyIn":    formatBodyIn,
 	}
 	pages := []string{
 		"index", "login", "register", "post", "profile", "community", "search",

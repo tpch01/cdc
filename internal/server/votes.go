@@ -116,10 +116,10 @@ func (s *Server) handleVote(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	view.ID = postID
-	data := map[string]any{
-		"Post": view,
-		"CSRF": tokenOf(s.secret, user.ID),
-		"Me":   true,
+	data := postVoteData{
+		Post: view,
+		CSRF: tokenOf(s.secret, user.ID),
+		Me:   true,
 	}
 	s.renderPartial(w, r, "vote", data, http.StatusOK)
 }
