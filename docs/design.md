@@ -231,8 +231,8 @@ overview → posts:        ▣ fila de post…                          12 pts �
 
 - `users.last_seen` — presencia; online = `last_seen >= now-300`; se actualiza con throttle de 60 s.
 - `posts.last_comment_at` — bump; índice `idx_posts_bump(last_comment_at DESC, id DESC)`.
-- `comments.parent_id` — árbol de respuestas; `comments.points` — puntos denormalizados.
-- `comment_votes(comment_id, user_id, value)` — PK compuesta e `idx_comment_votes_user`.
+- `comments.parent_id` — árbol de respuestas; `comments.points` — puntos denormalizados; `idx_comments_author(author_id, created_at DESC, id DESC)` sirve la pestaña de comentarios del perfil y su conteo.
+- `comment_votes(comment_id, user_id, value)` — PK compuesta; cubre los votos por comentario sin índice extra (ADR-8).
 - Karma de usuario = `SUM(posts.points)`; sin denormalizar.
 - Cookie `cdc_recent` — últimos 5 posts visitados (ADR-10), para el bloque "último visitado"; `HttpOnly`, 30 días, sin firmar (los IDs se validan contra la base).
 - `saved_posts` y `hidden_posts` — PK compuesta `(user_id, post_id)` y `created_at`; guardados/ocultos por usuario (ADR-11). Ocultar filtra feeds, boards y búsqueda.
