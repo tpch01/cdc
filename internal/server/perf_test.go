@@ -11,6 +11,7 @@ import (
 	"gorm.io/gorm"
 
 	"cdc/internal/db"
+	"cdc/internal/dbtest"
 	"cdc/internal/models"
 	app "cdc/internal/server"
 )
@@ -57,7 +58,7 @@ func explainPlan(gdb *gorm.DB, query string, args ...any) []string {
 }
 
 func TestFeedUsesIndexes(t *testing.T) {
-	gdb := db.OpenTest(t)
+	gdb := dbtest.OpenTest(t)
 
 	plan := explainPlan(gdb, `SELECT * FROM posts ORDER BY created_at DESC, id DESC LIMIT 21 OFFSET 0`)
 	if !strings.Contains(strings.Join(plan, " "), "idx_posts_created") {
@@ -98,7 +99,7 @@ func BenchmarkFeedPage(b *testing.B) {
 	if err := db.Seed(gdb); err != nil {
 		b.Fatal(err)
 	}
-	s := app.NewServer(gdb, testSecret, false)
+	s := app.NewServer(gdb, testSecret, app.Options{})
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		req, _ := stdhttp.NewRequest("GET", "/", nil)
@@ -128,7 +129,7 @@ func BenchmarkPostDetail(b *testing.B) {
 	if err := gdb.Where("kind = ?", "long").First(&post).Error; err != nil {
 		b.Fatal(err)
 	}
-	s := app.NewServer(gdb, testSecret, false)
+	s := app.NewServer(gdb, testSecret, app.Options{})
 	path := "/posts/" + strconv.FormatUint(uint64(post.ID), 10)
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {

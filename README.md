@@ -39,6 +39,7 @@ Abrí http://localhost:8080. El primer arranque crea `data/cdc.db`; `make run`/`
 | `CDC_SECRET` | (obligatorio) | Secreto de firma de sesiones y CSRF. Sin él el server no arranca. |
 | `CDC_DEV` | `""` | Solo desarrollo: con `1` permite arrancar sin `CDC_SECRET` (secreto de ejemplo) y siembra los datos demo. `make run`/`make dev` lo setean solos. |
 | `CDC_TRUST_PROXY` | `""` | Con `1`, el rate limit lee la IP del primer salto de `X-Forwarded-For`. Activalo solo detrás de un reverse proxy propio. |
+| `CDC_BASE_URL` | `""` | URL pública (ej. `https://cdc.example`) para `robots.txt` y `sitemap.xml`. Si está vacía se deriva del request. |
 
 ## Comandos útiles
 

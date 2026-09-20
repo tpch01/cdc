@@ -13,6 +13,7 @@ type Config struct {
 	Secret     []byte
 	Dev        bool
 	TrustProxy bool
+	BaseURL    string
 }
 
 func Load() Config {
@@ -30,6 +31,7 @@ func Load() Config {
 		Secret:     []byte(secret),
 		Dev:        dev,
 		TrustProxy: os.Getenv("CDC_TRUST_PROXY") == "1",
+		BaseURL:    os.Getenv("CDC_BASE_URL"),
 	}
 }
 

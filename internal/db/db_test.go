@@ -1,4 +1,4 @@
-package db
+package db_test
 
 import (
 	"context"
@@ -6,11 +6,13 @@ import (
 	"strings"
 	"testing"
 
+	"cdc/internal/db"
+	"cdc/internal/dbtest"
 	"cdc/internal/models"
 )
 
 func TestOpenMigratesAndIndexes(t *testing.T) {
-	gdb := OpenTest(t)
+	gdb := dbtest.OpenTest(t)
 
 	var names []string
 	if err := gdb.Raw("SELECT name FROM sqlite_master WHERE type IN ('table','index') AND name LIKE 'idx_%'").Scan(&names).Error; err != nil {
@@ -24,7 +26,7 @@ func TestOpenMigratesAndIndexes(t *testing.T) {
 }
 
 func TestForeignKeysEnabled(t *testing.T) {
-	gdb := OpenTest(t)
+	gdb := dbtest.OpenTest(t)
 	var fk string
 	if err := gdb.Raw("PRAGMA foreign_keys").Scan(&fk).Error; err != nil {
 		t.Fatal(err)
@@ -35,7 +37,7 @@ func TestForeignKeysEnabled(t *testing.T) {
 }
 
 func TestKindCheckConstraint(t *testing.T) {
-	gdb := OpenTest(t)
+	gdb := dbtest.OpenTest(t)
 	u := models.User{Username: "tester", PasswordHash: "x", CreatedAt: models.Now()}
 	if err := gdb.Create(&u).Error; err != nil {
 		t.Fatal(err)
@@ -47,11 +49,11 @@ func TestKindCheckConstraint(t *testing.T) {
 }
 
 func TestSeedIdempotente(t *testing.T) {
-	gdb := OpenTest(t)
-	if err := Seed(gdb); err != nil {
+	gdb := dbtest.OpenTest(t)
+	if err := db.Seed(gdb); err != nil {
 		t.Fatal(err)
 	}
-	if err := Seed(gdb); err != nil {
+	if err := db.Seed(gdb); err != nil {
 		t.Fatal(err)
 	}
 	var users, posts int64
@@ -63,8 +65,8 @@ func TestSeedIdempotente(t *testing.T) {
 }
 
 func TestSeedPointsConsistent(t *testing.T) {
-	gdb := OpenTest(t)
-	if err := Seed(gdb); err != nil {
+	gdb := dbtest.OpenTest(t)
+	if err := db.Seed(gdb); err != nil {
 		t.Fatal(err)
 	}
 	type row struct {
@@ -83,8 +85,8 @@ func TestSeedPointsConsistent(t *testing.T) {
 }
 
 func TestSeedCommentPointsConsistent(t *testing.T) {
-	gdb := OpenTest(t)
-	if err := Seed(gdb); err != nil {
+	gdb := dbtest.OpenTest(t)
+	if err := db.Seed(gdb); err != nil {
 		t.Fatal(err)
 	}
 	type row struct {
@@ -112,12 +114,12 @@ func containsIdx(xs []string, s string) bool {
 }
 
 func TestCloseOptimizesAndCloses(t *testing.T) {
-	gdb := OpenTest(t)
+	gdb := dbtest.OpenTest(t)
 	sqlDB, err := gdb.DB()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := Close(gdb); err != nil {
+	if err := db.Close(gdb); err != nil {
 		t.Fatalf("Close: %v", err)
 	}
 	if err := sqlDB.Ping(); err == nil {
@@ -126,11 +128,11 @@ func TestCloseOptimizesAndCloses(t *testing.T) {
 }
 
 func TestForeignKeysEnabledOnNewConnections(t *testing.T) {
-	gdb, err := Open(filepath.Join(t.TempDir(), "test.db"))
+	gdb, err := db.Open(filepath.Join(t.TempDir(), "test.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = Close(gdb) })
+	t.Cleanup(func() { _ = db.Close(gdb) })
 	sqlDB, err := gdb.DB()
 	if err != nil {
 		t.Fatal(err)

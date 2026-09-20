@@ -38,8 +38,11 @@ func rankClass(karma int64) string {
 	}
 }
 
+var diasSemana = [...]string{"dom", "lun", "mar", "mié", "jue", "vie", "sáb"}
+
 func absTime(unix int64) string {
-	return time.Unix(unix, 0).Format("02/01/06(Mon)15:04:05")
+	t := time.Unix(unix, 0)
+	return t.Format("02/01/06") + "(" + diasSemana[t.Weekday()] + ")" + t.Format("15:04:05")
 }
 
 var quoteRe = regexp.MustCompile(`&gt;&gt;(\d+)`)

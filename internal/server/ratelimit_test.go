@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"cdc/internal/db"
+	"cdc/internal/dbtest"
 )
 
 func TestIPLimiterWindow(t *testing.T) {
@@ -94,8 +94,8 @@ func loginStatus(t *testing.T, c *stdhttp.Client, baseURL, xff string) int {
 }
 
 func TestLoginRateLimited(t *testing.T) {
-	gdb := db.OpenTest(t)
-	s := NewServer(gdb, []byte("test-secret"), false)
+	gdb := dbtest.OpenTest(t)
+	s := NewServer(gdb, []byte("test-secret"), Options{})
 	ts := httptest.NewServer(s)
 	defer ts.Close()
 	c := &stdhttp.Client{}
@@ -111,8 +111,8 @@ func TestLoginRateLimited(t *testing.T) {
 }
 
 func TestLoginRateLimitHonorsXFFWhenTrusted(t *testing.T) {
-	gdb := db.OpenTest(t)
-	s := NewServer(gdb, []byte("test-secret"), true)
+	gdb := dbtest.OpenTest(t)
+	s := NewServer(gdb, []byte("test-secret"), Options{TrustProxy: true})
 	ts := httptest.NewServer(s)
 	defer ts.Close()
 	c := &stdhttp.Client{}

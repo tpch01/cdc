@@ -49,6 +49,11 @@ func (s *Server) handlePublish(w http.ResponseWriter, r *http.Request) {
 		s.renderPublishError(w, r, perr, r.FormValue("community_id"))
 		return
 	}
+	// El título es solo de los largos: en los cortos se descarta aunque el
+	// formulario lo mande (el rail de "último visitado" lo usa sin mirar kind).
+	if kind != "long" {
+		title = ""
+	}
 
 	now := models.Now()
 	post := models.Post{
