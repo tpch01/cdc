@@ -53,14 +53,25 @@ func TestSeedIdempotente(t *testing.T) {
 	if err := db.Seed(gdb); err != nil {
 		t.Fatal(err)
 	}
+	var users, posts int64
+	if err := gdb.Model(&models.User{}).Count(&users).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := gdb.Model(&models.Post{}).Count(&posts).Error; err != nil {
+		t.Fatal(err)
+	}
+	if users == 0 || posts == 0 {
+		t.Fatalf("seed vacío: users=%d posts=%d", users, posts)
+	}
+
 	if err := db.Seed(gdb); err != nil {
 		t.Fatal(err)
 	}
-	var users, posts int64
-	gdb.Model(&models.User{}).Count(&users)
-	gdb.Model(&models.Post{}).Count(&posts)
-	if users == 0 || posts == 0 {
-		t.Fatalf("seed vacío: users=%d posts=%d", users, posts)
+	var users2, posts2 int64
+	gdb.Model(&models.User{}).Count(&users2)
+	gdb.Model(&models.Post{}).Count(&posts2)
+	if users2 != users || posts2 != posts {
+		t.Fatalf("el segundo seed no debería duplicar filas: users %d→%d, posts %d→%d", users, users2, posts, posts2)
 	}
 }
 

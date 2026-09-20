@@ -81,7 +81,7 @@ func (s *Server) renderCommunity(w http.ResponseWriter, r *http.Request, slug, v
 		PostErr:         postErr,
 	}
 	data.Nav = "comunidades"
-	if err := s.siteSidebarData(r, data.Communities, &data.Sidebar); err != nil {
+	if err := s.siteSidebarData(r, &data.Page); err != nil {
 		s.serverError(w, r, err)
 		return
 	}

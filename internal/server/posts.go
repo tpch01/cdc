@@ -126,7 +126,7 @@ func (s *Server) renderFeedError(w http.ResponseWriter, r *http.Request, msg str
 		PostErr:    msg,
 	}
 	data.Nav = "posts"
-	if err := s.siteSidebarData(r, data.Communities, &data.Sidebar); err != nil {
+	if err := s.siteSidebarData(r, &data.Page); err != nil {
 		s.serverError(w, r, err)
 		return
 	}
@@ -170,7 +170,7 @@ func (s *Server) handlePostDetail(w http.ResponseWriter, r *http.Request) {
 	}
 	data.Description = preview(fp.Content, 160)
 	data.OGType = "article"
-	if err := s.siteSidebarData(r, data.Communities, &data.Sidebar); err != nil {
+	if err := s.siteSidebarData(r, &data.Page); err != nil {
 		s.serverError(w, r, err)
 		return
 	}

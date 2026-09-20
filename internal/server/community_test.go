@@ -34,7 +34,7 @@ func TestCommunityPage(t *testing.T) {
 		t.Fatal("la comunidad debería mostrar su nombre y sus posts")
 	}
 	if strings.Contains(string(body), "no entra a la comunidad") {
-		t.Fatal("solo posts largos entran a la comunidad")
+		t.Fatal("un post sin comunidad no debería aparecer en el board")
 	}
 }
 

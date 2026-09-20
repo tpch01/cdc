@@ -29,6 +29,9 @@ func TestGzipResponses(t *testing.T) {
 	if res.Header.Get("Content-Encoding") != "gzip" {
 		t.Fatalf("se esperaba Content-Encoding: gzip, got %q", res.Header.Get("Content-Encoding"))
 	}
+	if v := res.Header.Get("Vary"); !strings.Contains(v, "Accept-Encoding") {
+		t.Errorf("Vary debería incluir Accept-Encoding, got %q", v)
+	}
 	zr, err := gzip.NewReader(res.Body)
 	if err != nil {
 		t.Fatal(err)
