@@ -63,15 +63,15 @@ internal/server/errors.go     páginas 404/500 y logging de errores
 internal/server/seo.go        robots.txt y sitemap.xml
 internal/server/              auth.go, posts.go, comments.go, votes.go, comment_votes.go,
                               follows.go, community.go, communities.go, tops.go,
-                              profile.go, search.go, avatar.go, covers.go
+                              profile.go, search.go, avatar.go, covers.go, settings.go
 internal/identicon/identicon.go  generador de avatares SVG
 internal/cover/cover.go       generador de portadas SVG por ID
 web/embed.go                  go:embed de templates y estáticos (paquete cdc/web)
-web/templates/                base.html + 10 páginas + partials
-web/static/                   input.css (tema), style.css (generado), htmx.min.js
+web/templates/                base.html + 19 páginas + partials
+web/static/                   input.css (tema), style.css (generado), htmx.min.js, htmx-errors.js, theme.js
 ```
 
-**Templates:** `html/template` no soporta herencia ni invocación dinámica de bloques, así que al arrancar se parsean 10 sets (base + página + partials), uno por página. `render(w, r, "index"|"login"|...)` ejecuta el layout de ese set. Los partials (fila de post, hilo, comentario, votos, pager, composer, botones de seguir, sidebar) están en todos los sets. El diseño visual está especificado en `docs/design.md`.
+**Templates:** `html/template` no soporta herencia ni invocación dinámica de bloques, así que al arrancar se parsean 19 sets (base + página + partials), uno por página. `render(w, r, "index"|"login"|...)` ejecuta el layout de ese set. Los partials (fila de post, hilo, comentario, votos, pager, composer, botones de seguir y rails de usuario/sitio/comunidad) están en todos los sets. El diseño visual está especificado en `docs/design.md`.
 
 ## 4. Modelo de interacción HTMX
 
@@ -85,7 +85,7 @@ Cuatro endpoints devuelven partials (HTML fragmentado, no JSON); la navegación 
 | Comentar | `POST /posts/{id}/comments` (con `parent_id` opcional) | 303 al ancla `#c{id}` | — (sin HTMX) |
 | Paginar | `GET /?tab=…&pagina=N`, `GET /c/{slug}?pagina=N` | página completa numerada | — |
 
-**Criterio `HX-Request`:** solo los votos y los botones de seguir devuelven partials. Los formularios HTMX llevan el token CSRF en un input oculto que htmx serializa automáticamente. Única excepción de JavaScript propio: `static/js/htmx-errors.js` muestra en un toast (`#htmx-toast`) los errores 4xx/5xx de peticiones htmx, que htmx no swapea por defecto.
+**Criterio `HX-Request`:** solo los votos y los botones de seguir devuelven partials. Los formularios HTMX llevan el token CSRF en un input oculto que htmx serializa automáticamente. JavaScript propio mínimo: `static/js/htmx-errors.js` muestra en un toast (`#htmx-toast`) los errores 4xx/5xx de peticiones htmx, que htmx no swapea por defecto; `static/js/theme.js` aplica la paleta y el modo desde las cookies antes del primer paint (ADR-12).
 
 ## 5. Paginación numerada
 
@@ -151,12 +151,12 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 
 ## 10. Sistema visual
 
-Especificado en `docs/design.md` ("tablón": Taringa + Reddit con piel de 4chan viejo). Tokens Yotsuba en `web/static/css/input.css` (`@theme`): fondo `#FFFFEE`, bloque `#F0E0D6`, borde `#D9BFB7`, título `#800000`, link `#0000EE`, nombre `#117743`, greentext `#789922`, alerta `#AF0A0F`.
+Especificado en `docs/design.md` ("tablón": Taringa + Reddit con piel retro 4chan). Tokens azules en `web/static/css/input.css` (`@theme`): fondo `#EFF6FF`, bloque `#DBEAFE`, borde `#93C5FD`, título `#2563EB`, link `#2563EB`, nombre `#117743`, greentext `#789922`, alerta `#AF0A0F`.
 
 Componentes (`@layer components`): `.post`, `.reply` (anidado con indentación), `.row` y `.thread-row` (listas densas), `.catalog-grid/.catalog-item`, `.rank-row`, `.pager` (`[1][2][3]…[N]`), `.vote-btn`, `.quote-link`, `.greentext`, `.thumb`, `.field`, `.select`, `.btn` con `.btn-primary/.btn-following`, `.kind-radio`, y las clases de rango `.rank-novato/.rank-colaborador/.rank-veterano/.rank-leyenda`.
 
-Reglas: sin sombras ni radius, bordes 1px, base 13px, meta en mono 11px, títulos en bordó `#800000`. El greentext es decorativo (no cumple AA, documentado); el resto del texto en negro sobre fondos claros sí cumple.
+Reglas: sin sombras ni radius, bordes 1px, base 13px, meta en mono 11px, títulos en azul `#2563EB`. El greentext es decorativo (no cumple AA, documentado); el resto del texto en negro sobre fondos claros sí cumple.
 
 ## 11. Fuera de alcance (v2)
 
-Imágenes subidas, búsqueda full-text (FTS5), notificaciones, edición/borrado de posts, rate limiting, moderación, modo oscuro, API JSON pública.
+Imágenes subidas, búsqueda full-text (FTS5), notificaciones, edición/borrado de posts, rate limiting, moderación, API JSON pública.

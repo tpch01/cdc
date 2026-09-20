@@ -43,46 +43,24 @@ func (s *Server) handleFeed(w http.ResponseWriter, r *http.Request) {
 	data := FeedData{Tab: tab, Posts: enriched, Pagination: p}
 	data.Page = s.page(r, "cdc — tablón retro")
 	data.Nav = "posts"
-	if err := s.sidebarData(r, uid, &data); err != nil {
+	if err := s.siteSidebarData(r, data.Communities, &data.Sidebar); err != nil {
 		s.serverError(w, r, err)
 		return
 	}
 	s.render(w, r, "index", data, http.StatusOK)
 }
 
-// sidebarData arma los rails: usuario (karma, siguiendo, comunidades, sugerencias)
-// y sitio (estadísticas, top usuarios, boards, últimos visitados).
-func (s *Server) sidebarData(r *http.Request, uid uint, data *FeedData) error {
-	stats, err := s.loadStats()
-	if err != nil {
-		return err
-	}
-	data.Stats = stats
-	top, err := s.topUsers(5)
-	if err != nil {
-		return err
-	}
-	data.TopUsers = top
-	counts, err := s.countByCommunity(&models.Post{})
-	if err != nil {
-		return err
-	}
-	data.Boards = boardsByActivity(data.Communities, counts, 8)
-	recent, err := s.recentPosts(r)
-	if err != nil {
-		return err
-	}
-	data.Recent = recent
+// userSidebarData arma el rail izquierdo: karma, siguiendo, comunidades y
+// sugerencias del usuario logueado. Sin sesión no se consulta nada.
+func (s *Server) userSidebarData(uid uint, sb *Sidebar) error {
 	if uid == 0 {
 		return nil
 	}
-	if data.User != nil {
-		karma, err := s.userKarma(uid)
-		if err != nil {
-			return err
-		}
-		data.MeKarma = karma
+	karma, err := s.userKarma(uid)
+	if err != nil {
+		return err
 	}
+	sb.MeKarma = karma
 	var follows []models.Follow
 	if err := s.db.Where("follower_id = ?", uid).Order("created_at DESC").Limit(8).Find(&follows).Error; err != nil {
 		return err
@@ -92,7 +70,7 @@ func (s *Server) sidebarData(r *http.Request, uid uint, data *FeedData) error {
 		followedIDs = append(followedIDs, f.FolloweeID)
 	}
 	if len(followedIDs) > 0 {
-		if err := s.db.Where("id IN ?", followedIDs).Order("username ASC").Find(&data.FollowingUsers).Error; err != nil {
+		if err := s.db.Where("id IN ?", followedIDs).Order("username ASC").Find(&sb.FollowingUsers).Error; err != nil {
 			return err
 		}
 	}
@@ -105,7 +83,7 @@ func (s *Server) sidebarData(r *http.Request, uid uint, data *FeedData) error {
 		commIDs = append(commIDs, cf.CommunityID)
 	}
 	if len(commIDs) > 0 {
-		if err := s.db.Where("id IN ?", commIDs).Order("name ASC").Find(&data.MyCommunities).Error; err != nil {
+		if err := s.db.Where("id IN ?", commIDs).Order("name ASC").Find(&sb.MyCommunities).Error; err != nil {
 			return err
 		}
 	}
@@ -117,5 +95,31 @@ func (s *Server) sidebarData(r *http.Request, uid uint, data *FeedData) error {
 		Group("users.id").
 		Order("post_count DESC, users.id ASC").
 		Limit(5).
-		Find(&data.Suggestions).Error
+		Find(&sb.Suggestions).Error
+}
+
+// siteSidebarData arma el rail derecho: estadísticas, top usuarios, boards y
+// últimos visitados. Se usa en las vistas que muestran el rail del sitio.
+func (s *Server) siteSidebarData(r *http.Request, communities []models.Community, sb *Sidebar) error {
+	stats, err := s.loadStats()
+	if err != nil {
+		return err
+	}
+	sb.Stats = stats
+	top, err := s.topUsers(5)
+	if err != nil {
+		return err
+	}
+	sb.TopUsers = top
+	counts, err := s.countByCommunity(&models.Post{})
+	if err != nil {
+		return err
+	}
+	sb.Boards = boardsByActivity(communities, counts, 8)
+	recent, err := s.recentPosts(r)
+	if err != nil {
+		return err
+	}
+	sb.Recent = recent
+	return nil
 }

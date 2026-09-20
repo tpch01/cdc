@@ -6,34 +6,34 @@
     <div class="meta mt-0.5">
       @{{.Post.AuthorUsername}}{{if .Post.CommunitySlug}} · <a href="/c/{{.Post.CommunitySlug}}" class="tag">#{{.Post.CommunityName}}</a>{{end}} · {{relTime .Post.CreatedAt}}
     </div>
-  </div>
-  <div class="row-stats">
-    <div class="pts">{{num .Post.Points}} pts</div>
-    <div class="text-tinta/70">{{num .Post.CommentCount}} com</div>
-    {{if .User}}
-    <div class="mt-0.5 flex items-center justify-end gap-1">
-      {{if eq .Ctx "saved"}}
-      <form class="inline" hx-post="/posts/{{.Post.ID}}/save" hx-target="#post-{{.Post.ID}}" hx-swap="outerHTML">
-        <input type="hidden" name="csrf" value="{{.CSRF}}">
-        <button class="link-btn">quitar</button>
-      </form>
-      {{else if eq .Ctx "hidden"}}
-      <form class="inline" hx-post="/posts/{{.Post.ID}}/hide" hx-target="#post-{{.Post.ID}}" hx-swap="outerHTML">
-        <input type="hidden" name="csrf" value="{{.CSRF}}">
-        <button class="link-btn">mostrar</button>
-      </form>
-      {{else}}
-      <form class="inline">
-        <input type="hidden" name="csrf" value="{{.CSRF}}">
-        {{template "save_button" dict "PostID" .Post.ID "Saved" .Post.Saved}}
-      </form>
-      <form class="inline" hx-post="/posts/{{.Post.ID}}/hide" hx-target="#post-{{.Post.ID}}" hx-swap="outerHTML">
-        <input type="hidden" name="csrf" value="{{.CSRF}}">
-        <button class="link-btn">ocultar</button>
-      </form>
+    <div class="mt-1 flex flex-wrap items-center gap-1">
+      {{template "vote" dict "Post" .Post "CSRF" .CSRF "Me" (not (eq .User nil))}}
+      <span class="text-tinta/70">{{num .Post.CommentCount}} com</span>
+      {{if .User}}
+      <span class="ml-auto flex items-center gap-1">
+        {{if eq .Ctx "saved"}}
+        <form class="inline" hx-post="/posts/{{.Post.ID}}/save" hx-target="#post-{{.Post.ID}}" hx-swap="outerHTML">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <button class="link-btn">quitar</button>
+        </form>
+        {{else if eq .Ctx "hidden"}}
+        <form class="inline" hx-post="/posts/{{.Post.ID}}/hide" hx-target="#post-{{.Post.ID}}" hx-swap="outerHTML">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <button class="link-btn">mostrar</button>
+        </form>
+        {{else}}
+        <form class="inline">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          {{template "save_button" dict "PostID" .Post.ID "Saved" .Post.Saved}}
+        </form>
+        <form class="inline" hx-post="/posts/{{.Post.ID}}/hide" hx-target="#post-{{.Post.ID}}" hx-swap="outerHTML">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <button class="icon-btn" aria-label="ocultar post" title="ocultar post">✕</button>
+        </form>
+        {{end}}
+      </span>
       {{end}}
     </div>
-    {{end}}
   </div>
 </article>
 {{end}}

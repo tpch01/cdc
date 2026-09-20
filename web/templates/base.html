@@ -1,17 +1,18 @@
 {{define "layout"}}<!doctype html>
-<html lang="es">
+<html lang="es" data-tema="{{.Tema}}" data-theme="{{.Theme}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.Title}} — cdc</title>
 <meta name="csrf" content="{{.CSRF}}">
-<meta name="htmx-config" content='{"allowEval":false}'>
+<meta name="htmx-config" content='{"allowEval":false,"includeIndicatorStyles":false}'>
 <meta name="description" content="{{.Description}}">
 <meta property="og:title" content="{{.Title}} — cdc">
 <meta property="og:description" content="{{.Description}}">
 <meta property="og:type" content="{{if .OGType}}{{.OGType}}{{else}}website{{end}}">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="/static/css/style.css">
+<script src="/static/js/theme.js"></script>
 <script src="/static/js/htmx.min.js" defer></script>
 <script src="/static/js/htmx-errors.js" defer></script>
 </head>
@@ -30,8 +31,8 @@
       <input name="q" value="{{.Query}}" placeholder="buscar usuarios y posts…" aria-label="buscar usuarios y posts" class="field">
     </form>
     <nav class="ml-auto flex shrink-0 items-center gap-1 font-mono text-xs">
+      <a href="/settings" class="btn">ajustes</a>
       {{if .User}}
-      <a href="/#composer" class="btn btn-primary">+ publicar</a>
       <a href="/u/{{.User.Username}}" class="btn">@{{.User.Username}}</a>
       <form method="post" action="/logout" class="inline">
         <input type="hidden" name="csrf" value="{{.CSRF}}">
@@ -45,11 +46,22 @@
   </div>
 </header>
 <main class="max-w-6xl xl:max-w-7xl mx-auto w-full flex-1 px-2 py-3 break-words">
-{{template "content" .}}
+  {{if .HideSidebar}}
+  {{template "content" .}}
+  {{else}}
+  <div class="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
+    <aside class="order-2 space-y-3 lg:order-none lg:sticky lg:top-14 lg:self-start">
+      {{template "rail_user" .}}
+    </aside>
+    <div class="order-1 min-w-0 space-y-3 lg:order-none">
+      {{template "content" .}}
+    </div>
+  </div>
+  {{end}}
 </main>
 <footer class="mt-2 border-t border-borde bg-fondo px-4 py-3">
   <div class="max-w-6xl xl:max-w-7xl mx-auto font-mono text-xs">
-    <nav aria-label="principal" class="flex flex-wrap items-stretch justify-end">
+    <nav aria-label="principal" class="flex flex-wrap items-stretch justify-center">
       <a href="/" class="border border-titulo bg-fondo px-2 py-0.5 font-bold text-titulo no-underline">inicio</a>
       <a href="/noticias" class="border border-titulo bg-fondo px-2 py-0.5 font-bold text-titulo no-underline">noticias</a>
       <a href="/blog" class="border border-titulo bg-fondo px-2 py-0.5 font-bold text-titulo no-underline">blog</a>

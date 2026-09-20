@@ -70,7 +70,7 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 
 **Contexto:** Evitar almacenamiento de imágenes, uploads y procesamiento de archivos.
 
-**Decisión:** `GET /avatars/{username}.svg` genera un SVG 5×5 simétrico determinístico (SHA-256 del username → bits → celdas en paleta damasco) con `Cache-Control: public, max-age=86400`.
+**Decisión:** `GET /avatars/{username}.svg` genera un SVG 5×5 simétrico determinístico (SHA-256 del username → bits → celdas en paleta azul) con `Cache-Control: public, max-age=86400`.
 
 **Consecuencias:** Cero bytes de imágenes almacenados; el mismo usuario siempre tiene el mismo avatar; el SVG se genera en ~microsegundos. Los identicons no cambian si el username es estable.
 
@@ -113,3 +113,14 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 **Decisión:** Tablas `saved_posts` y `hidden_posts` con PK compuesta `(user_id, post_id)` y `created_at`, más índices `(user_id, created_at DESC)` para listar ordenado. Las acciones son toggles (`POST /posts/{id}/save|hide`) con respuesta HTMX que depende del target: partial del botón, o vacío para remover la fila. Ocultar agrega `posts.id NOT IN (SELECT post_id FROM hidden_posts WHERE user_id = ?)` a feeds, boards y búsqueda. Las pestañas `upvoted/downvoted/hidden/saved` del perfil son privadas del dueño.
 
 **Consecuencias:** El estado de guardado/oculto se resuelve por lote en `enrich` (2 queries extra solo con sesión). El filtrado con subconsulta usa el índice por `(user_id, post_id)` de la PK. El post oculto sigue accesible por URL y en tu perfil. Si en v2 se agregan "reportes" o "historial", conviene un modelo de interacciones unificado.
+
+## ADR-12: Temas y modo oscuro por override de tokens + cookies
+
+**Estado:** aceptada
+
+**Contexto:** Se pidió modo oscuro con elección `auto/claro/oscuro` y luego múltiples temas de paleta. Toda la UI usa tokens CSS (`--color-*`) vía Tailwind v4, así que agregar variantes `dark:` por componente duplicaría el CSS sin necesidad.
+
+**Decisión:** Cada paleta se define como un bloque `.tema-{id}` que sobreescribe los tokens (fondo, bloque, borde, título, link, etc.); `azul` es el default de `@theme` y no necesita clase propia. El modo oscuro es por tema: el bloque base `.dark` es el oscuro de `azul` y cada tema lo sobreescribe con `.tema-{id}.dark` (mayor especificidad), manteniendo su identidad de color. `theme.js` (sin `defer`, en `<head>`) lee `data-tema` y `data-theme` del `<html>`, agrega la clase `.tema-{id}` y alterna `.dark`; en `auto` sigue `prefers-color-scheme` con `matchMedia` en vivo. El server setea ambas desde las cookies `cdc_tema` (paleta) y `cdc_theme` (modo), y `POST /settings` valida los valores, setea las cookies (`HttpOnly`, `SameSite=Lax`, 1 año) y responde 303 (PRG).
+
+**Consecuencias:** Cero migraciones ni tabla nueva; funciona para anónimos y logueados. `bg-white` y colores hardcodeados se mapearon a tokens/overrides `.dark`. Las cookies no van firmadas: manipularlas solo cambia la apariencia del navegador, sin impacto de seguridad. Agregar un tema nuevo requiere definir `.tema-{id}` y `.tema-{id}.dark` en el CSS y sumar el id a la lista `temas` de `settings.go`.
+ Covers e identicons SVG mantienen su fondo claro por diseño.

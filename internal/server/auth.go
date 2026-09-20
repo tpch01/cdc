@@ -20,7 +20,9 @@ func (s *Server) authData(r *http.Request, title string) (AuthData, error) {
 	if err != nil {
 		return AuthData{}, err
 	}
-	return AuthData{Page: s.page(r, title), Stats: stats}, nil
+	p := s.page(r, title)
+	p.HideSidebar = true
+	return AuthData{Page: p, Stats: stats}, nil
 }
 
 func (s *Server) handleLoginForm(w http.ResponseWriter, r *http.Request) {

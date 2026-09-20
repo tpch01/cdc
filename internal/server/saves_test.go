@@ -117,3 +117,24 @@ func TestHideRemovesFromFeedAndSearch(t *testing.T) {
 		t.Fatal("tras mostrar, el post debería volver al feed")
 	}
 }
+
+func TestHideThreadRowRemovesRow(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	au := seedUser(t, gdb, "autor")
+	id := seedPost(t, gdb, au, "short", "", "hilo ocultable unico", 1, 0)
+	gdb.Create(&models.User{Username: "ocultador", PasswordHash: mustHash(t, "clave12345"), CreatedAt: models.Now()})
+	token := loginAs(t, c, ts, "ocultador", "clave12345")
+
+	// En un board el target del swap es la fila del hilo (thread-N): el
+	// server debe responder vacío para que htmx la elimine completa.
+	st, body := hxPost(t, c, ts, "/posts/"+itoa(id)+"/hide", token, "thread-"+itoa(id))
+	if st != stdhttp.StatusOK || strings.TrimSpace(body) != "" {
+		t.Fatalf("ocultar desde board debería responder vacío: status=%d body=%q", st, body)
+	}
+	var n int64
+	gdb.Model(&models.HiddenPost{}).Where("post_id = ?", id).Count(&n)
+	if n != 1 {
+		t.Fatalf("hidden_posts debería tener 1 fila, tiene %d", n)
+	}
+}
