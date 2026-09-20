@@ -76,7 +76,7 @@ Preferencias del usuario en cookies `cdc_tema` (paleta) y `cdc_theme` (modo), ed
 
 | Clase | Descripción |
 |---|---|
-| `.site-header` | barra superior **sticky**: logo, nav por secciones, buscador, publicar, usuario |
+| `.site-header` | barra superior **sticky**: logo, nav por secciones, buscador, ajustes, usuario |
 | `.nav-link` | sección del header; `[aria-current=page]` marca la activa |
 | `.post-titlebar` | franja bordó con título, para cajas de login/registro |
 | `.post` | bloque melocotón con borde: OP del hilo |
@@ -110,7 +110,7 @@ Preferencias del usuario en cookies `cdc_tema` (paleta) y `cdc_theme` (modo), ed
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│ cdc.  Posts Comunidades Tops   [buscar…________]   [+ publicar] @yo  │ ← sticky
+│ cdc.  Posts Comunidades Tops   [buscar…________]     [ajustes] @yo     │ ← sticky
 ├──────────────────────────────────────────────────────────────────────┤
 │ …                                                                    │
 ├──────────────────────────────────────────────────────────────────────┤
@@ -125,7 +125,7 @@ Preferencias del usuario en cookies `cdc_tema` (paleta) y `cdc_theme` (modo), ed
 ┌ tu perfil ────────┐  [recientes] destacados activos siguiendo   ┌ estadísticas ──┐
 │ ▣ @user           │  ▣ Título del post          12 pts · 3 com  │ miembros/posts │
 │   Novato · 12 pts │    @user · #board · hace 2 h                ├ top usuarios ──┤
-│ [perfil][publicar]│  ▣ Otro título                    4 pts    │ 1 @user  12pts │
+│ [perfil]           │  ▣ Otro título                    4 pts    │ 1 @user  12pts │
 ├ siguiendo ────────┤    @otro · #board · hace 4 h                │ … ver /tops    │
 │ @a @b …           │  …                                          ├ boards ────────┤
 ├ mis comunidades ──┤                                             │ #arte #humor   │
@@ -222,7 +222,7 @@ overview → posts:        ▣ fila de post…                          12 pts �
 | Votar comentario | `POST /comments/{id}/vote?dir=up\|down` (HTMX) | partial `comment_vote` |
 | Guardar / ocultar | `POST /posts/{id}/save`, `POST /posts/{id}/hide` (HTMX) | partial `save_button`/`hide_button`; vacío si el target es la fila |
 | Seguir usuario/comunidad | `POST /u/{username}/follow`, `POST /c/{slug}/follow` | partials |
-| Publicar post | `POST /posts` | 303: cortos a `/`, largos a `/posts/{id}` |
+| Publicar post | `POST /posts` (con `community_id` válido) | 303: cortos a `/c/{slug}`, largos a `/posts/{id}`; sin comunidad → 422 |
 | Comentar | `POST /posts/{id}/comments` (con `parent_id` y `csrf`) | 303 al hilo |
 | Cambiar tema | `POST /settings` (`tema=azul\|yotsuba\|verde\|morado\|burichan\|rojo\|rosa\|gris\|cafe\|naranja`, `theme=auto\|claro\|oscuro`) | 303 a `/settings` (cookies `cdc_tema`/`cdc_theme`) |
 | Paginar | `GET /?tab=…&pagina=N`, `GET /c/{slug}?pagina=N`, `GET /u/{u}?tab=…&pagina=N` | página completa numerada |
