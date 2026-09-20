@@ -16,6 +16,7 @@
   --color-alerta: #AF0A0F;
   --color-exito: #117743;
   --color-tinta: #000000;
+  --color-white: #FFFFFF; /* superficie de tarjetas; los temas oscuros la sobreescriben */
   --font-sans: Verdana, Geneva, Tahoma, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -175,7 +176,7 @@
     @apply mt-2 border border-borde bg-bloque p-2;
   }
   .reply .reply {
-    margin-left: 1rem;
+    margin-left: min(1rem, 2.5vw);
     border-left: 3px solid var(--color-borde);
   }
   .reply-depth-1,
@@ -184,6 +185,15 @@
   }
   .quote-link {
     color: var(--color-link);
+  }
+  /* Sobre bg-bloque el azul base no llega a 4.5:1 (AA): los enlaces no
+     visitados de tarjetas y posts usan el tono hover; botones y tags quedan
+     con su propio color. */
+  .post a:link:not(.btn):not(.tag),
+  .reply a:link:not(.btn):not(.tag),
+  .sidebar-card a:link:not(.btn):not(.tag),
+  .empty a:link:not(.btn) {
+    color: var(--color-link-hover);
   }
   .greentext {
     color: var(--color-greentext);
@@ -236,9 +246,6 @@
   }
   .row-title {
     @apply block font-bold line-clamp-2;
-  }
-  .row-stats {
-    @apply ml-auto whitespace-nowrap text-right font-mono text-xs;
   }
   .thread-row {
     @apply border-b border-borde px-2 py-2;

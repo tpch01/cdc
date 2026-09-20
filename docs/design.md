@@ -240,6 +240,6 @@ overview → posts:        ▣ fila de post…                          12 pts �
 ## 7. Accesibilidad y contraste
 
 - Texto principal `#000` sobre `#EFF6FF`/`#DBEAFE`: AA/AAA.
-- Links azules `#2563EB` sobre fondos claros: AA.
+- Links azules `#2563EB` sobre `#EFF6FF`: AA; sobre bloques `#DBEAFE` se usa el tono hover `#1D4ED8` (AA).
 - El greentext oliva es decorativo; el contenido sigue siendo legible como texto.
 - Foco visible heredado (`outline`), botones con `aria-label`, votos con `aria-pressed`, pager con `aria-current`.
