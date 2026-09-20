@@ -26,8 +26,8 @@ func publishForm(c *stdhttp.Client, ts, token string, vals url.Values) (*stdhttp
 	return res, body
 }
 
-func TestPublishShortPost(t *testing.T) {
-	s, _ := newTestServer(t)
+func TestPublishWithoutCommunityRejected(t *testing.T) {
+	s, gdb := newTestServer(t)
 	c, ts := newClient(t, s)
 	mustRegister(t, c, ts, "autor", "clave12345")
 	token := homeCSRF(t, c, ts)
@@ -35,8 +35,15 @@ func TestPublishShortPost(t *testing.T) {
 	res, body := publishForm(c, ts, token, url.Values{
 		"kind": {"short"}, "content": {"hola mundo corto"},
 	})
-	if res.StatusCode != stdhttp.StatusSeeOther || res.Header.Get("Location") != "/" {
-		t.Fatalf("short: se esperaba 303 a /, status=%d loc=%q body=%.200s", res.StatusCode, res.Header.Get("Location"), body)
+	if res.StatusCode != stdhttp.StatusUnprocessableEntity {
+		t.Fatalf("publicar sin comunidad debería dar 422, status=%d body=%.200s", res.StatusCode, body)
+	}
+	var n int64
+	if err := gdb.Model(&models.Post{}).Count(&n).Error; err != nil {
+		t.Fatal(err)
+	}
+	if n != 0 {
+		t.Fatalf("no debería crear posts sin comunidad, hay %d", n)
 	}
 }
 
@@ -45,9 +52,14 @@ func TestPublishLongPostRedirectsToDetail(t *testing.T) {
 	c, ts := newClient(t, s)
 	gdb.Create(usermodel(t, "autor2", "clave12345"))
 	token := loginAs(t, c, ts, "autor2", "clave12345")
+	com := models.Community{Slug: "juegos", Name: "Juegos", CreatedAt: models.Now()}
+	if err := gdb.Create(&com).Error; err != nil {
+		t.Fatal(err)
+	}
 
 	res, _ := publishForm(c, ts, token, url.Values{
 		"kind": {"long"}, "title": {"Mi post largo"}, "content": {strings.Repeat("a", 50)},
+		"community_id": {itoa(com.ID)},
 	})
 	if res.StatusCode != stdhttp.StatusSeeOther {
 		t.Fatalf("long: se esperaba 303, status=%d", res.StatusCode)
@@ -63,16 +75,22 @@ func TestPublishValidation(t *testing.T) {
 	c, ts := newClient(t, s)
 	gdb.Create(usermodel(t, "autor3", "clave12345"))
 	token := loginAs(t, c, ts, "autor3", "clave12345")
+	com := models.Community{Slug: "juegos", Name: "Juegos", CreatedAt: models.Now()}
+	if err := gdb.Create(&com).Error; err != nil {
+		t.Fatal(err)
+	}
+	cid := itoa(com.ID)
 
 	cases := []struct {
 		name string
 		vals url.Values
 	}{
-		{"short vacío", url.Values{"kind": {"short"}, "content": {""}}},
-		{"short muy largo", url.Values{"kind": {"short"}, "content": {strings.Repeat("x", 301)}}},
-		{"long sin título", url.Values{"kind": {"long"}, "content": {strings.Repeat("x", 300)}}},
-		{"long muy largo", url.Values{"kind": {"long"}, "title": {"t"}, "content": {strings.Repeat("x", 10001)}}},
-		{"kind inválido", url.Values{"kind": {"bogus"}, "content": {"x"}}},
+		{"sin comunidad", url.Values{"kind": {"short"}, "content": {"x"}}},
+		{"short vacío", url.Values{"kind": {"short"}, "content": {""}, "community_id": {cid}}},
+		{"short muy largo", url.Values{"kind": {"short"}, "content": {strings.Repeat("x", 301)}, "community_id": {cid}}},
+		{"long sin título", url.Values{"kind": {"long"}, "content": {strings.Repeat("x", 300)}, "community_id": {cid}}},
+		{"long muy largo", url.Values{"kind": {"long"}, "title": {"t"}, "content": {strings.Repeat("x", 10001)}, "community_id": {cid}}},
+		{"kind inválido", url.Values{"kind": {"bogus"}, "content": {"x"}, "community_id": {cid}}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -121,7 +139,7 @@ func TestPublishLongPostWithCommunity(t *testing.T) {
 	}
 }
 
-func TestPublishLongPostIgnoresUnknownCommunity(t *testing.T) {
+func TestPublishUnknownCommunityRejected(t *testing.T) {
 	s, gdb := newTestServer(t)
 	c, ts := newClient(t, s)
 	gdb.Create(usermodel(t, "autor5", "clave12345"))
@@ -131,15 +149,15 @@ func TestPublishLongPostIgnoresUnknownCommunity(t *testing.T) {
 		"kind": {"long"}, "title": {"Sin comunidad"}, "content": {"contenido"},
 		"community_id": {"9999"},
 	})
-	if res.StatusCode != stdhttp.StatusSeeOther {
-		t.Fatalf("se esperaba 303, status=%d", res.StatusCode)
+	if res.StatusCode != stdhttp.StatusUnprocessableEntity {
+		t.Fatalf("una comunidad inexistente debería dar 422, status=%d", res.StatusCode)
 	}
-	var p models.Post
-	if err := gdb.Where("title = ?", "Sin comunidad").First(&p).Error; err != nil {
+	var n int64
+	if err := gdb.Model(&models.Post{}).Count(&n).Error; err != nil {
 		t.Fatal(err)
 	}
-	if p.CommunityID != nil {
-		t.Fatalf("una comunidad inexistente debería ignorarse, es %v", p.CommunityID)
+	if n != 0 {
+		t.Fatalf("no debería crear el post, hay %d", n)
 	}
 }
 
@@ -175,12 +193,17 @@ func TestPublishShortIgnoresTitle(t *testing.T) {
 	c, ts := newClient(t, s)
 	gdb.Create(usermodel(t, "autor7", "clave12345"))
 	token := loginAs(t, c, ts, "autor7", "clave12345")
+	com := models.Community{Slug: "juegos", Name: "Juegos", CreatedAt: models.Now()}
+	if err := gdb.Create(&com).Error; err != nil {
+		t.Fatal(err)
+	}
 
 	res, _ := publishForm(c, ts, token, url.Values{
 		"kind": {"short"}, "title": {"título colado"}, "content": {"corto sin título"},
+		"community_id": {itoa(com.ID)},
 	})
-	if res.StatusCode != stdhttp.StatusSeeOther {
-		t.Fatalf("se esperaba 303, status=%d", res.StatusCode)
+	if res.StatusCode != stdhttp.StatusSeeOther || res.Header.Get("Location") != "/c/juegos" {
+		t.Fatalf("se esperaba 303 a /c/juegos, status=%d loc=%q", res.StatusCode, res.Header.Get("Location"))
 	}
 	var p models.Post
 	if err := gdb.Where("content = ?", "corto sin título").First(&p).Error; err != nil {

@@ -153,3 +153,13 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 **Decisión:** v1 mantiene la integridad en la capa de aplicación (no hay borrado de entidades, solo de filas propias: votos, follows, guardados y ocultos). El pragma se fija en el DSN (`_pragma=foreign_keys(1)`) para que valga en cada conexión nueva, y `docs/database.md` documenta el esquema como diseño previsto, no como DDL efectivo. Declarar relaciones y constraints queda para cuando existan migraciones versionadas (ADR-5).
 
 **Consecuencias:** Nada impide a nivel SQLite insertar filas huérfanas si un handler lo hiciera mal; los tests cubren los caminos actuales. Al adoptar migraciones se pueden agregar las constraints con rebuild de tablas.
+
+## ADR-16: Publicar solo dentro de una comunidad
+
+**Estado:** aceptada
+
+**Contexto:** El composer vivía en el home y permitía publicar sin comunidad. El rediseño de rails lo movió a las páginas de board (donde la comunidad viene fija) y dejó caminos muertos: el selector "sin comunidad" de `composer.html`, `renderFeedError` mostrando el error en el feed sin formulario, y docs que seguían mostrando `[+ publicar]`.
+
+**Decisión:** Todo post se publica dentro de una comunidad. `POST /posts` exige un `community_id` válido (422 si falta o no existe) y el composer solo se renderiza en `/c/{slug}`. Los cortos redirigen a `/c/{slug}`, los largos a `/posts/{id}`, y cualquier error de validación se muestra en el board con el composer a mano. Se eliminan `renderFeedError`, `FeedData.PostErr` y `Page.Communities`.
+
+**Consecuencias:** Desaparece publicar cortos sin comunidad desde la UI (el feed general se arma con los posts de todos los boards, como en Reddit). Menos código muerto y un único camino de error. Si en v2 se quiere publicar "suelto", hay que reintroducir el composer con selector y actualizar este ADR.

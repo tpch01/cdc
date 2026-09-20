@@ -111,7 +111,6 @@ func (s *Server) siteSidebarData(r *http.Request, p *Page) error {
 	if err != nil {
 		return err
 	}
-	p.Communities = communities
 	counts, err := s.countByCommunity(&models.Post{})
 	if err != nil {
 		return err

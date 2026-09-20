@@ -10,7 +10,6 @@ type Page struct {
 	Description string
 	OGType      string
 	Nav         string
-	Communities []models.Community
 	Theme       string
 	Tema        string
 	Temas       []string
@@ -63,7 +62,6 @@ type FeedData struct {
 	Tab        string
 	Posts      []FeedPost
 	Pagination Pagination
-	PostErr    string
 }
 
 type CommentView struct {

@@ -7,7 +7,6 @@
       <a href="/?tab=activos" {{if eq .Tab "activos"}}aria-current="page"{{end}} class="tab {{if eq .Tab "activos"}}tab-active{{end}}">activos</a>
       <a href="/?tab=siguiendo" {{if eq .Tab "siguiendo"}}aria-current="page"{{end}} class="tab {{if eq .Tab "siguiendo"}}tab-active{{end}}">siguiendo</a>
     </nav>
-    {{if .PostErr}}<p class="form-error border border-borde bg-bloque p-2">{{.PostErr}}</p>{{end}}
     <div class="border border-borde bg-white">
       {{range .Posts}}{{template "post_row" dict "Post" . "User" $.User "CSRF" $.CSRF "Ctx" "feed"}}
       {{else}}<p class="empty border-0">nada por aquí…
