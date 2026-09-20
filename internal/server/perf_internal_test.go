@@ -1,0 +1,73 @@
+package server
+
+import (
+	"strings"
+	"testing"
+
+	"gorm.io/gorm"
+
+	"cdc/internal/dbtest"
+	"cdc/internal/models"
+)
+
+// explainPlan devuelve el plan de SQLite como texto.
+func explainPlan(t *testing.T, gdb *gorm.DB, query string, args ...any) string {
+	t.Helper()
+	rows, err := gdb.Raw("EXPLAIN QUERY PLAN "+query, args...).Rows()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var details []string
+	for rows.Next() {
+		var a, b, c int
+		var detail string
+		if err := rows.Scan(&a, &b, &c, &detail); err != nil {
+			t.Fatal(err)
+		}
+		details = append(details, detail)
+	}
+	return strings.Join(details, " ")
+}
+
+// drySQL arma el SQL real (con las vars interpoladas) que GORM ejecutaría
+// para el query del feed, sin tocar la base.
+func drySQL(t *testing.T, gdb *gorm.DB, build func(s *Server) *gorm.DB) string {
+	t.Helper()
+	s := &Server{db: gdb.Session(&gorm.Session{DryRun: true})}
+	stmt := build(s).Find(&[]models.Post{}).Statement
+	return gdb.Dialector.Explain(stmt.SQL.String(), stmt.Vars...)
+}
+
+func TestFeedBaseUsesIndexes(t *testing.T) {
+	gdb := dbtest.OpenTest(t)
+
+	cases := []struct {
+		name      string
+		build     func(s *Server) *gorm.DB
+		wantIndex string
+	}{
+		{"recientes", func(s *Server) *gorm.DB { return s.feedBase("recientes", 0) }, "idx_posts_created"},
+		{"destacados", func(s *Server) *gorm.DB { return s.feedBase("destacados", 0) }, "idx_posts_popular"},
+		{"activos", func(s *Server) *gorm.DB { return s.feedBase("activos", 0) }, "idx_posts_bump"},
+		{"board", func(s *Server) *gorm.DB { return s.communityBase(1, 0) }, "idx_posts_comm_bump"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			sql := drySQL(t, gdb, tc.build)
+			if plan := explainPlan(t, gdb, sql); !strings.Contains(plan, tc.wantIndex) {
+				t.Fatalf("%s debería usar %s; plan: %s\nsql: %s", tc.name, tc.wantIndex, plan, sql)
+			}
+		})
+	}
+}
+
+func TestFeedSiguiendoJoinsIndexes(t *testing.T) {
+	gdb := dbtest.OpenTest(t)
+
+	sql := drySQL(t, gdb, func(s *Server) *gorm.DB { return s.feedBase("siguiendo", 7) })
+	plan := explainPlan(t, gdb, sql)
+	if strings.Contains(plan, "SCAN posts") || !strings.Contains(plan, "USING INDEX") {
+		t.Fatalf("siguiendo no debería escanear posts: %s\nsql: %s", plan, sql)
+	}
+}

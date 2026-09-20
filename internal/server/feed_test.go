@@ -21,7 +21,7 @@ func seedUser(t *testing.T, gdb *gorm.DB, username string) uint {
 	return u.ID
 }
 
-func seedPost(t *testing.T, gdb *gorm.DB, author uint, kind, title, content string, agoHours int, points int) uint {
+func seedPost(t *testing.T, gdb *gorm.DB, author uint, kind models.PostKind, title, content string, agoHours int, points int) uint {
 	t.Helper()
 	created := models.Now() - int64(agoHours)*3600
 	p := models.Post{

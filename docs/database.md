@@ -134,7 +134,7 @@ Los índices se crean con `CREATE INDEX IF NOT EXISTS` tras el AutoMigrate; el t
 
 ## 4. Transacción crítica: el voto
 
-`handleVote` y `handleCommentVote` (internal/server/votes.go y comment_votes.go) ejecutan en una única transacción GORM, compartiendo `voteDelta`:
+`handleVote` y `handleCommentVote` (internal/server/votes.go y comment_votes.go) ejecutan en una única transacción GORM, compartiendo `voteDelta` y `toggleVote`:
 
 | Estado previo | Acción | Delta de puntos |
 |---|---|---|

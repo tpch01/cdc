@@ -53,7 +53,7 @@ internal/server/middleware.go logger, recover, gzip, sesión, CSRF, presence
 internal/server/static.go     estáticos embebidos con ETag y 304
 internal/server/render.go     parseo y ejecución de templates (un set por página)
 internal/server/pages.go      armado de Page (usuario, CSRF, query, comunidades)
-internal/server/pagination.go paginación numerada ([1][2][3]…[N]) y ventana de páginas
+internal/server/pagination.go paginación numerada ([1][2][3]…[N]), ventana de páginas y helper `paginate` (COUNT + LIMIT/OFFSET)
 internal/server/recent.go     cookie de últimos visitados (ADR-10)
 internal/server/info.go       páginas de información (bienvenida, faq, reglas, soporte, acerca, legal)
 internal/server/viewmodels.go structs de vista (Page, FeedData, PostData, …)

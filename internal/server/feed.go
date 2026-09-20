@@ -16,53 +16,43 @@ func isFeedTab(tab string) bool {
 	return false
 }
 
+// feedBase arma la consulta del feed según el tab (filtros y orden).
+func (s *Server) feedBase(tab string, uid uint) *gorm.DB {
+	q := s.db.Model(&models.Post{})
+	if uid != 0 {
+		q = q.Where("posts.id NOT IN (SELECT post_id FROM hidden_posts WHERE user_id = ?)", uid)
+	}
+	switch tab {
+	case "destacados", "populares":
+		return q.Order("points DESC, id DESC")
+	case "activos":
+		return q.Order("last_comment_at DESC, id DESC")
+	case "siguiendo":
+		return q.Joins("JOIN follows ON follows.followee_id = posts.author_id AND follows.follower_id = ?", uid).
+			Order("posts.created_at DESC, posts.id DESC")
+	default:
+		return q.Order("created_at DESC, id DESC")
+	}
+}
+
 // feedQuery devuelve una página de posts y el total para el pager.
 func (s *Server) feedQuery(tab string, page int, uid uint) ([]models.Post, int64, error) {
-	base := func() *gorm.DB {
-		q := s.db.Model(&models.Post{})
-		if uid != 0 {
-			q = q.Where("posts.id NOT IN (SELECT post_id FROM hidden_posts WHERE user_id = ?)", uid)
-		}
-		switch tab {
-		case "destacados", "populares":
-			return q.Order("points DESC, id DESC")
-		case "activos":
-			return q.Order("last_comment_at DESC, id DESC")
-		case "siguiendo":
-			return q.Joins("JOIN follows ON follows.followee_id = posts.author_id AND follows.follower_id = ?", uid).
-				Order("posts.created_at DESC, posts.id DESC")
-		default:
-			return q.Order("created_at DESC, id DESC")
-		}
+	base := func() *gorm.DB { return s.feedBase(tab, uid) }
+	return paginate[models.Post](sameQuery(base), page, feedLimit)
+}
+
+// communityBase arma la consulta del board (orden por bump).
+func (s *Server) communityBase(communityID, uid uint) *gorm.DB {
+	q := s.db.Model(&models.Post{}).Where("community_id = ?", communityID)
+	if uid != 0 {
+		q = q.Where("posts.id NOT IN (SELECT post_id FROM hidden_posts WHERE user_id = ?)", uid)
 	}
-	var total int64
-	if err := base().Count(&total).Error; err != nil {
-		return nil, 0, err
-	}
-	var posts []models.Post
-	if err := base().Limit(feedLimit).Offset((page - 1) * feedLimit).Find(&posts).Error; err != nil {
-		return nil, 0, err
-	}
-	return posts, total, nil
+	return q.Order("last_comment_at DESC, id DESC")
 }
 
 func (s *Server) communityPosts(communityID uint, page int, uid uint) ([]models.Post, int64, error) {
-	base := func() *gorm.DB {
-		q := s.db.Model(&models.Post{}).Where("community_id = ?", communityID)
-		if uid != 0 {
-			q = q.Where("posts.id NOT IN (SELECT post_id FROM hidden_posts WHERE user_id = ?)", uid)
-		}
-		return q.Order("last_comment_at DESC, id DESC")
-	}
-	var total int64
-	if err := base().Count(&total).Error; err != nil {
-		return nil, 0, err
-	}
-	var posts []models.Post
-	if err := base().Limit(feedLimit).Offset((page - 1) * feedLimit).Find(&posts).Error; err != nil {
-		return nil, 0, err
-	}
-	return posts, total, nil
+	base := func() *gorm.DB { return s.communityBase(communityID, uid) }
+	return paginate[models.Post](sameQuery(base), page, feedLimit)
 }
 
 // enrich agrega autor, karma, comunidad, contador de comentarios y mi voto.

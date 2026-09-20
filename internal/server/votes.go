@@ -30,6 +30,31 @@ func voteDelta(existing, value int) (remove bool, delta int) {
 	return false, 2 * value
 }
 
+// toggleVote aplica el toggle del usuario sobre una tabla de votos: crea el
+// voto si no existe, lo cambia si es opuesto o lo borra si repite el actual.
+func toggleVote[V any](tx *gorm.DB, where string, args []any, build func() *V, valueOf func(*V) int, value int) (remove bool, delta int, err error) {
+	var v V
+	e := tx.Where(where, args...).First(&v).Error
+	switch {
+	case errors.Is(e, gorm.ErrRecordNotFound):
+		if e := tx.Create(build()).Error; e != nil {
+			return false, 0, e
+		}
+		return false, value, nil
+	case e != nil:
+		return false, 0, e
+	}
+	remove, delta = voteDelta(valueOf(&v), value)
+	if remove {
+		if e := tx.Delete(&v).Error; e != nil {
+			return false, 0, e
+		}
+	} else if e := tx.Model(&v).Update("value", value).Error; e != nil {
+		return false, 0, e
+	}
+	return remove, delta, nil
+}
+
 func (s *Server) handleVote(w http.ResponseWriter, r *http.Request) {
 	user := ctxUser(r)
 	if user == nil {
@@ -62,36 +87,19 @@ func (s *Server) handleVote(w http.ResponseWriter, r *http.Request) {
 		if n == 0 {
 			return errPostNotFound
 		}
-		var delta int
-		var v models.Vote
-		e := tx.Where("post_id = ? AND user_id = ?", postID, user.ID).First(&v).Error
-		switch {
-		case errors.Is(e, gorm.ErrRecordNotFound):
-			if e := tx.Create(&models.Vote{
-				PostID:    postID,
-				UserID:    user.ID,
-				Value:     value,
-				CreatedAt: models.Now(),
-			}).Error; e != nil {
-				return e
-			}
-			delta, view.MyVote = value, value
-		case e != nil:
+		remove, delta, e := toggleVote[models.Vote](tx,
+			"post_id = ? AND user_id = ?", []any{postID, user.ID},
+			func() *models.Vote {
+				return &models.Vote{PostID: postID, UserID: user.ID, Value: value, CreatedAt: models.Now()}
+			},
+			func(v *models.Vote) int { return v.Value },
+			value)
+		if e != nil {
 			return e
-		default:
-			remove, d := voteDelta(v.Value, value)
-			delta = d
-			if remove {
-				if e := tx.Delete(&v).Error; e != nil {
-					return e
-				}
-				view.MyVote = 0
-			} else {
-				if e := tx.Model(&v).Update("value", value).Error; e != nil {
-					return e
-				}
-				view.MyVote = value
-			}
+		}
+		view.MyVote = value
+		if remove {
+			view.MyVote = 0
 		}
 		if e := tx.Model(&models.Post{}).Where("id = ?", postID).
 			UpdateColumn("points", gorm.Expr("points + ?", delta)).Error; e != nil {
