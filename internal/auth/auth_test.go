@@ -21,6 +21,20 @@ func TestPasswordRoundtrip(t *testing.T) {
 	}
 }
 
+func TestVerifyPasswordRejectsBadParams(t *testing.T) {
+	// argon2.IDKey paniquea con parámetros fuera de rango (t>=1, p>=1,
+	// m>=8*p): un hash corrupto debe devolver false, no paniquear.
+	for _, encoded := range []string{
+		"argon2id$m=65536,t=0,p=4$c2FsdA$c2FsdA",
+		"argon2id$m=1,t=1,p=4$c2FsdA$c2FsdA",
+		"argon2id$m=65536,t=3,p=0$c2FsdA$c2FsdA",
+	} {
+		if VerifyPassword(encoded, "x") {
+			t.Fatalf("hash con parámetros inválidos %q no debería verificar", encoded)
+		}
+	}
+}
+
 func TestSessionSignVerify(t *testing.T) {
 	secret := []byte("test-secret")
 	token, err := SignSession(secret, 42, time.Hour)

@@ -17,7 +17,7 @@ func (s *Server) withMiddleware(next http.Handler) http.Handler {
 }
 
 const contentSecurityPolicy = "default-src 'self'; script-src 'self'; style-src 'self'; " +
-	"img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+	"img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 
 func withSecurityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -106,7 +106,7 @@ func (s *Server) withCSRF(next http.Handler) http.Handler {
 
 func (s *Server) withAuthRateLimit(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if !s.authLimit.allow(clientIP(r), time.Now()) {
+		if !s.authLimit.allow(s.clientIP(r), time.Now()) {
 			http.Error(w, "demasiados intentos, esperá un momento", http.StatusTooManyRequests)
 			return
 		}

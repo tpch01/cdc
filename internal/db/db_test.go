@@ -1,6 +1,8 @@
 package db
 
 import (
+	"context"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -14,7 +16,7 @@ func TestOpenMigratesAndIndexes(t *testing.T) {
 	if err := gdb.Raw("SELECT name FROM sqlite_master WHERE type IN ('table','index') AND name LIKE 'idx_%'").Scan(&names).Error; err != nil {
 		t.Fatal(err)
 	}
-	for _, idx := range []string{"idx_posts_created", "idx_posts_popular", "idx_posts_bump", "idx_posts_author", "idx_posts_comm", "idx_votes_user", "idx_follows_followee", "idx_comments_post", "idx_comment_votes_user", "idx_saved_user", "idx_hidden_user"} {
+	for _, idx := range []string{"idx_posts_created", "idx_posts_popular", "idx_posts_bump", "idx_posts_author", "idx_posts_comm", "idx_posts_comm_bump", "idx_votes_user", "idx_follows_followee", "idx_comments_post", "idx_comment_votes_user", "idx_saved_user", "idx_hidden_user"} {
 		if !containsIdx(names, idx) {
 			t.Errorf("falta el índice %s; presentes: %v", idx, names)
 		}
@@ -120,5 +122,39 @@ func TestCloseOptimizesAndCloses(t *testing.T) {
 	}
 	if err := sqlDB.Ping(); err == nil {
 		t.Fatal("la conexión debería estar cerrada después de Close")
+	}
+}
+
+func TestForeignKeysEnabledOnNewConnections(t *testing.T) {
+	gdb, err := Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = Close(gdb) })
+	sqlDB, err := gdb.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Sin conexiones idle, la próxima Conn() abre una conexión nueva, que debe
+	// heredar el pragma desde el DSN y no solo desde los Exec de Open.
+	sqlDB.SetMaxIdleConns(0)
+	ctx := context.Background()
+	first, err := sqlDB.Conn(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first.Close()
+
+	conn, err := sqlDB.Conn(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	var fk int
+	if err := conn.QueryRowContext(ctx, "PRAGMA foreign_keys").Scan(&fk); err != nil {
+		t.Fatal(err)
+	}
+	if fk != 1 {
+		t.Fatalf("foreign_keys debería estar ON en conexiones nuevas, está %d", fk)
 	}
 }

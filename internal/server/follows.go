@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"cdc/internal/models"
 )
@@ -57,7 +58,8 @@ func toggleRow[T any](tx *gorm.DB, where string, args []any, build func() *T) (b
 	err := tx.Where(where, args...).First(&row).Error
 	switch {
 	case errors.Is(err, gorm.ErrRecordNotFound):
-		return true, tx.Create(build()).Error
+		// OnConflict evita el 500 si dos requests crean la fila a la vez.
+		return true, tx.Clauses(clause.OnConflict{DoNothing: true}).Create(build()).Error
 	case err != nil:
 		return false, err
 	default:

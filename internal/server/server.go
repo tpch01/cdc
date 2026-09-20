@@ -14,24 +14,26 @@ type ctxKey int
 const ctxKeyUser ctxKey = iota
 
 type Server struct {
-	db        *gorm.DB
-	tmpls     map[string]*template.Template
-	secret    []byte
-	mux       *http.ServeMux
-	handler   http.Handler
-	authLimit *ipLimiter
+	db         *gorm.DB
+	tmpls      map[string]*template.Template
+	secret     []byte
+	mux        *http.ServeMux
+	handler    http.Handler
+	authLimit  *ipLimiter
+	trustProxy bool
 }
 
-func NewServer(gdb *gorm.DB, secret []byte) *Server {
+func NewServer(gdb *gorm.DB, secret []byte, trustProxy bool) *Server {
 	tmpls, err := newTemplates()
 	if err != nil {
 		panic(err)
 	}
 	s := &Server{
-		db:        gdb,
-		tmpls:     tmpls,
-		secret:    secret,
-		authLimit: newIPLimiter(authLimitMax, authLimitWindow),
+		db:         gdb,
+		tmpls:      tmpls,
+		secret:     secret,
+		authLimit:  newIPLimiter(authLimitMax, authLimitWindow),
+		trustProxy: trustProxy,
 	}
 	mux := http.NewServeMux()
 

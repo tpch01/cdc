@@ -28,7 +28,7 @@ make build                 # descarga Tailwind CLI, genera CSS y compila ./cdc
 make run                   # build + arranca en :8080
 ```
 
-Abrí http://localhost:8080. El primer arranque crea `data/cdc.db` con datos demo (no hace falta registrarse para mirar; probá con `admin` / `demo1234`).
+Abrí http://localhost:8080. El primer arranque crea `data/cdc.db`; `make run`/`make dev` activan `CDC_DEV=1`, que siembra los datos demo (no hace falta registrarse para mirar; probá con `admin` / `demo1234`).
 
 ## Configuración (env vars)
 
@@ -37,7 +37,8 @@ Abrí http://localhost:8080. El primer arranque crea `data/cdc.db` con datos dem
 | `CDC_PORT` | `8080` | Puerto del servidor |
 | `CDC_DB_PATH` | `data/cdc.db` | Ruta del archivo SQLite |
 | `CDC_SECRET` | (obligatorio) | Secreto de firma de sesiones y CSRF. Sin él el server no arranca. |
-| `CDC_DEV` | `""` | Solo desarrollo: con `1` y sin `CDC_SECRET` usa un secreto de desarrollo de ejemplo (no sirvas así en producción). `make run`/`make dev` lo setean solos. |
+| `CDC_DEV` | `""` | Solo desarrollo: con `1` permite arrancar sin `CDC_SECRET` (secreto de ejemplo) y siembra los datos demo. `make run`/`make dev` lo setean solos. |
+| `CDC_TRUST_PROXY` | `""` | Con `1`, el rate limit lee la IP del primer salto de `X-Forwarded-For`. Activalo solo detrás de un reverse proxy propio. |
 
 ## Comandos útiles
 
@@ -96,7 +97,7 @@ docker build -t cdc .
 docker run --rm -p 8080:8080 -e CDC_SECRET=cambiame -v cdc-data:/data cdc
 ```
 
-La imagen es multi-stage (Go alpine → alpine), corre como usuario no root y guarda la BD en el volumen `/data`.
+La imagen es multi-stage (Go alpine → alpine), corre como usuario no root y guarda la BD en el volumen `/data`. Para datos demo agregá `-e CDC_DEV=1` (y usá siempre un `CDC_SECRET` propio).
 
 ## Límites de validación
 

@@ -95,7 +95,7 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 - **Destacados:** `ORDER BY points DESC, id DESC` (`idx_posts_popular`).
 - **Activos (bump):** `ORDER BY last_comment_at DESC, id DESC` (`idx_posts_bump`).
 - **Siguiendo:** `JOIN follows` + orden por fecha.
-- **Boards:** `WHERE community_id = ? ORDER BY last_comment_at DESC, id DESC` (`idx_posts_comm`).
+- **Boards:** `WHERE community_id = ? ORDER BY last_comment_at DESC, id DESC` (`idx_posts_comm_bump`).
 
 `pagination()` arma los links `[1][2][3]…[N]` (ventana de ±2 con extremos), `« anterior` y `siguiente »`; una página fuera de rango da 404. `TestFeedUsesIndexes` verifica los planes con EXPLAIN QUERY PLAN. El costo de OFFSET crece en páginas profundas, aceptado y documentado en el ADR.
 
@@ -114,7 +114,7 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 - **Contraseñas:** argon2id (`m=64MiB, t=3, p=4`), formato `argon2id$m=…,t=…,p=…$salt$hash` con sal aleatoria de 16 bytes; verificación con `hmac.Equal` (tiempo constante).
 - **Sesiones:** cookie firmada HMAC-SHA256 (`HttpOnly`, `SameSite=Lax`, TTL 30 días, `Secure` automático bajo TLS o `X-Forwarded-Proto: https`). La firma detecta manipulación y expiración.
 - **CSRF:** token determinístico por usuario (`HMAC(secret, userID)`), validado en todo POST autenticado. Formularios clásicos e HTMX lo incluyen.
-- **Headers:** CSP restrictiva (htmx con `allowEval:false`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin` y HSTS bajo HTTPS.
+- **Headers:** CSP restrictiva (htmx con `allowEval:false` e `includeIndicatorStyles:false`, sin estilos inline), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin` y HSTS bajo HTTPS.
 - **Inyección SQL:** 100% queries parametrizadas (GORM); nombres de tablas/columnas fijos en el código. Checks `kind`, `value` y longitud en la BD como segunda línea.
 - **XSS:** `html/template` autoescapa todo; los posts son texto plano (sin HTML), así que no hay markdown que sanitizar.
 - **Validación de entrada:** username `^[a-z0-9_]{3,20}$` (normalizado a minúsculas), password ≥ 8, short ≤ 300, título ≤ 120, largo ≤ 10.000, comentario ≤ 1.000, bio ≤ 200 (runas).
@@ -127,8 +127,8 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 | Medida | Valor |
 |---|---|
 | Home con seed | ~560 µs/página (20 posts + enrich + rails con stats, top 5, boards y recientes) |
-| CSS servido | ~24 KB minificado, cache 24 h |
-| JS servido | 50 KB (htmx), cache 24 h |
+| CSS servido | ~24 KB minificado, revalidación por ETag |
+| JS servido | 50 KB (htmx), revalidación por ETag |
 | Avatares y portadas | SVG generado en µs, cache 24 h |
 | Páginas | `LIMIT/OFFSET` + `COUNT(*)`; `TestFeedUsesIndexes` valida el uso de índices |
 
@@ -139,11 +139,11 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 
 ## 9. Operación
 
-- **Config:** `CDC_PORT` (8080), `CDC_DB_PATH` (data/cdc.db), `CDC_SECRET` (secreto de firma; en dev se usa uno fijo con warning). `Load()` valida puerto y rutas antes de arrancar.
+- **Config:** `CDC_PORT` (8080), `CDC_DB_PATH` (data/cdc.db), `CDC_SECRET` (secreto de firma; en dev se usa uno fijo con warning), `CDC_DEV=1` (secreto de ejemplo y seed demo) y `CDC_TRUST_PROXY=1` (rate limit detrás de un proxy propio). `Load()` valida puerto y rutas antes de arrancar.
 - **Build:** `make build` (genera CSS con Tailwind y compila el binario `./cdc`). Dev: `make dev` recompila y reinicia con `air` al cambiar código, templates o estáticos; tras tocar `web/static/css/input.css` hay que correr `make css` para regenerar el CSS. Docker: `Dockerfile` multi-stage con usuario no root y volumen `/data` para la BD.
 - **Shutdown:** SIGINT/SIGTERM drena requests (timeout 5 s), ejecuta `PRAGMA optimize` y cierra SQLite.
 - **CI:** GitHub Actions corre `go vet`, `go test -race` y `golangci-lint` (govet, staticcheck, ineffassign, unused).
-- **Seed:** automático e idempotente en el primer arranque (6 usuarios, 4 comunidades, 15 posts, hilo anidado y votos de comentarios).
+- **Seed:** solo con `CDC_DEV=1`, idempotente (6 usuarios, 4 comunidades, 15 posts, hilo anidado y votos de comentarios).
 - **Presencia:** online = `last_seen >= now-300`; alimenta el bloque de estadísticas.
 - **Backups:** `sqlite3 data/cdc.db "VACUUM INTO 'backup.db'"` — seguro en caliente con WAL.
 - **Logs:** access log (método, path, duración), errores internos, eventos de registro/seed.
@@ -159,4 +159,4 @@ Reglas: sin sombras ni radius, bordes 1px, base 13px, meta en mono 11px, título
 
 ## 11. Fuera de alcance (v2)
 
-Imágenes subidas, búsqueda full-text (FTS5), notificaciones, edición/borrado de posts, rate limiting, moderación, API JSON pública.
+Imágenes subidas, búsqueda full-text (FTS5), notificaciones, edición/borrado de posts, rate limiting general (hoy solo login/registro), moderación, API JSON pública.

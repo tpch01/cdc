@@ -3,6 +3,7 @@ package server_test
 import (
 	"io"
 	stdhttp "net/http"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -79,5 +80,30 @@ func TestCommunityPageLoggedInShowsComposerAndRails(t *testing.T) {
 	}
 	if !strings.Contains(html, "mi perfil") {
 		t.Fatal("el rail izquierdo debería mostrar datos del usuario")
+	}
+}
+
+func TestCommunityCatalogPagerKeepsVista(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	au := seedUser(t, gdb, "autor")
+	com := models.Community{Slug: "juegos", Name: "Juegos", Description: "Todo sobre juegos.", CreatedAt: models.Now()}
+	if err := gdb.Create(&com).Error; err != nil {
+		t.Fatal(err)
+	}
+	// 21 posts => dos páginas en el catálogo.
+	for i := 0; i < 21; i++ {
+		id := seedPost(t, gdb, au, "long", "post "+strconv.Itoa(i), "contenido", 1, 0)
+		gdb.Model(&models.Post{}).Where("id = ?", id).Update("community_id", com.ID)
+	}
+
+	res, _ := c.Get(ts + "/c/juegos?vista=catalogo")
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusOK {
+		t.Fatalf("catálogo: status=%d", res.StatusCode)
+	}
+	if !strings.Contains(string(body), "vista=catalogo&amp;pagina=2") {
+		t.Fatalf("el pager del catálogo debería conservar vista=catalogo; body: %.400s", body)
 	}
 }
