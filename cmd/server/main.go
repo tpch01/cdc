@@ -24,16 +24,21 @@ func main() {
 	if err != nil {
 		log.Fatalf("base de datos: %v", err)
 	}
-	if err := db.Seed(gdb); err != nil {
-		log.Fatalf("seed: %v", err)
+	if cfg.Dev {
+		if err := db.Seed(gdb); err != nil {
+			log.Fatalf("seed: %v", err)
+		}
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
 	srv := &stdhttp.Server{
-		Addr:              ":" + cfg.Port,
-		Handler:           server.NewServer(gdb, cfg.Secret),
+		Addr: ":" + cfg.Port,
+		Handler: server.NewServer(gdb, cfg.Secret, server.Options{
+			TrustProxy: cfg.TrustProxy,
+			BaseURL:    cfg.BaseURL,
+		}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      20 * time.Second,

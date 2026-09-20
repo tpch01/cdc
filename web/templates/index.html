@@ -1,53 +1,5 @@
 {{define "content"}}
-<div class="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)_15rem]">
-  <aside class="order-2 space-y-3 lg:order-none lg:sticky lg:top-14 lg:self-start">
-    {{if .User}}
-    <div class="sidebar-card">
-      <div class="flex items-center gap-2">
-        <img class="thumb" src="{{avatar .User.Username}}" width="40" height="40" alt="">
-        <div class="min-w-0">
-          <a href="/u/{{.User.Username}}" class="font-mono text-xs font-bold no-underline {{rankClass .MeKarma}}">@{{.User.Username}}</a>
-          <div class="meta">{{rank .MeKarma}} · {{num .MeKarma}} pts</div>
-        </div>
-      </div>
-      <div class="mt-2 flex gap-1">
-        <a href="/u/{{.User.Username}}" class="btn">mi perfil</a>
-        <a href="#composer" class="btn btn-primary">+ publicar</a>
-      </div>
-    </div>
-    <details class="sidebar-card" open>
-      <summary>siguiendo</summary>
-      <ul class="mt-1 space-y-0.5 font-mono text-xs">
-        {{range .FollowingUsers}}<li><a href="/u/{{.Username}}" class="no-underline">@{{.Username}}</a></li>
-        {{else}}<li class="text-tinta/70">todavía no sigues a nadie</li>{{end}}
-      </ul>
-    </details>
-    <details class="sidebar-card" open>
-      <summary>mis comunidades</summary>
-      <ul class="mt-1 space-y-0.5 font-mono text-xs">
-        {{range .MyCommunities}}<li><a href="/c/{{.Slug}}" class="no-underline">#{{.Name}}</a></li>
-        {{else}}<li class="text-tinta/70">sigue comunidades desde su página</li>{{end}}
-      </ul>
-    </details>
-    {{if .Suggestions}}
-    <details class="sidebar-card" open>
-      <summary>sugerencias</summary>
-      <ul class="mt-1 space-y-0.5 font-mono text-xs">
-        {{range .Suggestions}}<li><a href="/u/{{.Username}}" class="no-underline">@{{.Username}}</a></li>{{end}}
-      </ul>
-    </details>
-    {{end}}
-    {{else}}
-    <div class="sidebar-card">
-      <h2 class="font-mono text-xs font-bold text-titulo">únete a cdc</h2>
-      <p class="mt-1 font-mono text-xs text-tinta/70">publica, vota, comenta y sigue comunidades. sin trackers.</p>
-      <div class="mt-2 flex gap-1">
-        <a href="/login" class="btn">ingresar</a>
-        <a href="/register" class="btn btn-primary">registrarse</a>
-      </div>
-    </div>
-    {{end}}
-  </aside>
+<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
   <div class="order-1 min-w-0 space-y-3 lg:order-none">
     <nav class="tabs" aria-label="orden del feed">
       <a href="/?tab=recientes" {{if eq .Tab "recientes"}}aria-current="page"{{end}} class="tab {{if eq .Tab "recientes"}}tab-active{{end}}">recientes</a>
@@ -61,53 +13,12 @@
       {{else}}<p class="empty border-0">nada por aquí…
         {{if not .User}}<a href="/register">regístrate</a> para empezar
         {{else if eq .Tab "siguiendo"}}todavía no sigues a nadie. <a href="/buscar">busca gente</a> para armar tu timeline
-        {{else}}publica algo o sigue a alguien{{end}}</p>{{end}}
+        {{else}}publica algo en un <a href="/comunidades">board</a> o sigue a alguien{{end}}</p>{{end}}
     </div>
     {{template "pager" .}}
-    {{if .User}}{{template "composer" .}}{{end}}
   </div>
-  <aside class="order-3 space-y-3 lg:order-none lg:sticky lg:top-14 lg:self-start">
-    <details class="sidebar-card" open>
-      <summary>estadísticas</summary>
-      <ul class="mt-1 space-y-0.5 font-mono text-xs">
-        <li class="flex justify-between"><span>miembros</span><span>{{num .Stats.Members}}</span></li>
-        <li class="flex justify-between"><span>posts</span><span>{{num .Stats.Posts}}</span></li>
-        <li class="flex justify-between"><span>comentarios</span><span>{{num .Stats.Comments}}</span></li>
-        <li class="flex justify-between"><span>online</span><span>{{num .Stats.Online}}</span></li>
-      </ul>
-    </details>
-    {{if .TopUsers}}
-    <details class="sidebar-card" open>
-      <summary>top usuarios</summary>
-      <ol class="mt-1 space-y-0.5 font-mono text-xs">
-        {{range $i, $u := .TopUsers}}
-        <li class="flex items-center gap-1">
-          <span class="rank-num">{{add $i 1}}</span>
-          <a href="/u/{{$u.Username}}" class="no-underline {{rankClass $u.Karma}}">@{{$u.Username}}</a>
-          <span class="ml-auto">{{num $u.Karma}} pts</span>
-        </li>
-        {{end}}
-      </ol>
-      <a href="/tops" class="meta mt-1 inline-block">ver todos »</a>
-    </details>
-    {{end}}
-    {{if .Boards}}
-    <details class="sidebar-card" open>
-      <summary>boards</summary>
-      <ul class="mt-1 space-y-0.5 font-mono text-xs">
-        {{range .Boards}}<li class="flex justify-between"><a href="/c/{{.Slug}}" class="no-underline">#{{.Name}}</a><span class="text-tinta/50">{{num .Posts}}</span></li>{{end}}
-      </ul>
-      <a href="/comunidades" class="meta mt-1 inline-block">ver todas »</a>
-    </details>
-    {{end}}
-    {{if .Recent}}
-    <details class="sidebar-card" open>
-      <summary>último visitado</summary>
-      <ul class="mt-1 space-y-0.5 font-mono text-xs">
-        {{range .Recent}}<li class="truncate"><a href="/posts/{{.ID}}" class="no-underline">{{.Title}}</a></li>{{end}}
-      </ul>
-    </details>
-    {{end}}
+  <aside class="order-2 space-y-3 lg:order-none lg:sticky lg:top-14 lg:self-start">
+    {{template "rail_site" .}}
   </aside>
 </div>
 {{end}}

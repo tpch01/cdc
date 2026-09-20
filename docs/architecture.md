@@ -20,21 +20,22 @@ cdc es una red social híbrida (microblogging + posts largos con votos y comunid
 ## 2. Pipeline de request
 
 ```
-Browser ──HTTP──> security headers ──> logger ──> recover ──> gzip ──> sesión ──> CSRF (POST autenticados)
-                                                                          │
-                                                                          └─> handler (GORM/SQLite)
-                                                                               └─> html/template
-                                                                                    └─> página completa o partial HTMX
+Browser ──HTTP──> security headers ──> body limit ──> logger ──> recover ──> gzip ──> sesión ──> CSRF (POST autenticados)
+                                                                                                   │
+                                                                                                   └─> handler (GORM/SQLite)
+                                                                                                        └─> html/template
+                                                                                                             └─> página completa o partial HTMX
 ```
 
-Cadena exacta en `withMiddleware` (internal/server/middleware.go):
+Cadena exacta en `withMiddleware` (internal/server/middleware.go), de más externo a más interno:
 
-1. **security headers** — CSP (`script-src 'self'`, htmx corre con `allowEval:false`), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` y HSTS bajo TLS.
-2. **logger** — método, path, duración.
-3. **recover** — convierte panics en 500.
-4. **gzip** — comprime respuestas si `Accept-Encoding: gzip` (agrega `Vary`).
-5. **sesión** — lee la cookie firmada, resuelve el usuario (1 query por PK) y lo deja en el contexto.
-6. **CSRF** — en POSTs con sesión, valida el token (`campo csrf` o header `X-CSRF-Token`).
+1. **security headers** — CSP (`script-src 'self'`, htmx corre con `allowEval:false` e `includeIndicatorStyles:false`), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` y HSTS bajo TLS. Se aplican incluso en rechazos tempranos (403 de CSRF, 429).
+2. **body limit** — `MaxBytesReader` de 1 MiB en POSTs.
+3. **logger** — método, path, duración (también de los rechazos tempranos).
+4. **recover** — convierte panics (incluidos los de sesión/CSRF/gzip) en 500.
+5. **gzip** — comprime respuestas si `Accept-Encoding: gzip` (agrega `Vary`).
+6. **sesión** — lee la cookie firmada, resuelve el usuario (1 query por PK) y lo deja en el contexto.
+7. **CSRF** — en POSTs con sesión, valida el token (`campo csrf` o header `X-CSRF-Token`).
 
 Los errores de BD y de render se loguean y muestran la página 500; las rutas inexistentes caen en un catch-all que renderiza la 404 (el feed se registra como `GET /{$}` para no capturar subrutas). Los estáticos (`/static/*`) pasan por la misma cadena con `ETag` + revalidación 304.
 
@@ -63,15 +64,15 @@ internal/server/errors.go     páginas 404/500 y logging de errores
 internal/server/seo.go        robots.txt y sitemap.xml
 internal/server/              auth.go, posts.go, comments.go, votes.go, comment_votes.go,
                               follows.go, community.go, communities.go, tops.go,
-                              profile.go, search.go, avatar.go, covers.go
+                              profile.go, search.go, avatar.go, covers.go, settings.go
 internal/identicon/identicon.go  generador de avatares SVG
 internal/cover/cover.go       generador de portadas SVG por ID
 web/embed.go                  go:embed de templates y estáticos (paquete cdc/web)
-web/templates/                base.html + 10 páginas + partials
-web/static/                   input.css (tema), style.css (generado), htmx.min.js
+web/templates/                base.html + 19 páginas + partials
+web/static/                   input.css (tema), style.css (generado), htmx.min.js, htmx-errors.js, theme.js
 ```
 
-**Templates:** `html/template` no soporta herencia ni invocación dinámica de bloques, así que al arrancar se parsean 10 sets (base + página + partials), uno por página. `render(w, r, "index"|"login"|...)` ejecuta el layout de ese set. Los partials (fila de post, hilo, comentario, votos, pager, composer, botones de seguir, sidebar) están en todos los sets. El diseño visual está especificado en `docs/design.md`.
+**Templates:** `html/template` no soporta herencia ni invocación dinámica de bloques, así que al arrancar se parsean 19 sets (base + página + partials), uno por página. `render(w, r, "index"|"login"|...)` ejecuta el layout de ese set. Los partials (fila de post, hilo, comentario, votos, pager, composer, botones de seguir y rails de usuario/sitio/comunidad) están en todos los sets. El diseño visual está especificado en `docs/design.md`.
 
 ## 4. Modelo de interacción HTMX
 
@@ -85,7 +86,7 @@ Cuatro endpoints devuelven partials (HTML fragmentado, no JSON); la navegación 
 | Comentar | `POST /posts/{id}/comments` (con `parent_id` opcional) | 303 al ancla `#c{id}` | — (sin HTMX) |
 | Paginar | `GET /?tab=…&pagina=N`, `GET /c/{slug}?pagina=N` | página completa numerada | — |
 
-**Criterio `HX-Request`:** solo los votos y los botones de seguir devuelven partials. Los formularios HTMX llevan el token CSRF en un input oculto que htmx serializa automáticamente. Única excepción de JavaScript propio: `static/js/htmx-errors.js` muestra en un toast (`#htmx-toast`) los errores 4xx/5xx de peticiones htmx, que htmx no swapea por defecto.
+**Criterio `HX-Request`:** solo los votos y los botones de seguir devuelven partials. Los formularios HTMX llevan el token CSRF en un input oculto que htmx serializa automáticamente, y `method`/`action` equivalentes: sin JS el POST sigue siendo POST (no filtra el token por query). `hx-disabled-elt` + `.htmx-request` evitan el doble click. JavaScript propio mínimo: `static/js/htmx-errors.js` muestra en un toast (`#htmx-toast`) los errores 4xx/5xx de peticiones htmx, que htmx no swapea por defecto; `static/js/theme.js` aplica la paleta y el modo desde las cookies antes del primer paint (ADR-12).
 
 ## 5. Paginación numerada
 
@@ -95,7 +96,7 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 - **Destacados:** `ORDER BY points DESC, id DESC` (`idx_posts_popular`).
 - **Activos (bump):** `ORDER BY last_comment_at DESC, id DESC` (`idx_posts_bump`).
 - **Siguiendo:** `JOIN follows` + orden por fecha.
-- **Boards:** `WHERE community_id = ? ORDER BY last_comment_at DESC, id DESC` (`idx_posts_comm`).
+- **Boards:** `WHERE community_id = ? ORDER BY last_comment_at DESC, id DESC` (`idx_posts_comm_bump`).
 
 `pagination()` arma los links `[1][2][3]…[N]` (ventana de ±2 con extremos), `« anterior` y `siguiente »`; una página fuera de rango da 404. `TestFeedUsesIndexes` verifica los planes con EXPLAIN QUERY PLAN. El costo de OFFSET crece en páginas profundas, aceptado y documentado en el ADR.
 
@@ -114,7 +115,7 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 - **Contraseñas:** argon2id (`m=64MiB, t=3, p=4`), formato `argon2id$m=…,t=…,p=…$salt$hash` con sal aleatoria de 16 bytes; verificación con `hmac.Equal` (tiempo constante).
 - **Sesiones:** cookie firmada HMAC-SHA256 (`HttpOnly`, `SameSite=Lax`, TTL 30 días, `Secure` automático bajo TLS o `X-Forwarded-Proto: https`). La firma detecta manipulación y expiración.
 - **CSRF:** token determinístico por usuario (`HMAC(secret, userID)`), validado en todo POST autenticado. Formularios clásicos e HTMX lo incluyen.
-- **Headers:** CSP restrictiva (htmx con `allowEval:false`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin` y HSTS bajo HTTPS.
+- **Headers:** CSP restrictiva (htmx con `allowEval:false` e `includeIndicatorStyles:false`, sin estilos inline), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin` y HSTS bajo HTTPS.
 - **Inyección SQL:** 100% queries parametrizadas (GORM); nombres de tablas/columnas fijos en el código. Checks `kind`, `value` y longitud en la BD como segunda línea.
 - **XSS:** `html/template` autoescapa todo; los posts son texto plano (sin HTML), así que no hay markdown que sanitizar.
 - **Validación de entrada:** username `^[a-z0-9_]{3,20}$` (normalizado a minúsculas), password ≥ 8, short ≤ 300, título ≤ 120, largo ≤ 10.000, comentario ≤ 1.000, bio ≤ 200 (runas).
@@ -126,37 +127,38 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 
 | Medida | Valor |
 |---|---|
-| Home con seed | ~560 µs/página (20 posts + enrich + rails con stats, top 5, boards y recientes) |
-| CSS servido | ~24 KB minificado, cache 24 h |
-| JS servido | 50 KB (htmx), cache 24 h |
+| Home con seed | ~0,9 ms/página en `BenchmarkFeedPage` (20 posts + enrich + rails) |
+| CSS servido | ~24 KB minificado, revalidación por ETag |
+| JS servido | 50 KB (htmx), revalidación por ETag |
 | Avatares y portadas | SVG generado en µs, cache 24 h |
 | Páginas | `LIMIT/OFFSET` + `COUNT(*)`; `TestFeedUsesIndexes` valida el uso de índices |
 
 - gzip en todas las respuestas textuales (`Vary: Accept-Encoding`).
+- Rails: el rail del usuario son 4 queries (karma, siguiendo, comunidades y sugerencias) y el del sitio 5 (stats en 1 query, top, boards, comunidades y recientes); las vistas sin sidebar no consultan ninguno.
 - `MaxOpenConns(1)` en SQLite (evita contención de escritura; WAL permite lecturas concurrentes igual).
 - `last_seen` se escribe con throttle de 60 s por usuario (evita un write por request).
 - Binario único: templates y estáticos embebidos; `data/cdc.db` es el único archivo mutable.
 
 ## 9. Operación
 
-- **Config:** `CDC_PORT` (8080), `CDC_DB_PATH` (data/cdc.db), `CDC_SECRET` (secreto de firma; en dev se usa uno fijo con warning). `Load()` valida puerto y rutas antes de arrancar.
+- **Config:** `CDC_PORT` (8080), `CDC_DB_PATH` (data/cdc.db), `CDC_SECRET` (secreto de firma; en dev se usa uno fijo con warning), `CDC_DEV=1` (secreto de ejemplo y seed demo), `CDC_TRUST_PROXY=1` (rate limit detrás de un proxy propio) y `CDC_BASE_URL` (URL pública para robots/sitemap). `Load()` valida puerto y rutas antes de arrancar.
 - **Build:** `make build` (genera CSS con Tailwind y compila el binario `./cdc`). Dev: `make dev` recompila y reinicia con `air` al cambiar código, templates o estáticos; tras tocar `web/static/css/input.css` hay que correr `make css` para regenerar el CSS. Docker: `Dockerfile` multi-stage con usuario no root y volumen `/data` para la BD.
 - **Shutdown:** SIGINT/SIGTERM drena requests (timeout 5 s), ejecuta `PRAGMA optimize` y cierra SQLite.
 - **CI:** GitHub Actions corre `go vet`, `go test -race` y `golangci-lint` (govet, staticcheck, ineffassign, unused).
-- **Seed:** automático e idempotente en el primer arranque (6 usuarios, 4 comunidades, 15 posts, hilo anidado y votos de comentarios).
+- **Seed:** solo con `CDC_DEV=1`, idempotente (6 usuarios, 4 comunidades, 15 posts, hilo anidado y votos de comentarios).
 - **Presencia:** online = `last_seen >= now-300`; alimenta el bloque de estadísticas.
 - **Backups:** `sqlite3 data/cdc.db "VACUUM INTO 'backup.db'"` — seguro en caliente con WAL.
 - **Logs:** access log (método, path, duración), errores internos, eventos de registro/seed.
-- **SEO:** `GET /robots.txt` y `GET /sitemap.xml` (posts, usuarios y comunidades).
+- **SEO:** `GET /robots.txt` y `GET /sitemap.xml` (posts, usuarios y comunidades). La URL base sale de `CDC_BASE_URL` (si no está, del request) y ambos se cachean 1 h.
 
 ## 10. Sistema visual
 
-Especificado en `docs/design.md` ("tablón": Taringa + Reddit con piel de 4chan viejo). Tokens Yotsuba en `web/static/css/input.css` (`@theme`): fondo `#FFFFEE`, bloque `#F0E0D6`, borde `#D9BFB7`, título `#800000`, link `#0000EE`, nombre `#117743`, greentext `#789922`, alerta `#AF0A0F`.
+Especificado en `docs/design.md` ("tablón": Taringa + Reddit con piel retro 4chan). Tokens azules en `web/static/css/input.css` (`@theme`): fondo `#EFF6FF`, bloque `#DBEAFE`, borde `#93C5FD`, título `#2563EB`, link `#2563EB`, nombre `#117743`, greentext `#789922`, alerta `#AF0A0F`.
 
 Componentes (`@layer components`): `.post`, `.reply` (anidado con indentación), `.row` y `.thread-row` (listas densas), `.catalog-grid/.catalog-item`, `.rank-row`, `.pager` (`[1][2][3]…[N]`), `.vote-btn`, `.quote-link`, `.greentext`, `.thumb`, `.field`, `.select`, `.btn` con `.btn-primary/.btn-following`, `.kind-radio`, y las clases de rango `.rank-novato/.rank-colaborador/.rank-veterano/.rank-leyenda`.
 
-Reglas: sin sombras ni radius, bordes 1px, base 13px, meta en mono 11px, títulos en bordó `#800000`. El greentext es decorativo (no cumple AA, documentado); el resto del texto en negro sobre fondos claros sí cumple.
+Reglas: sin sombras ni radius, bordes 1px, base 13px, meta en mono 11px, títulos en azul `#2563EB`. El greentext es decorativo (no cumple AA, documentado); el resto del texto en negro sobre fondos claros sí cumple.
 
 ## 11. Fuera de alcance (v2)
 
-Imágenes subidas, búsqueda full-text (FTS5), notificaciones, edición/borrado de posts, rate limiting, moderación, modo oscuro, API JSON pública.
+Imágenes subidas, búsqueda full-text (FTS5), notificaciones, edición/borrado de posts, rate limiting general (hoy solo login/registro), moderación, API JSON pública.

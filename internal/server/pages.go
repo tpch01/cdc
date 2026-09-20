@@ -1,6 +1,7 @@
 package server
 
 import (
+	"log"
 	"net/http"
 
 	"cdc/internal/auth"
@@ -9,21 +10,32 @@ import (
 
 const siteDescription = "cdc — comunidad retro: posts cortos, posts largos, puntos y comunidades."
 
-func (s *Server) page(r *http.Request, title string) Page {
+// barePage arma la Page sin datos del rail de usuario: para vistas sin
+// sidebar (auth, errores) que no deben pagar sus queries.
+func (s *Server) barePage(r *http.Request, title string) Page {
 	return Page{
 		Title:       title,
 		User:        ctxUser(r),
 		CSRF:        tokenOf(s.secret, currentUserID(r)),
 		Query:       r.URL.Query().Get("q"),
 		Description: siteDescription,
-		Communities: s.communities(),
+		Theme:       themeOf(r),
+		Tema:        temaOf(r),
 	}
 }
 
-func (s *Server) communities() []models.Community {
+func (s *Server) page(r *http.Request, title string) Page {
+	p := s.barePage(r, title)
+	if err := s.userSidebarData(currentUserID(r), &p.Sidebar); err != nil {
+		log.Printf("page %s: rail usuario: %v", r.URL.Path, err)
+	}
+	return p
+}
+
+func (s *Server) communities() ([]models.Community, error) {
 	var cs []models.Community
-	s.db.Order("name ASC").Limit(50).Find(&cs)
-	return cs
+	err := s.db.Order("name ASC").Limit(50).Find(&cs).Error
+	return cs, err
 }
 
 func tokenOf(secret []byte, uid uint) string { return auth.CSRFToken(secret, uid) }

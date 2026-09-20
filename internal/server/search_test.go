@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"cdc/internal/db"
+	"cdc/internal/dbtest"
 	"cdc/internal/models"
 )
 
@@ -32,8 +32,8 @@ func TestLikeEscape(t *testing.T) {
 }
 
 func TestSearchMatchesTitle(t *testing.T) {
-	gdb := db.OpenTest(t)
-	s := NewServer(gdb, []byte("test-secret"))
+	gdb := dbtest.OpenTest(t)
+	s := NewServer(gdb, []byte("test-secret"), Options{})
 	ts := httptest.NewServer(s)
 	defer ts.Close()
 

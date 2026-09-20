@@ -12,7 +12,7 @@ import (
 	"gorm.io/gorm"
 
 	"cdc/internal/auth"
-	"cdc/internal/db"
+	"cdc/internal/dbtest"
 	app "cdc/internal/server"
 )
 
@@ -20,8 +20,14 @@ var testSecret = []byte("test-secret")
 
 func newTestServer(t *testing.T) (*app.Server, *gorm.DB) {
 	t.Helper()
-	gdb := db.OpenTest(t)
-	return app.NewServer(gdb, testSecret), gdb
+	return newTestServerWith(t, app.Options{})
+}
+
+// newTestServerWith permite ajustar las opciones del servidor en tests.
+func newTestServerWith(t *testing.T, opts app.Options) (*app.Server, *gorm.DB) {
+	t.Helper()
+	gdb := dbtest.OpenTest(t)
+	return app.NewServer(gdb, testSecret, opts), gdb
 }
 
 func newClient(t *testing.T, s *app.Server) (*stdhttp.Client, string) {

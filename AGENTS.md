@@ -1,6 +1,6 @@
 # Lineamiento de trabajo — cdc
 
-Red social retro: tablón híbrido Taringa + Reddit con piel de 4chan viejo (Yotsuba).
+Red social retro: tablón híbrido Taringa + Reddit con piel de 4chan viejo y paleta azul moderna.
 Un solo binario Go, SQLite embebido, HTMX, templates server-side, cero frameworks JS.
 Documentación de diseño y arquitectura en `docs/`.
 

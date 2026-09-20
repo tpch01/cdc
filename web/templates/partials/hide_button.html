@@ -1,3 +1,3 @@
 {{define "hide_button"}}
-<button id="hide-{{.PostID}}" hx-post="/posts/{{.PostID}}/hide" hx-target="#hide-{{.PostID}}" hx-swap="outerHTML" class="link-btn">{{if .Hidden}}mostrar{{else}}ocultar{{end}}</button>
+<button id="hide-{{.PostID}}" hx-post="/posts/{{.PostID}}/hide" hx-disabled-elt="this" hx-target="#hide-{{.PostID}}" hx-swap="outerHTML" class="icon-btn" aria-label="{{if .Hidden}}mostrar post{{else}}ocultar post{{end}}" title="{{if .Hidden}}mostrar{{else}}ocultar{{end}}">✕</button>
 {{end}}

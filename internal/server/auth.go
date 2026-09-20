@@ -15,12 +15,18 @@ import (
 
 var usernameRe = regexp.MustCompile(`^[a-z0-9_]{3,20}$`)
 
+// dummyPasswordHash es un argon2id válido de una contraseña descartada: iguala
+// el costo de VerifyPassword cuando el usuario no existe (anti enumeración).
+const dummyPasswordHash = "argon2id$m=65536,t=3,p=4$hq3p25WytLZ39DhJYPsBpg$albGiHNHNmarhdUma19THATnXIM76AARCprNnM1hAdw"
+
 func (s *Server) authData(r *http.Request, title string) (AuthData, error) {
 	stats, err := s.loadStats()
 	if err != nil {
 		return AuthData{}, err
 	}
-	return AuthData{Page: s.page(r, title), Stats: stats}, nil
+	p := s.page(r, title)
+	p.HideSidebar = true
+	return AuthData{Page: p, Stats: stats}, nil
 }
 
 func (s *Server) handleLoginForm(w http.ResponseWriter, r *http.Request) {
@@ -37,15 +43,17 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	password := r.FormValue("password")
 	var u models.User
 	err := s.db.Where("username = ?", username).First(&u).Error
-	switch {
-	case errors.Is(err, gorm.ErrRecordNotFound):
-		s.renderInvalidLogin(w, r)
-		return
-	case err != nil:
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		s.serverError(w, r, err)
 		return
 	}
-	if !auth.VerifyPassword(u.PasswordHash, password) {
+	// Con usuario inexistente se verifica contra un hash dummy: así el tiempo
+	// de respuesta no revela si el username existe.
+	hash := u.PasswordHash
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		hash = dummyPasswordHash
+	}
+	if !auth.VerifyPassword(hash, password) {
 		s.renderInvalidLogin(w, r)
 		return
 	}

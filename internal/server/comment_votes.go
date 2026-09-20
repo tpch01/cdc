@@ -35,6 +35,7 @@ func (s *Server) handleCommentVote(w http.ResponseWriter, r *http.Request) {
 	}
 	commentID := uint(id)
 
+	var view voteView
 	err = s.db.Transaction(func(tx *gorm.DB) error {
 		var n int64
 		if e := tx.Model(&models.Comment{}).Where("id = ?", commentID).Count(&n).Error; e != nil {
@@ -43,9 +44,11 @@ func (s *Server) handleCommentVote(w http.ResponseWriter, r *http.Request) {
 		if n == 0 {
 			return errCommentNotFound
 		}
+		var delta int
 		var v models.CommentVote
-		err := tx.Where("comment_id = ? AND user_id = ?", commentID, user.ID).First(&v).Error
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+		e := tx.Where("comment_id = ? AND user_id = ?", commentID, user.ID).First(&v).Error
+		switch {
+		case errors.Is(e, gorm.ErrRecordNotFound):
 			if e := tx.Create(&models.CommentVote{
 				CommentID: commentID,
 				UserID:    user.ID,
@@ -54,24 +57,29 @@ func (s *Server) handleCommentVote(w http.ResponseWriter, r *http.Request) {
 			}).Error; e != nil {
 				return e
 			}
-			return tx.Model(&models.Comment{}).Where("id = ?", commentID).
-				UpdateColumn("points", gorm.Expr("points + ?", value)).Error
-		}
-		if err != nil {
-			return err
-		}
-		remove, delta := voteDelta(v.Value, true, value)
-		if remove {
-			if e := tx.Delete(&v).Error; e != nil {
-				return e
+			delta, view.MyVote = value, value
+		case e != nil:
+			return e
+		default:
+			remove, d := voteDelta(v.Value, value)
+			delta = d
+			if remove {
+				if e := tx.Delete(&v).Error; e != nil {
+					return e
+				}
+				view.MyVote = 0
+			} else {
+				if e := tx.Model(&v).Update("value", value).Error; e != nil {
+					return e
+				}
+				view.MyVote = value
 			}
-		} else {
-			if e := tx.Model(&v).Update("value", value).Error; e != nil {
-				return e
-			}
 		}
-		return tx.Model(&models.Comment{}).Where("id = ?", commentID).
-			UpdateColumn("points", gorm.Expr("points + ?", delta)).Error
+		if e := tx.Model(&models.Comment{}).Where("id = ?", commentID).
+			UpdateColumn("points", gorm.Expr("points + ?", delta)).Error; e != nil {
+			return e
+		}
+		return tx.Raw("SELECT points FROM comments WHERE id = ?", commentID).Scan(&view.Points).Error
 	})
 	if errors.Is(err, errCommentNotFound) {
 		s.notFound(w, r)
@@ -81,11 +89,7 @@ func (s *Server) handleCommentVote(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	view, err := s.commentView(commentID, user.ID)
-	if err != nil {
-		s.notFound(w, r)
-		return
-	}
+	view.ID = commentID
 	data := map[string]any{
 		"Comment": view,
 		"CSRF":    tokenOf(s.secret, user.ID),

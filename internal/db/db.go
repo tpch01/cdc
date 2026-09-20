@@ -1,10 +1,11 @@
 package db
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
-	"testing"
+	"strings"
 
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
@@ -19,6 +20,7 @@ CREATE INDEX IF NOT EXISTS idx_posts_popular ON posts(points DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_posts_bump ON posts(last_comment_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_posts_author ON posts(author_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_posts_comm ON posts(community_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_posts_comm_bump ON posts(community_id, last_comment_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_votes_user ON votes(user_id);
 CREATE INDEX IF NOT EXISTS idx_follows_followee ON follows(followee_id);
 CREATE INDEX IF NOT EXISTS idx_comments_post ON comments(post_id, created_at);
@@ -27,13 +29,26 @@ CREATE INDEX IF NOT EXISTS idx_saved_user ON saved_posts(user_id, created_at DES
 CREATE INDEX IF NOT EXISTS idx_hidden_user ON hidden_posts(user_id, created_at DESC);
 `
 
+// sqliteDSN agrega al DSN los pragmas que deben regir en cada conexión del
+// pool: los Exec de Open solo alcanzan a la conexión en uso.
+func sqliteDSN(path string) string {
+	if path == ":memory:" {
+		return path
+	}
+	sep := "?"
+	if strings.Contains(path, "?") {
+		sep = "&"
+	}
+	return path + sep + "_pragma=foreign_keys(1)"
+}
+
 func Open(path string) (*gorm.DB, error) {
 	if dir := filepath.Dir(path); dir != "." && dir != "" {
 		if err := os.MkdirAll(dir, 0o700); err != nil {
 			return nil, fmt.Errorf("crear directorio %s: %w", dir, err)
 		}
 	}
-	gdb, err := gorm.Open(sqlite.Open(path), &gorm.Config{
+	gdb, err := gorm.Open(sqlite.Open(sqliteDSN(path)), &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Warn),
 	})
 	if err != nil {
@@ -83,24 +98,13 @@ func Open(path string) (*gorm.DB, error) {
 	return gdb, nil
 }
 
-func OpenTest(t *testing.T) *gorm.DB {
-	t.Helper()
-	gdb, err := Open(":memory:")
-	if err != nil {
-		t.Fatalf("abrir db de test: %v", err)
-	}
-	t.Cleanup(func() { _ = Close(gdb) })
-	return gdb
-}
-
-// Close ejecuta PRAGMA optimize (estadísticas del planner) y cierra la conexión.
+// Close ejecuta PRAGMA optimize (estadísticas del planner) y cierra la
+// conexión; reporta ambos errores juntos y cierra siempre.
 func Close(gdb *gorm.DB) error {
-	if err := gdb.Exec("PRAGMA optimize").Error; err != nil {
-		return fmt.Errorf("pragma optimize: %w", err)
-	}
+	optErr := gdb.Exec("PRAGMA optimize").Error
 	sqlDB, err := gdb.DB()
 	if err != nil {
-		return err
+		return errors.Join(optErr, err)
 	}
-	return sqlDB.Close()
+	return errors.Join(optErr, sqlDB.Close())
 }
