@@ -10,6 +10,14 @@ import (
 	"cdc/web"
 )
 
+// pages son las páginas que tienen su propio set de templates (base + página
+// + partials). Un test de consistencia verifica que no falte ninguna.
+var pages = []string{
+	"index", "login", "register", "post", "profile", "community", "search",
+	"error", "tops", "communities", "bienvenida", "faq", "reglas", "soporte",
+	"acerca", "legal", "noticias", "blog", "settings",
+}
+
 func newTemplates() (map[string]*template.Template, error) {
 	funcs := template.FuncMap{
 		"relTime":   relTime,
@@ -24,11 +32,6 @@ func newTemplates() (map[string]*template.Template, error) {
 		"rankClass": rankClass,
 		"body":      formatBody,
 		"bodyIn":    formatBodyIn,
-	}
-	pages := []string{
-		"index", "login", "register", "post", "profile", "community", "search",
-		"error", "tops", "communities", "bienvenida", "faq", "reglas", "soporte",
-		"acerca", "legal", "noticias", "blog", "settings",
 	}
 	out := make(map[string]*template.Template, len(pages))
 	for _, p := range pages {
