@@ -2,7 +2,10 @@ package server
 
 import (
 	"net/http"
+	"net/url"
 	"strings"
+
+	"gorm.io/gorm"
 
 	"cdc/internal/models"
 )
@@ -25,6 +28,7 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
 	}
 	esc := "%" + likeEscape(q) + "%"
 	uid := currentUserID(r)
+	page := parsePage(r)
 
 	if err := s.db.Where("username LIKE ? ESCAPE '\\'", esc).
 		Order("username ASC").Limit(10).Find(&data.Users).Error; err != nil {
@@ -32,13 +36,23 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var posts []models.Post
-	pq := s.db.Where("content LIKE ? ESCAPE '\\' OR title LIKE ? ESCAPE '\\'", esc, esc)
-	if uid != 0 {
-		pq = pq.Where("posts.id NOT IN (SELECT post_id FROM hidden_posts WHERE user_id = ?)", uid)
+	base := func() *gorm.DB {
+		pq := s.db.Model(&models.Post{}).
+			Where("content LIKE ? ESCAPE '\\' OR title LIKE ? ESCAPE '\\'", esc, esc).
+			Order("created_at DESC, id DESC")
+		if uid != 0 {
+			pq = pq.Where("posts.id NOT IN (SELECT post_id FROM hidden_posts WHERE user_id = ?)", uid)
+		}
+		return pq
 	}
-	if err := pq.Order("created_at DESC, id DESC").Limit(20).Find(&posts).Error; err != nil {
+	posts, total, err := paginate[models.Post](sameQuery(base), page, feedLimit)
+	if err != nil {
 		s.serverError(w, r, err)
+		return
+	}
+	data.Pagination = pagination(page, total, searchURL(q))
+	if page > data.Pagination.TotalPages {
+		s.notFound(w, r)
 		return
 	}
 	enriched, err := s.enrich(posts, uid)
@@ -49,4 +63,10 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
 	data.Posts = enriched
 
 	s.render(w, r, "search", data, http.StatusOK)
+}
+
+// searchURL es la base del pager de búsqueda: conserva q codificado para que
+// espacios y & no rompan los links.
+func searchURL(q string) string {
+	return "/buscar?" + url.Values{"q": {q}}.Encode()
 }
