@@ -226,17 +226,19 @@ func (s *Server) profilePosts(authorID uint, page, limit int, viewer uint) ([]Fe
 	return enriched, total, nil
 }
 
+func (s *Server) profileCommentsBase(authorID uint) *gorm.DB {
+	return s.db.Model(&models.Comment{}).
+		Select("comments.id, comments.post_id, comments.content, comments.points, comments.created_at, "+
+			"posts.title AS post_title, posts.kind AS post_kind, posts.content AS post_content, "+
+			"communities.slug AS community_slug, communities.name AS community_name").
+		Joins("JOIN posts ON posts.id = comments.post_id").
+		Joins("LEFT JOIN communities ON communities.id = posts.community_id").
+		Where("comments.author_id = ?", authorID).
+		Order("comments.created_at DESC, comments.id DESC")
+}
+
 func (s *Server) profileComments(authorID uint, page, limit int) ([]ProfileComment, int64, error) {
-	base := func() *gorm.DB {
-		return s.db.Model(&models.Comment{}).
-			Select("comments.id, comments.post_id, comments.content, comments.points, comments.created_at, "+
-				"posts.title AS post_title, posts.kind AS post_kind, posts.content AS post_content, "+
-				"communities.slug AS community_slug, communities.name AS community_name").
-			Joins("JOIN posts ON posts.id = comments.post_id").
-			Joins("LEFT JOIN communities ON communities.id = posts.community_id").
-			Where("comments.author_id = ?", authorID).
-			Order("comments.created_at DESC, comments.id DESC")
-	}
+	base := func() *gorm.DB { return s.profileCommentsBase(authorID) }
 	return paginate[ProfileComment](sameQuery(base), page, limit)
 }
 
