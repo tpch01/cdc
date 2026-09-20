@@ -3,7 +3,7 @@
 {{if .IsSelf}}
   <span class="btn">eres tú</span>
 {{else if .Me}}
-  <form class="inline" hx-post="/u/{{.Username}}/follow" hx-target="#follow-{{.Username}}" hx-swap="outerHTML">
+  <form class="inline" hx-disabled-elt="find button" hx-post="/u/{{.Username}}/follow" hx-target="#follow-{{.Username}}" hx-swap="outerHTML">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <button class="btn {{if .Following}}btn-following{{end}}">
       {{if .Following}}✓ siguiendo{{else}}+ seguir{{end}}

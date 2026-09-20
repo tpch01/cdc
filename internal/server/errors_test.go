@@ -71,6 +71,9 @@ func TestSecurityHeaders(t *testing.T) {
 			t.Errorf("falta el header %s", h)
 		}
 	}
+	if csp := res.Header.Get("Content-Security-Policy"); !strings.Contains(csp, "object-src 'none'") {
+		t.Errorf("la CSP debería incluir object-src 'none': %q", csp)
+	}
 	if res.Header.Get("Strict-Transport-Security") != "" {
 		t.Error("HSTS no debería ir en HTTP plano")
 	}

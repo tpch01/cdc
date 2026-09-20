@@ -20,8 +20,14 @@ var testSecret = []byte("test-secret")
 
 func newTestServer(t *testing.T) (*app.Server, *gorm.DB) {
 	t.Helper()
+	return newTestServerTrust(t, false)
+}
+
+// newTestServerTrust permite activar la confianza en X-Forwarded-For.
+func newTestServerTrust(t *testing.T, trustProxy bool) (*app.Server, *gorm.DB) {
+	t.Helper()
 	gdb := db.OpenTest(t)
-	return app.NewServer(gdb, testSecret), gdb
+	return app.NewServer(gdb, testSecret, trustProxy), gdb
 }
 
 func newClient(t *testing.T, s *app.Server) (*stdhttp.Client, string) {

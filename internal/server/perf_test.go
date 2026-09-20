@@ -74,6 +74,12 @@ func TestFeedUsesIndexes(t *testing.T) {
 		t.Fatalf("activos debería usar idx_posts_bump: %v", plan)
 	}
 
+	plan = explainPlan(gdb, `SELECT * FROM posts WHERE community_id = 1
+		ORDER BY last_comment_at DESC, id DESC LIMIT 21 OFFSET 0`)
+	if !strings.Contains(strings.Join(plan, " "), "idx_posts_comm_bump") {
+		t.Fatalf("boards debería usar idx_posts_comm_bump: %v", plan)
+	}
+
 	plan = explainPlan(gdb, `SELECT posts.* FROM posts
 		JOIN follows ON follows.followee_id = posts.author_id AND follows.follower_id = ?
 		ORDER BY posts.created_at DESC, posts.id DESC LIMIT 21 OFFSET 0`, 1)
@@ -92,7 +98,7 @@ func BenchmarkFeedPage(b *testing.B) {
 	if err := db.Seed(gdb); err != nil {
 		b.Fatal(err)
 	}
-	s := app.NewServer(gdb, testSecret)
+	s := app.NewServer(gdb, testSecret, false)
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		req, _ := stdhttp.NewRequest("GET", "/", nil)
@@ -122,7 +128,7 @@ func BenchmarkPostDetail(b *testing.B) {
 	if err := gdb.Where("kind = ?", "long").First(&post).Error; err != nil {
 		b.Fatal(err)
 	}
-	s := app.NewServer(gdb, testSecret)
+	s := app.NewServer(gdb, testSecret, false)
 	path := "/posts/" + strconv.FormatUint(uint64(post.ID), 10)
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {

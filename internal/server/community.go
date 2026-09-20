@@ -22,8 +22,11 @@ func (s *Server) renderCommunity(w http.ResponseWriter, r *http.Request, slug, v
 	following := false
 	if uid != 0 {
 		var n int64
-		s.db.Model(&models.CommunityFollow{}).
-			Where("user_id = ? AND community_id = ?", uid, com.ID).Count(&n)
+		if err := s.db.Model(&models.CommunityFollow{}).
+			Where("user_id = ? AND community_id = ?", uid, com.ID).Count(&n).Error; err != nil {
+			s.serverError(w, r, err)
+			return
+		}
 		following = n > 0
 	}
 	posts, total, err := s.communityPosts(com.ID, page, uid)
@@ -31,7 +34,10 @@ func (s *Server) renderCommunity(w http.ResponseWriter, r *http.Request, slug, v
 		s.serverError(w, r, err)
 		return
 	}
-	p := pagination(page, total, "/c/"+slug)
+	if vista != "catalogo" {
+		vista = "lista"
+	}
+	p := pagination(page, total, communityURL(slug, vista))
 	if page > p.TotalPages {
 		s.notFound(w, r)
 		return
@@ -51,9 +57,6 @@ func (s *Server) renderCommunity(w http.ResponseWriter, r *http.Request, slug, v
 		threads = append(threads, ThreadView{
 			FeedPost: fp, Replies: fp.CommentCount, LastReplies: replies[fp.ID],
 		})
-	}
-	if vista != "catalogo" {
-		vista = "lista"
 	}
 	members, err := s.communityMembers(com.ID)
 	if err != nil {
@@ -139,4 +142,13 @@ func (s *Server) handleCommunityFollow(w http.ResponseWriter, r *http.Request) {
 		"CSRF":      tokenOf(s.secret, user.ID),
 	}
 	s.renderPartial(w, r, "follow_community_button", data, http.StatusOK)
+}
+
+// communityURL es la base del pager: conserva la vista para que paginar el
+// catálogo no vuelva a la lista.
+func communityURL(slug, vista string) string {
+	if vista == "catalogo" {
+		return "/c/" + slug + "?vista=catalogo"
+	}
+	return "/c/" + slug
 }

@@ -21,7 +21,7 @@
             <input type="hidden" name="csrf" value="{{$.CSRF}}">
             {{template "save_button" dict "PostID" $t.ID "Saved" $t.Saved}}
           </form>
-          <form class="inline" hx-post="/posts/{{$t.ID}}/hide" hx-target="#thread-{{$t.ID}}" hx-swap="outerHTML">
+          <form class="inline" hx-disabled-elt="find button" hx-post="/posts/{{$t.ID}}/hide" hx-target="#thread-{{$t.ID}}" hx-swap="outerHTML">
             <input type="hidden" name="csrf" value="{{$.CSRF}}">
             <button class="icon-btn" aria-label="ocultar post" title="ocultar post">✕</button>
           </form>

@@ -33,7 +33,7 @@ func TestLikeEscape(t *testing.T) {
 
 func TestSearchMatchesTitle(t *testing.T) {
 	gdb := db.OpenTest(t)
-	s := NewServer(gdb, []byte("test-secret"))
+	s := NewServer(gdb, []byte("test-secret"), false)
 	ts := httptest.NewServer(s)
 	defer ts.Close()
 

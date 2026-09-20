@@ -57,3 +57,19 @@ func TestLoadFromEnv(t *testing.T) {
 		t.Fatalf("config inesperada: %+v", cfg)
 	}
 }
+
+func TestLoadFlags(t *testing.T) {
+	t.Setenv("CDC_SECRET", "x")
+	t.Setenv("CDC_DEV", "1")
+	t.Setenv("CDC_TRUST_PROXY", "1")
+	cfg := Load()
+	if !cfg.Dev || !cfg.TrustProxy {
+		t.Fatalf("CDC_DEV y CDC_TRUST_PROXY deberían quedar activos: %+v", cfg)
+	}
+
+	t.Setenv("CDC_DEV", "")
+	t.Setenv("CDC_TRUST_PROXY", "")
+	if cfg := Load(); cfg.Dev || cfg.TrustProxy {
+		t.Fatalf("sin las env vars los flags deberían quedar apagados: %+v", cfg)
+	}
+}

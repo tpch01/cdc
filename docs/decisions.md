@@ -122,5 +122,34 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 
 **Decisión:** Cada paleta se define como un bloque `.tema-{id}` que sobreescribe los tokens (fondo, bloque, borde, título, link, etc.); `azul` es el default de `@theme` y no necesita clase propia. El modo oscuro es por tema: el bloque base `.dark` es el oscuro de `azul` y cada tema lo sobreescribe con `.tema-{id}.dark` (mayor especificidad), manteniendo su identidad de color. `theme.js` (sin `defer`, en `<head>`) lee `data-tema` y `data-theme` del `<html>`, agrega la clase `.tema-{id}` y alterna `.dark`; en `auto` sigue `prefers-color-scheme` con `matchMedia` en vivo. El server setea ambas desde las cookies `cdc_tema` (paleta) y `cdc_theme` (modo), y `POST /settings` valida los valores, setea las cookies (`HttpOnly`, `SameSite=Lax`, 1 año) y responde 303 (PRG).
 
-**Consecuencias:** Cero migraciones ni tabla nueva; funciona para anónimos y logueados. `bg-white` y colores hardcodeados se mapearon a tokens/overrides `.dark`. Las cookies no van firmadas: manipularlas solo cambia la apariencia del navegador, sin impacto de seguridad. Agregar un tema nuevo requiere definir `.tema-{id}` y `.tema-{id}.dark` en el CSS y sumar el id a la lista `temas` de `settings.go`.
- Covers e identicons SVG mantienen su fondo claro por diseño.
+**Consecuencias:** Cero migraciones ni tabla nueva; funciona para anónimos y logueados. `bg-white` y colores hardcodeados se mapearon a tokens/overrides `.dark`. Las cookies no van firmadas: manipularlas solo cambia la apariencia del navegador, sin impacto de seguridad. Agregar un tema nuevo requiere definir `.tema-{id}` y `.tema-{id}.dark` en el CSS y sumar el id a la lista `temas` de `settings.go`. Covers e identicons SVG mantienen su fondo claro por diseño.
+
+## ADR-13: X-Forwarded-For solo con proxy confiable
+
+**Estado:** aceptada
+
+**Contexto:** El rate limit de login/registro identificaba al cliente por el primer salto de `X-Forwarded-For` sin verificar el origen del header: rotarlo esquivaba el límite y además inflaba el mapa de IPs del limitador.
+
+**Decisión:** `CDC_TRUST_PROXY=1` habilita leer `X-Forwarded-For`; sin la variable se usa siempre `RemoteAddr`. El limitador acota su mapa (barrido y reset si supera 2048 entradas).
+
+**Consecuencias:** Detrás de un reverse proxy hay que activar `CDC_TRUST_PROXY=1` o el límite verá la IP del proxy. Con la variable apagada, falsificar XFF no evita el límite.
+
+## ADR-14: Datos demo solo con CDC_DEV=1
+
+**Estado:** aceptada
+
+**Contexto:** El seed corría en cada arranque con la base vacía, creando 6 cuentas con contraseña conocida (`admin`/`demo1234`) incluso en un deploy real.
+
+**Decisión:** `db.Seed` solo se ejecuta con `CDC_DEV=1` (lo setean `make run` y `make dev`). En producción la base arranca vacía y sin usuarios.
+
+**Consecuencias:** Un deploy real ya no queda con cuentas públicas. Para datos demo en Docker alcanza con `-e CDC_DEV=1`. El seed sigue siendo idempotente.
+
+## ADR-15: Integridad referencial en la aplicación (sin FOREIGN KEY en v1)
+
+**Estado:** aceptada
+
+**Contexto:** El DDL documentado asumía constraints `REFERENCES`, pero los modelos GORM no declaran relaciones y AutoMigrate no emite FOREIGN KEY. Además, `PRAGMA foreign_keys` es por conexión y se reseteaba al reciclar la conexión del pool.
+
+**Decisión:** v1 mantiene la integridad en la capa de aplicación (no hay borrado de entidades, solo de filas propias: votos, follows, guardados y ocultos). El pragma se fija en el DSN (`_pragma=foreign_keys(1)`) para que valga en cada conexión nueva, y `docs/database.md` documenta el esquema como diseño previsto, no como DDL efectivo. Declarar relaciones y constraints queda para cuando existan migraciones versionadas (ADR-5).
+
+**Consecuencias:** Nada impide a nivel SQLite insertar filas huérfanas si un handler lo hiciera mal; los tests cubren los caminos actuales. Al adoptar migraciones se pueden agregar las constraints con rebuild de tablas.
