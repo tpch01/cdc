@@ -15,6 +15,24 @@ import (
 
 func itoa(n uint) string { return fmt.Sprintf("%d", n) }
 
+func TestVoteFormWorksWithoutJS(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	au := seedUser(t, gdb, "autor")
+	id := seedPost(t, gdb, au, "short", "", "votable", 1, 0)
+
+	res, err := c.Get(ts + "/posts/" + itoa(id))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	want := `method="post" action="/posts/` + itoa(id) + `/vote?dir=up"`
+	if !strings.Contains(string(body), want) {
+		t.Fatalf("el form de voto debería funcionar sin JS (%s); body: %.400s", want, body)
+	}
+}
+
 func mustUserID(t *testing.T, gdb *gorm.DB, username string) uint {
 	t.Helper()
 	var u models.User
@@ -68,7 +86,7 @@ func TestVoteToggleFlow(t *testing.T) {
 	if st != stdhttp.StatusOK || !strings.Contains(body, `id="vote-`) {
 		t.Fatalf("voto up: status=%d body=%.200s", st, body)
 	}
-	if strings.Contains(body, "disabled") {
+	if strings.Contains(body, " disabled") {
 		t.Fatal("tras votar, el botón activo no debería quedar disabled (permite desvotar)")
 	}
 	var v models.Vote

@@ -1,20 +1,24 @@
-package db
+package db_test
 
 import (
+	"context"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"cdc/internal/db"
+	"cdc/internal/dbtest"
 	"cdc/internal/models"
 )
 
 func TestOpenMigratesAndIndexes(t *testing.T) {
-	gdb := OpenTest(t)
+	gdb := dbtest.OpenTest(t)
 
 	var names []string
 	if err := gdb.Raw("SELECT name FROM sqlite_master WHERE type IN ('table','index') AND name LIKE 'idx_%'").Scan(&names).Error; err != nil {
 		t.Fatal(err)
 	}
-	for _, idx := range []string{"idx_posts_created", "idx_posts_popular", "idx_posts_bump", "idx_posts_author", "idx_posts_comm", "idx_votes_user", "idx_follows_followee", "idx_comments_post", "idx_comment_votes_user", "idx_saved_user", "idx_hidden_user"} {
+	for _, idx := range []string{"idx_posts_created", "idx_posts_popular", "idx_posts_bump", "idx_posts_author", "idx_posts_comm", "idx_posts_comm_bump", "idx_votes_user", "idx_follows_followee", "idx_comments_post", "idx_comment_votes_user", "idx_saved_user", "idx_hidden_user"} {
 		if !containsIdx(names, idx) {
 			t.Errorf("falta el índice %s; presentes: %v", idx, names)
 		}
@@ -22,7 +26,7 @@ func TestOpenMigratesAndIndexes(t *testing.T) {
 }
 
 func TestForeignKeysEnabled(t *testing.T) {
-	gdb := OpenTest(t)
+	gdb := dbtest.OpenTest(t)
 	var fk string
 	if err := gdb.Raw("PRAGMA foreign_keys").Scan(&fk).Error; err != nil {
 		t.Fatal(err)
@@ -33,7 +37,7 @@ func TestForeignKeysEnabled(t *testing.T) {
 }
 
 func TestKindCheckConstraint(t *testing.T) {
-	gdb := OpenTest(t)
+	gdb := dbtest.OpenTest(t)
 	u := models.User{Username: "tester", PasswordHash: "x", CreatedAt: models.Now()}
 	if err := gdb.Create(&u).Error; err != nil {
 		t.Fatal(err)
@@ -45,24 +49,35 @@ func TestKindCheckConstraint(t *testing.T) {
 }
 
 func TestSeedIdempotente(t *testing.T) {
-	gdb := OpenTest(t)
-	if err := Seed(gdb); err != nil {
-		t.Fatal(err)
-	}
-	if err := Seed(gdb); err != nil {
+	gdb := dbtest.OpenTest(t)
+	if err := db.Seed(gdb); err != nil {
 		t.Fatal(err)
 	}
 	var users, posts int64
-	gdb.Model(&models.User{}).Count(&users)
-	gdb.Model(&models.Post{}).Count(&posts)
+	if err := gdb.Model(&models.User{}).Count(&users).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := gdb.Model(&models.Post{}).Count(&posts).Error; err != nil {
+		t.Fatal(err)
+	}
 	if users == 0 || posts == 0 {
 		t.Fatalf("seed vacío: users=%d posts=%d", users, posts)
+	}
+
+	if err := db.Seed(gdb); err != nil {
+		t.Fatal(err)
+	}
+	var users2, posts2 int64
+	gdb.Model(&models.User{}).Count(&users2)
+	gdb.Model(&models.Post{}).Count(&posts2)
+	if users2 != users || posts2 != posts {
+		t.Fatalf("el segundo seed no debería duplicar filas: users %d→%d, posts %d→%d", users, users2, posts, posts2)
 	}
 }
 
 func TestSeedPointsConsistent(t *testing.T) {
-	gdb := OpenTest(t)
-	if err := Seed(gdb); err != nil {
+	gdb := dbtest.OpenTest(t)
+	if err := db.Seed(gdb); err != nil {
 		t.Fatal(err)
 	}
 	type row struct {
@@ -81,8 +96,8 @@ func TestSeedPointsConsistent(t *testing.T) {
 }
 
 func TestSeedCommentPointsConsistent(t *testing.T) {
-	gdb := OpenTest(t)
-	if err := Seed(gdb); err != nil {
+	gdb := dbtest.OpenTest(t)
+	if err := db.Seed(gdb); err != nil {
 		t.Fatal(err)
 	}
 	type row struct {
@@ -110,15 +125,49 @@ func containsIdx(xs []string, s string) bool {
 }
 
 func TestCloseOptimizesAndCloses(t *testing.T) {
-	gdb := OpenTest(t)
+	gdb := dbtest.OpenTest(t)
 	sqlDB, err := gdb.DB()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := Close(gdb); err != nil {
+	if err := db.Close(gdb); err != nil {
 		t.Fatalf("Close: %v", err)
 	}
 	if err := sqlDB.Ping(); err == nil {
 		t.Fatal("la conexión debería estar cerrada después de Close")
+	}
+}
+
+func TestForeignKeysEnabledOnNewConnections(t *testing.T) {
+	gdb, err := db.Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close(gdb) })
+	sqlDB, err := gdb.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Sin conexiones idle, la próxima Conn() abre una conexión nueva, que debe
+	// heredar el pragma desde el DSN y no solo desde los Exec de Open.
+	sqlDB.SetMaxIdleConns(0)
+	ctx := context.Background()
+	first, err := sqlDB.Conn(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first.Close()
+
+	conn, err := sqlDB.Conn(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	var fk int
+	if err := conn.QueryRowContext(ctx, "PRAGMA foreign_keys").Scan(&fk); err != nil {
+		t.Fatal(err)
+	}
+	if fk != 1 {
+		t.Fatalf("foreign_keys debería estar ON en conexiones nuevas, está %d", fk)
 	}
 }

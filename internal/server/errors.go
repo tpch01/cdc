@@ -31,10 +31,9 @@ func (s *Server) renderError(w http.ResponseWriter, r *http.Request, code int, m
 		http.Error(w, msg, code)
 		return
 	}
-	page := Page{
-		Title: "error",
-		User:  ctxUser(r),
-		CSRF:  tokenOf(s.secret, currentUserID(r)),
-	}
+	// barePage garantiza que la página de error herede tema, modo, usuario y
+	// CSRF igual que cualquier otra vista.
+	page := s.barePage(r, "error")
+	page.HideSidebar = true
 	s.render(w, r, "error", ErrorData{Page: page, Code: code, Message: msg}, code)
 }

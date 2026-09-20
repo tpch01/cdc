@@ -12,12 +12,18 @@ import (
 
 var errPostNotFound = errors.New("post no encontrado")
 
+// voteView es la vista mínima de los partials "vote"/"comment_vote": alcanza
+// con el id, los puntos y mi voto, así no hace falta releer ni enriquecer la
+// fila después de votar.
+type voteView struct {
+	ID     uint
+	Points int
+	MyVote int
+}
+
 // voteDelta decide qué hacer con un voto existente:
 // remove borra la fila, delta ajusta los puntos acumulados.
-func voteDelta(existing int, found bool, value int) (remove bool, delta int) {
-	if !found {
-		return false, value
-	}
+func voteDelta(existing, value int) (remove bool, delta int) {
 	if existing == value {
 		return true, -value
 	}
@@ -47,6 +53,7 @@ func (s *Server) handleVote(w http.ResponseWriter, r *http.Request) {
 	}
 	postID := uint(id)
 
+	var view voteView
 	err = s.db.Transaction(func(tx *gorm.DB) error {
 		var n int64
 		if e := tx.Model(&models.Post{}).Where("id = ?", postID).Count(&n).Error; e != nil {
@@ -55,9 +62,11 @@ func (s *Server) handleVote(w http.ResponseWriter, r *http.Request) {
 		if n == 0 {
 			return errPostNotFound
 		}
+		var delta int
 		var v models.Vote
-		err := tx.Where("post_id = ? AND user_id = ?", postID, user.ID).First(&v).Error
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+		e := tx.Where("post_id = ? AND user_id = ?", postID, user.ID).First(&v).Error
+		switch {
+		case errors.Is(e, gorm.ErrRecordNotFound):
 			if e := tx.Create(&models.Vote{
 				PostID:    postID,
 				UserID:    user.ID,
@@ -66,24 +75,29 @@ func (s *Server) handleVote(w http.ResponseWriter, r *http.Request) {
 			}).Error; e != nil {
 				return e
 			}
-			return tx.Model(&models.Post{}).Where("id = ?", postID).
-				UpdateColumn("points", gorm.Expr("points + ?", value)).Error
-		}
-		if err != nil {
-			return err
-		}
-		remove, delta := voteDelta(v.Value, true, value)
-		if remove {
-			if e := tx.Delete(&v).Error; e != nil {
-				return e
+			delta, view.MyVote = value, value
+		case e != nil:
+			return e
+		default:
+			remove, d := voteDelta(v.Value, value)
+			delta = d
+			if remove {
+				if e := tx.Delete(&v).Error; e != nil {
+					return e
+				}
+				view.MyVote = 0
+			} else {
+				if e := tx.Model(&v).Update("value", value).Error; e != nil {
+					return e
+				}
+				view.MyVote = value
 			}
-		} else {
-			if e := tx.Model(&v).Update("value", value).Error; e != nil {
-				return e
-			}
 		}
-		return tx.Model(&models.Post{}).Where("id = ?", postID).
-			UpdateColumn("points", gorm.Expr("points + ?", delta)).Error
+		if e := tx.Model(&models.Post{}).Where("id = ?", postID).
+			UpdateColumn("points", gorm.Expr("points + ?", delta)).Error; e != nil {
+			return e
+		}
+		return tx.Raw("SELECT points FROM posts WHERE id = ?", postID).Scan(&view.Points).Error
 	})
 	if errors.Is(err, errPostNotFound) {
 		s.notFound(w, r)
@@ -93,19 +107,9 @@ func (s *Server) handleVote(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-
-	var post models.Post
-	if err := s.db.First(&post, postID).Error; err != nil {
-		s.notFound(w, r)
-		return
-	}
-	enriched, err := s.enrich([]models.Post{post}, user.ID)
-	if err != nil {
-		s.serverError(w, r, err)
-		return
-	}
+	view.ID = postID
 	data := map[string]any{
-		"Post": enriched[0],
+		"Post": view,
 		"CSRF": tokenOf(s.secret, user.ID),
 		"Me":   true,
 	}

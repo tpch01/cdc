@@ -143,6 +143,54 @@ func TestPublishLongPostIgnoresUnknownCommunity(t *testing.T) {
 	}
 }
 
+func TestPublishShortPostWithCommunity(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	gdb.Create(&models.Community{Slug: "juegos", Name: "Juegos", CreatedAt: models.Now()})
+	gdb.Create(usermodel(t, "autor6", "clave12345"))
+	token := loginAs(t, c, ts, "autor6", "clave12345")
+
+	var com models.Community
+	if err := gdb.Where("slug = ?", "juegos").First(&com).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	res, _ := publishForm(c, ts, token, url.Values{
+		"kind": {"short"}, "content": {"corto en juegos"}, "community_id": {itoa(com.ID)},
+	})
+	if res.StatusCode != stdhttp.StatusSeeOther || res.Header.Get("Location") != "/c/juegos" {
+		t.Fatalf("short con comunidad: se esperaba 303 a /c/juegos, status=%d loc=%q", res.StatusCode, res.Header.Get("Location"))
+	}
+	var p models.Post
+	if err := gdb.Where("content = ?", "corto en juegos").First(&p).Error; err != nil {
+		t.Fatal(err)
+	}
+	if p.CommunityID == nil || *p.CommunityID != com.ID {
+		t.Fatalf("community_id debería ser %d, es %v", com.ID, p.CommunityID)
+	}
+}
+
+func TestPublishShortIgnoresTitle(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	gdb.Create(usermodel(t, "autor7", "clave12345"))
+	token := loginAs(t, c, ts, "autor7", "clave12345")
+
+	res, _ := publishForm(c, ts, token, url.Values{
+		"kind": {"short"}, "title": {"título colado"}, "content": {"corto sin título"},
+	})
+	if res.StatusCode != stdhttp.StatusSeeOther {
+		t.Fatalf("se esperaba 303, status=%d", res.StatusCode)
+	}
+	var p models.Post
+	if err := gdb.Where("content = ?", "corto sin título").First(&p).Error; err != nil {
+		t.Fatal(err)
+	}
+	if p.Title != "" {
+		t.Fatalf("un post corto no debería guardar título, tiene %q", p.Title)
+	}
+}
+
 func TestPostDetailReplyPreloadsQuote(t *testing.T) {
 	s, gdb := newTestServer(t)
 	c, ts := newClient(t, s)

@@ -1,0 +1,49 @@
+{{define "rail_user"}}
+<div class="space-y-3">
+  {{if .User}}
+  <div class="sidebar-card">
+    <div class="flex items-center gap-2">
+      <img class="thumb" src="{{avatar .User.Username}}" width="40" height="40" alt="">
+      <div class="min-w-0">
+        <a href="/u/{{.User.Username}}" class="font-mono text-xs font-bold no-underline {{rankClass .MeKarma}}">@{{.User.Username}}</a>
+        <div class="meta">{{rank .MeKarma}} · {{num .MeKarma}} pts</div>
+      </div>
+    </div>
+    <div class="mt-2 flex gap-1">
+      <a href="/u/{{.User.Username}}" class="btn">mi perfil</a>
+    </div>
+  </div>
+  <details class="sidebar-card" open>
+    <summary>siguiendo</summary>
+    <ul class="mt-1 space-y-0.5 font-mono text-xs">
+      {{range .FollowingUsers}}<li><a href="/u/{{.Username}}" class="no-underline">@{{.Username}}</a></li>
+      {{else}}<li class="text-tinta/70">todavía no sigues a nadie</li>{{end}}
+    </ul>
+  </details>
+  <details class="sidebar-card" open>
+    <summary>mis comunidades</summary>
+    <ul class="mt-1 space-y-0.5 font-mono text-xs">
+      {{range .MyCommunities}}<li><a href="/c/{{.Slug}}" class="no-underline">#{{.Name}}</a></li>
+      {{else}}<li class="text-tinta/70">sigue comunidades desde su página</li>{{end}}
+    </ul>
+  </details>
+  {{if .Suggestions}}
+  <details class="sidebar-card" open>
+    <summary>sugerencias</summary>
+    <ul class="mt-1 space-y-0.5 font-mono text-xs">
+      {{range .Suggestions}}<li><a href="/u/{{.Username}}" class="no-underline">@{{.Username}}</a></li>{{end}}
+    </ul>
+  </details>
+  {{end}}
+  {{else}}
+  <div class="sidebar-card">
+    <h2 class="font-mono text-xs font-bold text-titulo">únete a cdc</h2>
+    <p class="mt-1 font-mono text-xs text-tinta/70">publica, vota, comenta y sigue comunidades. sin trackers.</p>
+    <div class="mt-2 flex gap-1">
+      <a href="/login" class="btn">ingresar</a>
+      <a href="/register" class="btn btn-primary">registrarse</a>
+    </div>
+  </div>
+  {{end}}
+</div>
+{{end}}

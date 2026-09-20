@@ -1,0 +1,27 @@
+{{define "rail_community"}}
+<div class="space-y-3">
+  <div class="sidebar-card">
+    <h2 class="font-mono text-xs font-bold text-titulo">#{{.Community.Name}}</h2>
+    {{if .Community.Description}}<p class="mt-1 text-xs">{{.Community.Description}}</p>{{end}}
+    <ul class="mt-2 space-y-0.5 font-mono text-xs">
+      <li class="flex justify-between"><span>posts</span><span>{{num .Total}}</span></li>
+      <li class="flex justify-between"><span>miembros</span><span>{{num .Members}}</span></li>
+      <li class="flex justify-between"><span>desde</span><span>{{absTime .Community.CreatedAt}}</span></li>
+    </ul>
+  </div>
+  {{if .TopContributors}}
+  <details class="sidebar-card" open>
+    <summary>top del board</summary>
+    <ol class="mt-1 space-y-0.5 font-mono text-xs">
+      {{range $i, $u := .TopContributors}}
+      <li class="flex items-center gap-1">
+        <span class="rank-num">{{add $i 1}}</span>
+        <a href="/u/{{$u.Username}}" class="no-underline {{rankClass $u.Karma}}">@{{$u.Username}}</a>
+        <span class="ml-auto">{{num $u.Karma}} pts</span>
+      </li>
+      {{end}}
+    </ol>
+  </details>
+  {{end}}
+</div>
+{{end}}

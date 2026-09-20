@@ -38,7 +38,7 @@ func TestCommentVoteToggleFlow(t *testing.T) {
 	if st != stdhttp.StatusOK || !strings.Contains(body, `id="cvote-`) {
 		t.Fatalf("voto up: status=%d body=%.200s", st, body)
 	}
-	if strings.Contains(body, "disabled") {
+	if strings.Contains(body, " disabled") {
 		t.Fatal("tras votar, el botón activo no debería quedar disabled (permite desvotar)")
 	}
 	var v models.CommentVote

@@ -10,7 +10,13 @@ import (
 	"cdc/internal/models"
 )
 
-func baseURL(r *http.Request) string {
+// siteURL devuelve la URL pública del sitio: CDC_BASE_URL si está definida
+// (robots y sitemap no dependen así del header Host, que controla el cliente)
+// o, en su defecto, el esquema y host del request.
+func (s *Server) siteURL(r *http.Request) string {
+	if s.baseURL != "" {
+		return s.baseURL
+	}
 	scheme := "http"
 	if isHTTPS(r) {
 		scheme = "https"
@@ -20,13 +26,14 @@ func baseURL(r *http.Request) string {
 
 func (s *Server) handleRobots(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Header().Set("Cache-Control", "public, max-age=3600")
 	const robots = "User-agent: *\nAllow: /\nDisallow: /login\nDisallow: /register\n" +
 		"Disallow: /logout\n\nSitemap: %s/sitemap.xml\n"
-	fmt.Fprintf(w, robots, baseURL(r))
+	fmt.Fprintf(w, robots, s.siteURL(r))
 }
 
 func (s *Server) handleSitemap(w http.ResponseWriter, r *http.Request) {
-	base := baseURL(r)
+	base := s.siteURL(r)
 	urls := []string{base + "/"}
 
 	var users []models.User
@@ -64,5 +71,6 @@ func (s *Server) handleSitemap(w http.ResponseWriter, r *http.Request) {
 	}
 	b.WriteString("</urlset>")
 	w.Header().Set("Content-Type", "application/xml; charset=utf-8")
+	w.Header().Set("Cache-Control", "public, max-age=3600")
 	_, _ = w.Write([]byte(b.String()))
 }

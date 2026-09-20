@@ -3,6 +3,7 @@ package server
 import (
 	"html/template"
 	"net/http"
+	"strings"
 
 	"gorm.io/gorm"
 
@@ -14,24 +15,34 @@ type ctxKey int
 const ctxKeyUser ctxKey = iota
 
 type Server struct {
-	db        *gorm.DB
-	tmpls     map[string]*template.Template
-	secret    []byte
-	mux       *http.ServeMux
-	handler   http.Handler
-	authLimit *ipLimiter
+	db         *gorm.DB
+	tmpls      map[string]*template.Template
+	secret     []byte
+	mux        *http.ServeMux
+	handler    http.Handler
+	authLimit  *ipLimiter
+	trustProxy bool
+	baseURL    string
 }
 
-func NewServer(gdb *gorm.DB, secret []byte) *Server {
+// Options ajusta el comportamiento del servidor según el deploy.
+type Options struct {
+	TrustProxy bool   // confiar en X-Forwarded-For (detrás de un proxy propio)
+	BaseURL    string // URL pública para robots/sitemap (vacío: se deriva del request)
+}
+
+func NewServer(gdb *gorm.DB, secret []byte, opts Options) *Server {
 	tmpls, err := newTemplates()
 	if err != nil {
 		panic(err)
 	}
 	s := &Server{
-		db:        gdb,
-		tmpls:     tmpls,
-		secret:    secret,
-		authLimit: newIPLimiter(authLimitMax, authLimitWindow),
+		db:         gdb,
+		tmpls:      tmpls,
+		secret:     secret,
+		authLimit:  newIPLimiter(authLimitMax, authLimitWindow),
+		trustProxy: opts.TrustProxy,
+		baseURL:    strings.TrimRight(opts.BaseURL, "/"),
 	}
 	mux := http.NewServeMux()
 
@@ -44,6 +55,8 @@ func NewServer(gdb *gorm.DB, secret []byte) *Server {
 	mux.HandleFunc("GET /register", s.handleRegisterForm)
 	mux.HandleFunc("POST /register", s.withAuthRateLimit(s.handleRegister))
 	mux.HandleFunc("POST /logout", s.handleLogout)
+	mux.HandleFunc("GET /settings", s.handleSettingsForm)
+	mux.HandleFunc("POST /settings", s.handleSettingsSave)
 	mux.HandleFunc("POST /posts", s.handlePublish)
 	mux.HandleFunc("GET /posts/{id}", s.handlePostDetail)
 	mux.HandleFunc("POST /posts/{id}/vote", s.handleVote)

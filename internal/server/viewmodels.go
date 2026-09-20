@@ -11,6 +11,11 @@ type Page struct {
 	OGType      string
 	Nav         string
 	Communities []models.Community
+	Theme       string
+	Tema        string
+	Temas       []string
+	Sidebar
+	HideSidebar bool
 }
 
 type FeedPost struct {
@@ -42,12 +47,7 @@ type RecentView struct {
 	Title string
 }
 
-type FeedData struct {
-	Page
-	Tab        string
-	Posts      []FeedPost
-	Pagination Pagination
-
+type Sidebar struct {
 	MeKarma        int64
 	FollowingUsers []models.User
 	MyCommunities  []models.Community
@@ -56,7 +56,14 @@ type FeedData struct {
 	TopUsers       []UserWithPoints
 	Boards         []CommunityView
 	Recent         []RecentView
-	PostErr        string
+}
+
+type FeedData struct {
+	Page
+	Tab        string
+	Posts      []FeedPost
+	Pagination Pagination
+	PostErr    string
 }
 
 type CommentView struct {
@@ -121,12 +128,15 @@ type ThreadView struct {
 
 type CommunityData struct {
 	Page
-	Community  *models.Community
-	Total      int64
-	Following  bool
-	Vista      string
-	Threads    []ThreadView
-	Pagination Pagination
+	Community       *models.Community
+	Total           int64
+	Members         int64
+	Following       bool
+	Vista           string
+	Threads         []ThreadView
+	Pagination      Pagination
+	TopContributors []UserWithPoints
+	PostErr         string
 }
 
 type ProfileStats struct {

@@ -3,11 +3,12 @@ package server
 import (
 	stdhttp "net/http"
 	"net/http/httptest"
-	"net/url"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
-	"cdc/internal/db"
+	"cdc/internal/dbtest"
 )
 
 func TestIPLimiterWindow(t *testing.T) {
@@ -45,47 +46,83 @@ func TestIPLimiterSweepsStaleIPs(t *testing.T) {
 	}
 }
 
+func TestIPLimiterCapsMapSize(t *testing.T) {
+	l := newIPLimiter(1, time.Minute)
+	now := time.Now()
+	for i := 0; i < authLimitMaxIPs+2; i++ {
+		l.allow("10.0."+strconv.Itoa(i/256)+"."+strconv.Itoa(i%256), now)
+	}
+	if got := len(l.stamps); got > authLimitMaxIPs {
+		t.Fatalf("el mapa de IPs debería quedar acotado, tiene %d entradas", got)
+	}
+}
+
 func TestClientIP(t *testing.T) {
 	r := httptest.NewRequest("GET", "/", nil)
 	r.RemoteAddr = "10.0.0.1:5432"
-	if got := clientIP(r); got != "10.0.0.1" {
-		t.Fatalf("sin proxy: got %q", got)
+	r.Header.Set("X-Forwarded-For", "203.0.113.9, 10.0.0.2")
+
+	direct := &Server{}
+	if got := direct.clientIP(r); got != "10.0.0.1" {
+		t.Fatalf("sin proxy confiable debería ignorar XFF: got %q", got)
 	}
 
-	r.Header.Set("X-Forwarded-For", "203.0.113.9, 10.0.0.2")
-	if got := clientIP(r); got != "203.0.113.9" {
-		t.Fatalf("con XFF: got %q", got)
+	trusted := &Server{trustProxy: true}
+	if got := trusted.clientIP(r); got != "203.0.113.9" {
+		t.Fatalf("con proxy confiable debería tomar el primer salto: got %q", got)
 	}
 
 	r.Header.Del("X-Forwarded-For")
 	r.RemoteAddr = "sin-puerto"
-	if got := clientIP(r); got != "sin-puerto" {
+	if got := trusted.clientIP(r); got != "sin-puerto" {
 		t.Fatalf("sin puerto: got %q", got)
 	}
 }
 
+// loginStatus hace un POST /login con la XFF indicada y devuelve el status.
+func loginStatus(t *testing.T, c *stdhttp.Client, baseURL, xff string) int {
+	t.Helper()
+	req, _ := stdhttp.NewRequest("POST", baseURL+"/login", strings.NewReader("username=noexiste&password=x"))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("X-Forwarded-For", xff)
+	res, err := c.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	return res.StatusCode
+}
+
 func TestLoginRateLimited(t *testing.T) {
-	gdb := db.OpenTest(t)
-	s := NewServer(gdb, []byte("test-secret"))
+	gdb := dbtest.OpenTest(t)
+	s := NewServer(gdb, []byte("test-secret"), Options{})
 	ts := httptest.NewServer(s)
 	defer ts.Close()
 	c := &stdhttp.Client{}
 
-	post := func() int {
-		res, err := c.PostForm(ts.URL+"/login", url.Values{"username": {"noexiste"}, "password": {"x"}})
-		if err != nil {
-			t.Fatal(err)
-		}
-		res.Body.Close()
-		return res.StatusCode
-	}
-
 	for i := 0; i < authLimitMax; i++ {
-		if st := post(); st != stdhttp.StatusUnprocessableEntity {
+		if st := loginStatus(t, c, ts.URL, "203.0.113."+strconv.Itoa(i)); st != stdhttp.StatusUnprocessableEntity {
 			t.Fatalf("intento %d: status %d, se esperaba 422", i+1, st)
 		}
 	}
-	if st := post(); st != stdhttp.StatusTooManyRequests {
+	if st := loginStatus(t, c, ts.URL, "203.0.113.200"); st != stdhttp.StatusTooManyRequests {
 		t.Fatalf("pasado el límite debería dar 429, status=%d", st)
+	}
+}
+
+func TestLoginRateLimitHonorsXFFWhenTrusted(t *testing.T) {
+	gdb := dbtest.OpenTest(t)
+	s := NewServer(gdb, []byte("test-secret"), Options{TrustProxy: true})
+	ts := httptest.NewServer(s)
+	defer ts.Close()
+	c := &stdhttp.Client{}
+
+	for i := 0; i < authLimitMax; i++ {
+		if st := loginStatus(t, c, ts.URL, "198.51.100."+strconv.Itoa(i)); st != stdhttp.StatusUnprocessableEntity {
+			t.Fatalf("intento %d: status %d, se esperaba 422", i+1, st)
+		}
+	}
+	if st := loginStatus(t, c, ts.URL, "198.51.100.99"); st != stdhttp.StatusUnprocessableEntity {
+		t.Fatalf("con proxy confiable una IP nueva no debería estar limitada, status=%d", st)
 	}
 }

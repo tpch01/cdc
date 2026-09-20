@@ -11,6 +11,7 @@ import (
 	"gorm.io/gorm"
 
 	"cdc/internal/db"
+	"cdc/internal/dbtest"
 	"cdc/internal/models"
 	app "cdc/internal/server"
 )
@@ -27,6 +28,9 @@ func TestGzipResponses(t *testing.T) {
 	defer res.Body.Close()
 	if res.Header.Get("Content-Encoding") != "gzip" {
 		t.Fatalf("se esperaba Content-Encoding: gzip, got %q", res.Header.Get("Content-Encoding"))
+	}
+	if v := res.Header.Get("Vary"); !strings.Contains(v, "Accept-Encoding") {
+		t.Errorf("Vary debería incluir Accept-Encoding, got %q", v)
 	}
 	zr, err := gzip.NewReader(res.Body)
 	if err != nil {
@@ -57,7 +61,7 @@ func explainPlan(gdb *gorm.DB, query string, args ...any) []string {
 }
 
 func TestFeedUsesIndexes(t *testing.T) {
-	gdb := db.OpenTest(t)
+	gdb := dbtest.OpenTest(t)
 
 	plan := explainPlan(gdb, `SELECT * FROM posts ORDER BY created_at DESC, id DESC LIMIT 21 OFFSET 0`)
 	if !strings.Contains(strings.Join(plan, " "), "idx_posts_created") {
@@ -72,6 +76,12 @@ func TestFeedUsesIndexes(t *testing.T) {
 	plan = explainPlan(gdb, `SELECT * FROM posts ORDER BY last_comment_at DESC, id DESC LIMIT 21 OFFSET 0`)
 	if !strings.Contains(strings.Join(plan, " "), "idx_posts_bump") {
 		t.Fatalf("activos debería usar idx_posts_bump: %v", plan)
+	}
+
+	plan = explainPlan(gdb, `SELECT * FROM posts WHERE community_id = 1
+		ORDER BY last_comment_at DESC, id DESC LIMIT 21 OFFSET 0`)
+	if !strings.Contains(strings.Join(plan, " "), "idx_posts_comm_bump") {
+		t.Fatalf("boards debería usar idx_posts_comm_bump: %v", plan)
 	}
 
 	plan = explainPlan(gdb, `SELECT posts.* FROM posts
@@ -92,7 +102,7 @@ func BenchmarkFeedPage(b *testing.B) {
 	if err := db.Seed(gdb); err != nil {
 		b.Fatal(err)
 	}
-	s := app.NewServer(gdb, testSecret)
+	s := app.NewServer(gdb, testSecret, app.Options{})
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		req, _ := stdhttp.NewRequest("GET", "/", nil)
@@ -122,7 +132,7 @@ func BenchmarkPostDetail(b *testing.B) {
 	if err := gdb.Where("kind = ?", "long").First(&post).Error; err != nil {
 		b.Fatal(err)
 	}
-	s := app.NewServer(gdb, testSecret)
+	s := app.NewServer(gdb, testSecret, app.Options{})
 	path := "/posts/" + strconv.FormatUint(uint64(post.ID), 10)
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {

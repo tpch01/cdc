@@ -66,3 +66,19 @@ func TestStaticUnknownFile(t *testing.T) {
 		t.Fatalf("estático inexistente debería dar 404, status=%d", res.StatusCode)
 	}
 }
+
+func TestStaticThemeJS(t *testing.T) {
+	s, _ := newTestServer(t)
+	c, ts := newClient(t, s)
+	res, err := c.Get(ts + "/static/js/theme.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusOK {
+		t.Fatalf("theme.js: status=%d", res.StatusCode)
+	}
+	if ct := res.Header.Get("Content-Type"); !strings.Contains(ct, "text/javascript") {
+		t.Fatalf("content-type inesperado: %q", ct)
+	}
+}
