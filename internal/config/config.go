@@ -8,20 +8,31 @@ import (
 )
 
 type Config struct {
-	Port   string
-	DBPath string
-	Secret []byte
+	Port       string
+	DBPath     string
+	Secret     []byte
+	Dev        bool
+	TrustProxy bool
+	BaseURL    string
 }
 
 func Load() Config {
 	port := envOr("CDC_PORT", "8080")
 	dbPath := envOr("CDC_DB_PATH", "data/cdc.db")
+	dev := os.Getenv("CDC_DEV") == "1"
 	secret := os.Getenv("CDC_SECRET")
-	if secret == "" && os.Getenv("CDC_DEV") == "1" {
+	if secret == "" && dev {
 		log.Println("AVISO: CDC_DEV activo; usando secreto de desarrollo")
 		secret = devSecretFallback
 	}
-	return Config{Port: port, DBPath: dbPath, Secret: []byte(secret)}
+	return Config{
+		Port:       port,
+		DBPath:     dbPath,
+		Secret:     []byte(secret),
+		Dev:        dev,
+		TrustProxy: os.Getenv("CDC_TRUST_PROXY") == "1",
+		BaseURL:    os.Getenv("CDC_BASE_URL"),
+	}
 }
 
 // devSecretFallback es un secreto público, forjable: solo debe usarse con CDC_DEV=1.

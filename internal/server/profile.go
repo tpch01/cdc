@@ -87,8 +87,11 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 	}
 	if me != nil && !isSelf {
 		var n int64
-		s.db.Model(&models.Follow{}).
-			Where("follower_id = ? AND followee_id = ?", me.ID, u.ID).Count(&n)
+		if err := s.db.Model(&models.Follow{}).
+			Where("follower_id = ? AND followee_id = ?", me.ID, u.ID).Count(&n).Error; err != nil {
+			s.serverError(w, r, err)
+			return
+		}
 		data.Following = n > 0
 	}
 	for _, t := range profileTabDefs {
@@ -104,6 +107,10 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 
 	switch tab {
 	case "overview":
+		if page > 1 {
+			s.notFound(w, r)
+			return
+		}
 		posts, _, err := s.profilePosts(u.ID, 1, profileOverviewLimit, uid)
 		if err != nil {
 			s.serverError(w, r, err)
@@ -208,12 +215,8 @@ func (s *Server) profilePosts(authorID uint, page, limit int, viewer uint) ([]Fe
 			Where("author_id = ?", authorID).
 			Order("created_at DESC, id DESC")
 	}
-	var total int64
-	if err := base().Count(&total).Error; err != nil {
-		return nil, 0, err
-	}
-	var posts []models.Post
-	if err := base().Limit(limit).Offset((page - 1) * limit).Find(&posts).Error; err != nil {
+	posts, total, err := paginate[models.Post](sameQuery(base), page, limit)
+	if err != nil {
 		return nil, 0, err
 	}
 	enriched, err := s.enrich(posts, viewer)
@@ -224,25 +227,17 @@ func (s *Server) profilePosts(authorID uint, page, limit int, viewer uint) ([]Fe
 }
 
 func (s *Server) profileComments(authorID uint, page, limit int) ([]ProfileComment, int64, error) {
-	var total int64
-	if err := s.db.Model(&models.Comment{}).Where("author_id = ?", authorID).Count(&total).Error; err != nil {
-		return nil, 0, err
+	base := func() *gorm.DB {
+		return s.db.Model(&models.Comment{}).
+			Select("comments.id, comments.post_id, comments.content, comments.points, comments.created_at, "+
+				"posts.title AS post_title, posts.kind AS post_kind, posts.content AS post_content, "+
+				"communities.slug AS community_slug, communities.name AS community_name").
+			Joins("JOIN posts ON posts.id = comments.post_id").
+			Joins("LEFT JOIN communities ON communities.id = posts.community_id").
+			Where("comments.author_id = ?", authorID).
+			Order("comments.created_at DESC, comments.id DESC")
 	}
-	var comments []ProfileComment
-	err := s.db.Model(&models.Comment{}).
-		Select("comments.id, comments.post_id, comments.content, comments.points, comments.created_at, "+
-			"posts.title AS post_title, posts.kind AS post_kind, posts.content AS post_content, "+
-			"communities.slug AS community_slug, communities.name AS community_name").
-		Joins("JOIN posts ON posts.id = comments.post_id").
-		Joins("LEFT JOIN communities ON communities.id = posts.community_id").
-		Where("comments.author_id = ?", authorID).
-		Order("comments.created_at DESC, comments.id DESC").
-		Limit(limit).Offset((page - 1) * limit).
-		Scan(&comments).Error
-	if err != nil {
-		return nil, 0, err
-	}
-	return comments, total, nil
+	return paginate[ProfileComment](sameQuery(base), page, limit)
 }
 
 // joinedQuery describe un join de posts con una tabla auxiliar (votos,
@@ -254,13 +249,14 @@ type joinedQuery struct {
 }
 
 func (s *Server) profileJoined(q joinedQuery, page int, viewer uint) ([]FeedPost, int64, error) {
-	var total int64
-	if err := s.db.Model(&models.Post{}).Joins(q.join, q.args...).Count(&total).Error; err != nil {
-		return nil, 0, err
+	countBase := func() *gorm.DB {
+		return s.db.Model(&models.Post{}).Joins(q.join, q.args...)
 	}
-	var posts []models.Post
-	if err := s.db.Model(&models.Post{}).Select("posts.*").Joins(q.join, q.args...).
-		Order(q.order).Limit(feedLimit).Offset((page - 1) * feedLimit).Find(&posts).Error; err != nil {
+	pageBase := func() *gorm.DB {
+		return countBase().Select("posts.*").Order(q.order)
+	}
+	posts, total, err := paginate[models.Post](pageQuery{count: countBase, page: pageBase}, page, feedLimit)
+	if err != nil {
 		return nil, 0, err
 	}
 	enriched, err := s.enrich(posts, viewer)

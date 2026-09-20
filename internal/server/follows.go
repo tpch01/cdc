@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"cdc/internal/models"
 )
@@ -41,12 +42,11 @@ func (s *Server) handleFollow(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data := map[string]any{
-		"Username":  target.Username,
-		"Me":        true,
-		"IsSelf":    false,
-		"Following": following,
-		"CSRF":      tokenOf(s.secret, user.ID),
+	data := followButtonData{
+		Username:  target.Username,
+		Me:        true,
+		Following: following,
+		CSRF:      tokenOf(s.secret, user.ID),
 	}
 	s.renderPartial(w, r, "follow_button", data, http.StatusOK)
 }
@@ -57,7 +57,8 @@ func toggleRow[T any](tx *gorm.DB, where string, args []any, build func() *T) (b
 	err := tx.Where(where, args...).First(&row).Error
 	switch {
 	case errors.Is(err, gorm.ErrRecordNotFound):
-		return true, tx.Create(build()).Error
+		// OnConflict evita el 500 si dos requests crean la fila a la vez.
+		return true, tx.Clauses(clause.OnConflict{DoNothing: true}).Create(build()).Error
 	case err != nil:
 		return false, err
 	default:

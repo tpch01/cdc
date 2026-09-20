@@ -7,9 +7,9 @@ import (
 )
 
 const (
-	bgColor  = "#FFF7EE"
-	c1Color  = "#F4A259"
-	c2Color  = "#E86A17"
+	bgColor  = "#EFF6FF"
+	c1Color  = "#2563EB"
+	c2Color  = "#60A5FA"
 	cellSize = 10
 	gridSize = 5
 )

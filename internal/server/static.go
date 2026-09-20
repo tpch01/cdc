@@ -16,6 +16,15 @@ type embeddedStatic struct {
 	ct      string
 }
 
+// staticMIME mapea cada asset embebido a su content-type; un test verifica
+// que no falte ninguno.
+var staticMIME = map[string]string{
+	"css/style.css":     "text/css; charset=utf-8",
+	"js/htmx.min.js":    "text/javascript; charset=utf-8",
+	"js/htmx-errors.js": "text/javascript; charset=utf-8",
+	"js/theme.js":       "text/javascript; charset=utf-8",
+}
+
 // staticHandler sirve los assets embebidos con ETag: el navegador revalida
 // con If-None-Match (304) en cada recarga, así los cambios de CSS/JS
 // aparecen siempre sin hard-refresh y sin re-descargar el archivo.
@@ -25,11 +34,7 @@ func (s *Server) staticHandler() http.Handler {
 		panic(err)
 	}
 	files := map[string]*embeddedStatic{}
-	for name, ct := range map[string]string{
-		"css/style.css":     "text/css; charset=utf-8",
-		"js/htmx.min.js":    "text/javascript; charset=utf-8",
-		"js/htmx-errors.js": "text/javascript; charset=utf-8",
-	} {
+	for name, ct := range staticMIME {
 		b, err := fs.ReadFile(sub, name)
 		if err != nil {
 			panic(err)

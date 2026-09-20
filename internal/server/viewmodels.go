@@ -10,7 +10,11 @@ type Page struct {
 	Description string
 	OGType      string
 	Nav         string
-	Communities []models.Community
+	Theme       string
+	Tema        string
+	Temas       []string
+	Sidebar
+	HideSidebar bool
 }
 
 type FeedPost struct {
@@ -42,12 +46,7 @@ type RecentView struct {
 	Title string
 }
 
-type FeedData struct {
-	Page
-	Tab        string
-	Posts      []FeedPost
-	Pagination Pagination
-
+type Sidebar struct {
 	MeKarma        int64
 	FollowingUsers []models.User
 	MyCommunities  []models.Community
@@ -56,7 +55,13 @@ type FeedData struct {
 	TopUsers       []UserWithPoints
 	Boards         []CommunityView
 	Recent         []RecentView
-	PostErr        string
+}
+
+type FeedData struct {
+	Page
+	Tab        string
+	Posts      []FeedPost
+	Pagination Pagination
 }
 
 type CommentView struct {
@@ -90,9 +95,10 @@ type AuthData struct {
 
 type SearchData struct {
 	Page
-	TooShort bool
-	Users    []models.User
-	Posts    []FeedPost
+	TooShort   bool
+	Users      []models.User
+	Posts      []FeedPost
+	Pagination Pagination
 }
 
 type CommunityView struct {
@@ -121,12 +127,15 @@ type ThreadView struct {
 
 type CommunityData struct {
 	Page
-	Community  *models.Community
-	Total      int64
-	Following  bool
-	Vista      string
-	Threads    []ThreadView
-	Pagination Pagination
+	Community       *models.Community
+	Total           int64
+	Members         int64
+	Following       bool
+	Vista           string
+	Threads         []ThreadView
+	Pagination      Pagination
+	TopContributors []UserWithPoints
+	PostErr         string
 }
 
 type ProfileStats struct {
@@ -150,7 +159,7 @@ type ProfileComment struct {
 	Points        int
 	CreatedAt     int64
 	PostTitle     string
-	PostKind      string
+	PostKind      models.PostKind
 	PostContent   string
 	CommunitySlug string
 	CommunityName string
@@ -180,4 +189,43 @@ type ErrorData struct {
 	Page
 	Code    int
 	Message string
+}
+
+// Datos tipados de los partials de acción (votos, seguir, guardar/ocultar):
+// un campo mal escrito falla al compilar en vez de al renderizar.
+type postVoteData struct {
+	Post voteView
+	CSRF string
+	Me   bool
+}
+
+type commentVoteData struct {
+	Comment voteView
+	CSRF    string
+	Me      bool
+}
+
+type followButtonData struct {
+	Username  string
+	Me        bool
+	IsSelf    bool
+	Following bool
+	CSRF      string
+}
+
+type followCommunityData struct {
+	Slug      string
+	Me        bool
+	Following bool
+	CSRF      string
+}
+
+type saveButtonData struct {
+	PostID uint
+	Saved  bool
+}
+
+type hideButtonData struct {
+	PostID uint
+	Hidden bool
 }

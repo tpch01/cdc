@@ -12,16 +12,47 @@ import (
 
 var errPostNotFound = errors.New("post no encontrado")
 
+// voteView es la vista mínima de los partials "vote"/"comment_vote": alcanza
+// con el id, los puntos y mi voto, así no hace falta releer ni enriquecer la
+// fila después de votar.
+type voteView struct {
+	ID     uint
+	Points int
+	MyVote int
+}
+
 // voteDelta decide qué hacer con un voto existente:
 // remove borra la fila, delta ajusta los puntos acumulados.
-func voteDelta(existing int, found bool, value int) (remove bool, delta int) {
-	if !found {
-		return false, value
-	}
+func voteDelta(existing, value int) (remove bool, delta int) {
 	if existing == value {
 		return true, -value
 	}
 	return false, 2 * value
+}
+
+// toggleVote aplica el toggle del usuario sobre una tabla de votos: crea el
+// voto si no existe, lo cambia si es opuesto o lo borra si repite el actual.
+func toggleVote[V any](tx *gorm.DB, where string, args []any, build func() *V, valueOf func(*V) int, value int) (remove bool, delta int, err error) {
+	var v V
+	e := tx.Where(where, args...).First(&v).Error
+	switch {
+	case errors.Is(e, gorm.ErrRecordNotFound):
+		if e := tx.Create(build()).Error; e != nil {
+			return false, 0, e
+		}
+		return false, value, nil
+	case e != nil:
+		return false, 0, e
+	}
+	remove, delta = voteDelta(valueOf(&v), value)
+	if remove {
+		if e := tx.Delete(&v).Error; e != nil {
+			return false, 0, e
+		}
+	} else if e := tx.Model(&v).Update("value", value).Error; e != nil {
+		return false, 0, e
+	}
+	return remove, delta, nil
 }
 
 func (s *Server) handleVote(w http.ResponseWriter, r *http.Request) {
@@ -47,6 +78,7 @@ func (s *Server) handleVote(w http.ResponseWriter, r *http.Request) {
 	}
 	postID := uint(id)
 
+	var view voteView
 	err = s.db.Transaction(func(tx *gorm.DB) error {
 		var n int64
 		if e := tx.Model(&models.Post{}).Where("id = ?", postID).Count(&n).Error; e != nil {
@@ -55,35 +87,25 @@ func (s *Server) handleVote(w http.ResponseWriter, r *http.Request) {
 		if n == 0 {
 			return errPostNotFound
 		}
-		var v models.Vote
-		err := tx.Where("post_id = ? AND user_id = ?", postID, user.ID).First(&v).Error
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			if e := tx.Create(&models.Vote{
-				PostID:    postID,
-				UserID:    user.ID,
-				Value:     value,
-				CreatedAt: models.Now(),
-			}).Error; e != nil {
-				return e
-			}
-			return tx.Model(&models.Post{}).Where("id = ?", postID).
-				UpdateColumn("points", gorm.Expr("points + ?", value)).Error
+		remove, delta, e := toggleVote[models.Vote](tx,
+			"post_id = ? AND user_id = ?", []any{postID, user.ID},
+			func() *models.Vote {
+				return &models.Vote{PostID: postID, UserID: user.ID, Value: value, CreatedAt: models.Now()}
+			},
+			func(v *models.Vote) int { return v.Value },
+			value)
+		if e != nil {
+			return e
 		}
-		if err != nil {
-			return err
-		}
-		remove, delta := voteDelta(v.Value, true, value)
+		view.MyVote = value
 		if remove {
-			if e := tx.Delete(&v).Error; e != nil {
-				return e
-			}
-		} else {
-			if e := tx.Model(&v).Update("value", value).Error; e != nil {
-				return e
-			}
+			view.MyVote = 0
 		}
-		return tx.Model(&models.Post{}).Where("id = ?", postID).
-			UpdateColumn("points", gorm.Expr("points + ?", delta)).Error
+		if e := tx.Model(&models.Post{}).Where("id = ?", postID).
+			UpdateColumn("points", gorm.Expr("points + ?", delta)).Error; e != nil {
+			return e
+		}
+		return tx.Raw("SELECT points FROM posts WHERE id = ?", postID).Scan(&view.Points).Error
 	})
 	if errors.Is(err, errPostNotFound) {
 		s.notFound(w, r)
@@ -93,21 +115,11 @@ func (s *Server) handleVote(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-
-	var post models.Post
-	if err := s.db.First(&post, postID).Error; err != nil {
-		s.notFound(w, r)
-		return
-	}
-	enriched, err := s.enrich([]models.Post{post}, user.ID)
-	if err != nil {
-		s.serverError(w, r, err)
-		return
-	}
-	data := map[string]any{
-		"Post": enriched[0],
-		"CSRF": tokenOf(s.secret, user.ID),
-		"Me":   true,
+	view.ID = postID
+	data := postVoteData{
+		Post: view,
+		CSRF: tokenOf(s.secret, user.ID),
+		Me:   true,
 	}
 	s.renderPartial(w, r, "vote", data, http.StatusOK)
 }

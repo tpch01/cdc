@@ -9,7 +9,10 @@ import (
 )
 
 func (s *Server) handleCommunity(w http.ResponseWriter, r *http.Request) {
-	slug := r.PathValue("slug")
+	s.renderCommunity(w, r, r.PathValue("slug"), r.URL.Query().Get("vista"), parsePage(r), "", http.StatusOK)
+}
+
+func (s *Server) renderCommunity(w http.ResponseWriter, r *http.Request, slug, vista string, page int, postErr string, status int) {
 	var com models.Community
 	if err := s.db.Where("slug = ?", slug).First(&com).Error; err != nil {
 		s.notFound(w, r)
@@ -19,17 +22,22 @@ func (s *Server) handleCommunity(w http.ResponseWriter, r *http.Request) {
 	following := false
 	if uid != 0 {
 		var n int64
-		s.db.Model(&models.CommunityFollow{}).
-			Where("user_id = ? AND community_id = ?", uid, com.ID).Count(&n)
+		if err := s.db.Model(&models.CommunityFollow{}).
+			Where("user_id = ? AND community_id = ?", uid, com.ID).Count(&n).Error; err != nil {
+			s.serverError(w, r, err)
+			return
+		}
 		following = n > 0
 	}
-	page := parsePage(r)
 	posts, total, err := s.communityPosts(com.ID, page, uid)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	p := pagination(page, total, "/c/"+slug)
+	if vista != "catalogo" {
+		vista = "lista"
+	}
+	p := pagination(page, total, communityURL(slug, vista))
 	if page > p.TotalPages {
 		s.notFound(w, r)
 		return
@@ -50,21 +58,55 @@ func (s *Server) handleCommunity(w http.ResponseWriter, r *http.Request) {
 			FeedPost: fp, Replies: fp.CommentCount, LastReplies: replies[fp.ID],
 		})
 	}
-	vista := r.URL.Query().Get("vista")
-	if vista != "catalogo" {
-		vista = "lista"
+	members, err := s.communityMembers(com.ID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	contribs, err := s.topCommunityContributors(com.ID, 5)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
 	}
 	data := CommunityData{
-		Page:       s.page(r, "#"+com.Name),
-		Community:  &com,
-		Total:      total,
-		Following:  following,
-		Vista:      vista,
-		Threads:    threads,
-		Pagination: p,
+		Page:            s.page(r, "#"+com.Name),
+		Community:       &com,
+		Total:           total,
+		Members:         members,
+		Following:       following,
+		Vista:           vista,
+		Threads:         threads,
+		Pagination:      p,
+		TopContributors: contribs,
+		PostErr:         postErr,
 	}
 	data.Nav = "comunidades"
-	s.render(w, r, "community", data, http.StatusOK)
+	if err := s.siteSidebarData(r, &data.Page); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	s.render(w, r, "community", data, status)
+}
+
+func (s *Server) communityMembers(communityID uint) (int64, error) {
+	var n int64
+	err := s.db.Model(&models.CommunityFollow{}).
+		Where("community_id = ?", communityID).
+		Count(&n).Error
+	return n, err
+}
+
+func (s *Server) topCommunityContributors(communityID uint, limit int) ([]UserWithPoints, error) {
+	var out []UserWithPoints
+	err := s.db.Model(&models.User{}).
+		Select("users.*, COALESCE(SUM(posts.points), 0) AS karma").
+		Joins("JOIN posts ON posts.author_id = users.id").
+		Where("posts.community_id = ?", communityID).
+		Group("users.id").
+		Order("karma DESC, users.id ASC").
+		Limit(limit).
+		Scan(&out).Error
+	return out, err
 }
 
 func (s *Server) handleCommunityFollow(w http.ResponseWriter, r *http.Request) {
@@ -93,11 +135,20 @@ func (s *Server) handleCommunityFollow(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	data := map[string]any{
-		"Slug":      com.Slug,
-		"Me":        true,
-		"Following": following,
-		"CSRF":      tokenOf(s.secret, user.ID),
+	data := followCommunityData{
+		Slug:      com.Slug,
+		Me:        true,
+		Following: following,
+		CSRF:      tokenOf(s.secret, user.ID),
 	}
 	s.renderPartial(w, r, "follow_community_button", data, http.StatusOK)
+}
+
+// communityURL es la base del pager: conserva la vista para que paginar el
+// catálogo no vuelva a la lista.
+func communityURL(slug, vista string) string {
+	if vista == "catalogo" {
+		return "/c/" + slug + "?vista=catalogo"
+	}
+	return "/c/" + slug
 }

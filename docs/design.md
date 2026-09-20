@@ -1,6 +1,6 @@
 # Diseño de cdc — "tablón"
 
-Híbrido: **Taringa** (listas densas, puntos, tops, estadísticas) + **Reddit** (votos, hilos anidados, karma, comunidades) + **estética 4chan viejo** (Yotsuba: fondo crema, bloques melocotón, tipografía chica, links azules, números de post, quotelinks, greentext).
+Híbrido: **Taringa** (listas densas, puntos, tops, estadísticas) + **Reddit** (votos, hilos anidados, karma, comunidades) + **piel retro 4chan** (tipografía chica, links azules, números de post, quotelinks, greentext) con **paleta azul moderna** (fondo azul claro, acentos `#2563EB`).
 
 Este documento es la fuente de verdad visual y de interacción. Si algo no está acá, se define acá antes de programarlo.
 
@@ -8,20 +8,59 @@ Este documento es la fuente de verdad visual y de interacción. Si algo no está
 
 | Token | Valor | Uso |
 |---|---|---|
-| `--color-fondo` | `#FFFFEE` | fondo de página |
-| `--color-bloque` | `#F0E0D6` | bloques de post/respuesta |
-| `--color-bloque-hover` | `#F7E7DE` | hover de filas |
-| `--color-borde` | `#D9BFB7` | bordes de 1px |
-| `--color-titulo` | `#800000` | títulos, logo, headers |
-| `--color-link` | `#0000EE` | links |
-| `--color-visitado` | `#551A8B` | links visitados |
-| `--color-link-hover` | `#FF0000` | hover de links |
+| `--color-fondo` | `#EFF6FF` | fondo de página |
+| `--color-bloque` | `#DBEAFE` | bloques de post/respuesta |
+| `--color-bloque-hover` | `#BFDBFE` | hover de filas |
+| `--color-borde` | `#93C5FD` | bordes de 1px |
+| `--color-titulo` | `#2563EB` | títulos, logo, headers |
+| `--color-link` | `#2563EB` | links |
+| `--color-link-hover` | `#1D4ED8` | hover de links |
+| `--color-visitado` | `#6D28D9` | links visitados |
 | `--color-nombre` | `#117743` | nombres de usuario (rango base) |
 | `--color-greentext` | `#789922` | líneas que empiezan con `>` |
 | `--color-alerta` | `#AF0A0F` | errores y puntos negativos |
 | `--color-tinta` | `#000000` | texto |
 
 Sin sombras, sin border-radius, bordes de 1px. Tipografía base 13px/1.35 (`Verdana, Geneva, Tahoma, sans-serif`); metadatos y números en mono 11px.
+
+### Temas y modo oscuro
+
+Las paletas se definen como overrides de los tokens: `.tema-{id}` en `<html>` cambia la paleta clara, y `.tema-{id}.dark` aplica el modo oscuro **del mismo tema** (por especificidad CSS gana sobre el `.dark` base de `azul`). Ambos los gestiona `theme.js` según `data-tema` y `data-theme` del `<html>`.
+
+**Temas** (paleta clara, cookie `cdc_tema`):
+
+| Tema | Tokens clave |
+|---|---|
+| `azul` (default) | los de `@theme` arriba |
+| `yotsuba` | fondo `#FFFFEE`, bloque `#F0E0D6`, título `#800000`, link `#0000EE` |
+| `verde` | fondo `#F0FDF4`, bloque `#DCFCE7`, título `#166534` |
+| `morado` | fondo `#FAF5FF`, bloque `#F3E8FF`, título `#7C3AED` |
+| `burichan` | fondo `#D6DAF0`, bloque `#E4E7F5`, título `#0F0C5A` |
+| `rojo` | fondo `#FFF5F5`, bloque `#FED7D7`, título `#B91C1C` |
+| `rosa` | fondo `#FDF2F8`, bloque `#FCE7F3`, título `#BE185D` |
+| `gris` | fondo `#F4F4F5`, bloque `#E4E4E7`, título `#18181B` |
+| `cafe` | fondo `#FAF6F1`, bloque `#EDE0D0`, título `#6B4F2E` |
+| `naranja` | fondo `#FFF7ED`, bloque `#FFEDD5`, título `#C2410C` |
+
+**Modo oscuro** (cookie `cdc_theme` `auto`\|`claro`\|`oscuro`): cada tema define su paleta oscura en `.tema-{id}.dark` manteniendo su identidad de color (ej. yotsuba oscuro cálido, verde oscuro esmeralda, rojo oscuro carmesí, gris monocromo). La tabla de abajo muestra el base `azul`:
+
+| Token | Valor oscuro (azul) |
+|---|---|
+| `--color-fondo` | `#0B1322` |
+| `--color-bloque` | `#182741` |
+| `--color-bloque-hover` | `#22345A` |
+| `--color-borde` | `#2E4168` |
+| `--color-titulo` | `#60A5FA` |
+| `--color-link` | `#60A5FA` |
+| `--color-link-hover` | `#93C5FD` |
+| `--color-visitado` | `#A78BFA` |
+| `--color-nombre` | `#4ADE80` |
+| `--color-greentext` | `#A3E635` |
+| `--color-alerta` | `#F87171` |
+| `--color-white` | `#142033` (superficies `bg-white`) |
+| `--color-tinta` | `#E2E8F0` |
+
+Preferencias del usuario en cookies `cdc_tema` (paleta) y `cdc_theme` (modo), editables en `/settings`. `auto` sigue `prefers-color-scheme` con escucha en vivo. Cada tema tiene su propio modo oscuro. Covers e identicons (SVG) mantienen su fondo claro por diseño.
 
 **Rangos** (derivados del karma, `SUM(posts.points)`):
 
@@ -31,13 +70,13 @@ Sin sombras, sin border-radius, bordes de 1px. Tipografía base 13px/1.35 (`Verd
 | Aprendiz | 10–99 | `#117743` |
 | Colaborador | 100–499 | `#0B5FA5` |
 | Veterano | 500–1999 | `#AF0A0F` |
-| Leyenda | 2000+ | `#800000` |
+| Leyenda | 2000+ | `#2563EB` |
 
 ## 2. Componentes
 
 | Clase | Descripción |
 |---|---|
-| `.site-header` | barra superior **sticky**: logo, nav por secciones, buscador, publicar, usuario |
+| `.site-header` | barra superior **sticky**: logo, nav por secciones, buscador, ajustes, usuario |
 | `.nav-link` | sección del header; `[aria-current=page]` marca la activa |
 | `.post-titlebar` | franja bordó con título, para cajas de login/registro |
 | `.post` | bloque melocotón con borde: OP del hilo |
@@ -62,7 +101,7 @@ Sin sombras, sin border-radius, bordes de 1px. Tipografía base 13px/1.35 (`Verd
 ## 3. Reglas de contenido
 
 - Los cuerpos se **escapan primero** y después se decoran: greentext por línea y linkificado de `>>123` (solo dígitos). Nunca se inyecta HTML del usuario.
-- Los `>>123` apuntan a `#c{id}` del mismo hilo; si el comentario no está en la página, se resuelve navegando.
+- Los `>>123` apuntan a `#c{id}` del mismo hilo; en vistas sin el hilo completo (perfil) usan `bodyIn` y apuntan a `/posts/{id}#c{id}`.
 - El formulario de respuesta acepta `?quote=123` y precarga `>>123` en el textarea (sin JS).
 
 ## 4. Wireframes
@@ -71,7 +110,7 @@ Sin sombras, sin border-radius, bordes de 1px. Tipografía base 13px/1.35 (`Verd
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│ cdc.  Posts Comunidades Tops   [buscar…________]   [+ publicar] @yo  │ ← sticky
+│ cdc.  Posts Comunidades Tops   [buscar…________]     [ajustes] @yo     │ ← sticky
 ├──────────────────────────────────────────────────────────────────────┤
 │ …                                                                    │
 ├──────────────────────────────────────────────────────────────────────┤
@@ -86,7 +125,7 @@ Sin sombras, sin border-radius, bordes de 1px. Tipografía base 13px/1.35 (`Verd
 ┌ tu perfil ────────┐  [recientes] destacados activos siguiendo   ┌ estadísticas ──┐
 │ ▣ @user           │  ▣ Título del post          12 pts · 3 com  │ miembros/posts │
 │   Novato · 12 pts │    @user · #board · hace 2 h                ├ top usuarios ──┤
-│ [perfil][publicar]│  ▣ Otro título                    4 pts    │ 1 @user  12pts │
+│ [perfil]           │  ▣ Otro título                    4 pts    │ 1 @user  12pts │
 ├ siguiendo ────────┤    @otro · #board · hace 4 h                │ … ver /tops    │
 │ @a @b …           │  …                                          ├ boards ────────┤
 ├ mis comunidades ──┤                                             │ #arte #humor   │
@@ -183,9 +222,10 @@ overview → posts:        ▣ fila de post…                          12 pts �
 | Votar comentario | `POST /comments/{id}/vote?dir=up\|down` (HTMX) | partial `comment_vote` |
 | Guardar / ocultar | `POST /posts/{id}/save`, `POST /posts/{id}/hide` (HTMX) | partial `save_button`/`hide_button`; vacío si el target es la fila |
 | Seguir usuario/comunidad | `POST /u/{username}/follow`, `POST /c/{slug}/follow` | partials |
-| Publicar post | `POST /posts` | 303: cortos a `/`, largos a `/posts/{id}` |
+| Publicar post | `POST /posts` (con `community_id` válido) | 303: cortos a `/c/{slug}`, largos a `/posts/{id}`; sin comunidad → 422 |
 | Comentar | `POST /posts/{id}/comments` (con `parent_id` y `csrf`) | 303 al hilo |
-| Paginar | `GET /?tab=…&pagina=N`, `GET /c/{slug}?pagina=N`, `GET /u/{u}?tab=…&pagina=N` | página completa numerada |
+| Cambiar tema | `POST /settings` (`tema=azul\|yotsuba\|verde\|morado\|burichan\|rojo\|rosa\|gris\|cafe\|naranja`, `theme=auto\|claro\|oscuro`) | 303 a `/settings` (cookies `cdc_tema`/`cdc_theme`) |
+| Paginar | `GET /?tab=…&pagina=N`, `GET /c/{slug}?pagina=N`, `GET /u/{u}?tab=…&pagina=N`, `GET /buscar?q=…&pagina=N` | página completa numerada |
 
 ## 6. Datos
 
@@ -199,7 +239,7 @@ overview → posts:        ▣ fila de post…                          12 pts �
 
 ## 7. Accesibilidad y contraste
 
-- Texto principal `#000` sobre `#FFFFEE`/`#F0E0D6`: AA/AAA.
-- Links azules `#0000EE` sobre fondos claros: AA.
+- Texto principal `#000` sobre `#EFF6FF`/`#DBEAFE`: AA/AAA.
+- Links azules `#2563EB` sobre `#EFF6FF`: AA; sobre bloques `#DBEAFE` se usa el tono hover `#1D4ED8` (AA).
 - El greentext oliva es decorativo; el contenido sigue siendo legible como texto.
 - Foco visible heredado (`outline`), botones con `aria-label`, votos con `aria-pressed`, pager con `aria-current`.

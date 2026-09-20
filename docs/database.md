@@ -13,11 +13,11 @@ PRAGMA synchronous = NORMAL;    -- durabilidad correcta con WAL, sin fsync de m�
 PRAGMA busy_timeout = 5000;     -- espera en vez de SQLITE_BUSY
 ```
 
-GORM: `MaxOpenConns(1)` — un solo escritor, WAL cubre las lecturas. Timestamps como **INTEGER unix** (`models.Now()`).
+Los pragmas se aplican en `Open` y `foreign_keys(1)` viaja además en el DSN (`_pragma=…`), para que valga en cada conexión nueva del pool. GORM: `MaxOpenConns(1)` — un solo escritor, WAL cubre las lecturas. Timestamps como **INTEGER unix** (`models.Now()`).
 
 ## 2. Esquema (DDL efectivo)
 
-Generado por GORM AutoMigrate + CHECK constraints declaradas en los modelos + índices explícitos. Equivalente a:
+Generado por GORM AutoMigrate + CHECK constraints declaradas en los modelos + índices explícitos. Los `REFERENCES` de este bloque describen el diseño previsto: AutoMigrate no emite FOREIGN KEY (los modelos no declaran relaciones), así que v1 garantiza la integridad en la aplicación (ADR-15). `PRAGMA foreign_keys=ON` viaja en el DSN, listo para cuando se declaren las constraints. Equivalente a:
 
 ```sql
 CREATE TABLE users (
@@ -119,6 +119,7 @@ CREATE INDEX idx_posts_popular ON posts(points DESC, id DESC);          -- feed 
 CREATE INDEX idx_posts_bump    ON posts(last_comment_at DESC, id DESC); -- feed "activos" y boards
 CREATE INDEX idx_posts_author  ON posts(author_id, created_at DESC);    -- perfil de usuario
 CREATE INDEX idx_posts_comm    ON posts(community_id, created_at DESC); -- página de comunidad
+CREATE INDEX idx_posts_comm_bump ON posts(community_id, last_comment_at DESC, id DESC); -- boards (orden por bump)
 CREATE INDEX idx_votes_user    ON votes(user_id);                       -- "mis votos" / reversión
 CREATE INDEX idx_follows_followee ON follows(followee_id);              -- contador de seguidores
 CREATE INDEX idx_comments_post ON comments(post_id, created_at);        -- hilo de respuestas
@@ -133,7 +134,7 @@ Los índices se crean con `CREATE INDEX IF NOT EXISTS` tras el AutoMigrate; el t
 
 ## 4. Transacción crítica: el voto
 
-`handleVote` y `handleCommentVote` (internal/server/votes.go y comment_votes.go) ejecutan en una única transacción GORM, compartiendo `voteDelta`:
+`handleVote` y `handleCommentVote` (internal/server/votes.go y comment_votes.go) ejecutan en una única transacción GORM, compartiendo `voteDelta` y `toggleVote`:
 
 | Estado previo | Acción | Delta de puntos |
 |---|---|---|
@@ -141,11 +142,11 @@ Los índices se crean con `CREATE INDEX IF NOT EXISTS` tras el AutoMigrate; el t
 | Voto igual (toggle off) | `DELETE …` | `-value` |
 | Voto opuesto (up→down) | `UPDATE … SET value` | `2*value` (resta 2) |
 
-En todos los casos: `UPDATE posts/comments SET points = points + delta WHERE id = ?` en la misma transacción. **Consistencia garantizada:** nunca hay un voto sin su ajuste de puntos, ni viceversa. Al comentar también se actualiza `posts.last_comment_at` (bump) en la misma transacción.
+En todos los casos: `UPDATE posts/comments SET points = points + delta WHERE id = ?` en la misma transacción. **Consistencia garantizada:** nunca hay un voto sin su ajuste de puntos, ni viceversa. La respuesta HTMX arma la vista mínima (`voteView`) con los puntos leídos en la misma transacción, sin releer ni enriquecer la entidad. Al comentar también se actualiza `posts.last_comment_at` (bump) en la misma transacción.
 
 ## 4b. Guardados y ocultos
 
-`handleSave` y `handleHide` (internal/server/saves.go) también usan transacciones con `toggleRow`: crean o borran la fila en `saved_posts`/`hidden_posts`. Ocultar además excluye el post de feeds, boards y búsqueda mediante `posts.id NOT IN (SELECT post_id FROM hidden_posts WHERE user_id = ?)`. El estado se resuelve por lote en `enrich`.
+`handleSave` y `handleHide` (internal/server/saves.go) también usan transacciones con `toggleRow`: crean o borran la fila en `saved_posts`/`hidden_posts` (el create usa `ON CONFLICT DO NOTHING`, idempotente ante requests simultáneos). Ocultar además excluye el post de feeds, boards y búsqueda mediante `posts.id NOT IN (SELECT post_id FROM hidden_posts WHERE user_id = ?)`. El estado se resuelve por lote en `enrich`.
 
 ## 5. Paginación numerada
 
@@ -177,4 +178,4 @@ Para v2 (cuando haya datos reales en producción):
 
 ## 8. Seed
 
-`db.Seed` es idempotente (no-op si ya hay usuarios): 6 usuarios demo (contraseña `demo1234`, con `last_seen` reciente), 4 comunidades, 15 posts mixtos, 14 votos, 4 follows, 5 comentarios (incluye una respuesta anidada con quotelink) y 4 votos de comentarios. Al final **recalcula** `posts.points`, `comments.points` y `posts.last_comment_at` para garantizar consistencia de los datos denormalizados.
+`db.Seed` solo corre con `CDC_DEV=1` (ADR-14) y es idempotente (no-op si ya hay usuarios): 6 usuarios demo (contraseña `demo1234`, con `last_seen` reciente), 4 comunidades, 15 posts mixtos, 14 votos, 4 follows, 5 comentarios (incluye una respuesta anidada con quotelink) y 4 votos de comentarios. Al final **recalcula** `posts.points`, `comments.points` y `posts.last_comment_at` para garantizar consistencia de los datos denormalizados.

@@ -70,7 +70,7 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 
 **Contexto:** Evitar almacenamiento de imágenes, uploads y procesamiento de archivos.
 
-**Decisión:** `GET /avatars/{username}.svg` genera un SVG 5×5 simétrico determinístico (SHA-256 del username → bits → celdas en paleta damasco) con `Cache-Control: public, max-age=86400`.
+**Decisión:** `GET /avatars/{username}.svg` genera un SVG 5×5 simétrico determinístico (SHA-256 del username → bits → celdas en paleta azul) con `Cache-Control: public, max-age=86400`.
 
 **Consecuencias:** Cero bytes de imágenes almacenados; el mismo usuario siempre tiene el mismo avatar; el SVG se genera en ~microsegundos. Los identicons no cambian si el username es estable.
 
@@ -113,3 +113,53 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 **Decisión:** Tablas `saved_posts` y `hidden_posts` con PK compuesta `(user_id, post_id)` y `created_at`, más índices `(user_id, created_at DESC)` para listar ordenado. Las acciones son toggles (`POST /posts/{id}/save|hide`) con respuesta HTMX que depende del target: partial del botón, o vacío para remover la fila. Ocultar agrega `posts.id NOT IN (SELECT post_id FROM hidden_posts WHERE user_id = ?)` a feeds, boards y búsqueda. Las pestañas `upvoted/downvoted/hidden/saved` del perfil son privadas del dueño.
 
 **Consecuencias:** El estado de guardado/oculto se resuelve por lote en `enrich` (2 queries extra solo con sesión). El filtrado con subconsulta usa el índice por `(user_id, post_id)` de la PK. El post oculto sigue accesible por URL y en tu perfil. Si en v2 se agregan "reportes" o "historial", conviene un modelo de interacciones unificado.
+
+## ADR-12: Temas y modo oscuro por override de tokens + cookies
+
+**Estado:** aceptada
+
+**Contexto:** Se pidió modo oscuro con elección `auto/claro/oscuro` y luego múltiples temas de paleta. Toda la UI usa tokens CSS (`--color-*`) vía Tailwind v4, así que agregar variantes `dark:` por componente duplicaría el CSS sin necesidad.
+
+**Decisión:** Cada paleta se define como un bloque `.tema-{id}` que sobreescribe los tokens (fondo, bloque, borde, título, link, etc.); `azul` es el default de `@theme` y no necesita clase propia. El modo oscuro es por tema: el bloque base `.dark` es el oscuro de `azul` y cada tema lo sobreescribe con `.tema-{id}.dark` (mayor especificidad), manteniendo su identidad de color. `theme.js` (sin `defer`, en `<head>`) lee `data-tema` y `data-theme` del `<html>`, agrega la clase `.tema-{id}` y alterna `.dark`; en `auto` sigue `prefers-color-scheme` con `matchMedia` en vivo. El server setea ambas desde las cookies `cdc_tema` (paleta) y `cdc_theme` (modo), y `POST /settings` valida los valores, setea las cookies (`HttpOnly`, `SameSite=Lax`, 1 año) y responde 303 (PRG).
+
+**Consecuencias:** Cero migraciones ni tabla nueva; funciona para anónimos y logueados. `bg-white` y colores hardcodeados se mapearon a tokens/overrides `.dark`. Las cookies no van firmadas: manipularlas solo cambia la apariencia del navegador, sin impacto de seguridad. Agregar un tema nuevo requiere definir `.tema-{id}` y `.tema-{id}.dark` en el CSS y sumar el id a la lista `temas` de `settings.go`. Covers e identicons SVG mantienen su fondo claro por diseño.
+
+## ADR-13: X-Forwarded-For solo con proxy confiable
+
+**Estado:** aceptada
+
+**Contexto:** El rate limit de login/registro identificaba al cliente por el primer salto de `X-Forwarded-For` sin verificar el origen del header: rotarlo esquivaba el límite y además inflaba el mapa de IPs del limitador.
+
+**Decisión:** `CDC_TRUST_PROXY=1` habilita leer `X-Forwarded-For`; sin la variable se usa siempre `RemoteAddr`. El limitador acota su mapa (barrido y reset si supera 2048 entradas).
+
+**Consecuencias:** Detrás de un reverse proxy hay que activar `CDC_TRUST_PROXY=1` o el límite verá la IP del proxy. Con la variable apagada, falsificar XFF no evita el límite.
+
+## ADR-14: Datos demo solo con CDC_DEV=1
+
+**Estado:** aceptada
+
+**Contexto:** El seed corría en cada arranque con la base vacía, creando 6 cuentas con contraseña conocida (`admin`/`demo1234`) incluso en un deploy real.
+
+**Decisión:** `db.Seed` solo se ejecuta con `CDC_DEV=1` (lo setean `make run` y `make dev`). En producción la base arranca vacía y sin usuarios.
+
+**Consecuencias:** Un deploy real ya no queda con cuentas públicas. Para datos demo en Docker alcanza con `-e CDC_DEV=1`. El seed sigue siendo idempotente.
+
+## ADR-15: Integridad referencial en la aplicación (sin FOREIGN KEY en v1)
+
+**Estado:** aceptada
+
+**Contexto:** El DDL documentado asumía constraints `REFERENCES`, pero los modelos GORM no declaran relaciones y AutoMigrate no emite FOREIGN KEY. Además, `PRAGMA foreign_keys` es por conexión y se reseteaba al reciclar la conexión del pool.
+
+**Decisión:** v1 mantiene la integridad en la capa de aplicación (no hay borrado de entidades, solo de filas propias: votos, follows, guardados y ocultos). El pragma se fija en el DSN (`_pragma=foreign_keys(1)`) para que valga en cada conexión nueva, y `docs/database.md` documenta el esquema como diseño previsto, no como DDL efectivo. Declarar relaciones y constraints queda para cuando existan migraciones versionadas (ADR-5).
+
+**Consecuencias:** Nada impide a nivel SQLite insertar filas huérfanas si un handler lo hiciera mal; los tests cubren los caminos actuales. Al adoptar migraciones se pueden agregar las constraints con rebuild de tablas.
+
+## ADR-16: Publicar solo dentro de una comunidad
+
+**Estado:** aceptada
+
+**Contexto:** El composer vivía en el home y permitía publicar sin comunidad. El rediseño de rails lo movió a las páginas de board (donde la comunidad viene fija) y dejó caminos muertos: el selector "sin comunidad" de `composer.html`, `renderFeedError` mostrando el error en el feed sin formulario, y docs que seguían mostrando `[+ publicar]`.
+
+**Decisión:** Todo post se publica dentro de una comunidad. `POST /posts` exige un `community_id` válido (422 si falta o no existe) y el composer solo se renderiza en `/c/{slug}`. Los cortos redirigen a `/c/{slug}`, los largos a `/posts/{id}`, y cualquier error de validación se muestra en el board con el composer a mano. Se eliminan `renderFeedError`, `FeedData.PostErr` y `Page.Communities`.
+
+**Consecuencias:** Desaparece publicar cortos sin comunidad desde la UI (el feed general se arma con los posts de todos los boards, como en Reddit). Menos código muerto y un único camino de error. Si en v2 se quiere publicar "suelto", hay que reintroducir el composer con selector y actualizar este ADR.
