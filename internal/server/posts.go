@@ -57,7 +57,7 @@ func (s *Server) handlePublish(w http.ResponseWriter, r *http.Request) {
 
 	now := models.Now()
 	post := models.Post{
-		AuthorID: user.ID, Kind: kind, Title: title, Content: content,
+		AuthorID: user.ID, Kind: models.PostKind(kind), Title: title, Content: content,
 		LastCommentAt: now, CreatedAt: now,
 	}
 	var comSlug string
@@ -179,7 +179,7 @@ func (s *Server) handlePostDetail(w http.ResponseWriter, r *http.Request) {
 }
 
 func postTitle(p FeedPost) string {
-	if p.Kind == "long" && p.Title != "" {
+	if p.Kind == models.KindLong && p.Title != "" {
 		return p.Title
 	}
 	return "post de @" + p.AuthorUsername

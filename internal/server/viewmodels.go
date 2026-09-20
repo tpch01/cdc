@@ -160,7 +160,7 @@ type ProfileComment struct {
 	Points        int
 	CreatedAt     int64
 	PostTitle     string
-	PostKind      string
+	PostKind      models.PostKind
 	PostContent   string
 	CommunitySlug string
 	CommunityName string

@@ -44,36 +44,19 @@ func (s *Server) handleCommentVote(w http.ResponseWriter, r *http.Request) {
 		if n == 0 {
 			return errCommentNotFound
 		}
-		var delta int
-		var v models.CommentVote
-		e := tx.Where("comment_id = ? AND user_id = ?", commentID, user.ID).First(&v).Error
-		switch {
-		case errors.Is(e, gorm.ErrRecordNotFound):
-			if e := tx.Create(&models.CommentVote{
-				CommentID: commentID,
-				UserID:    user.ID,
-				Value:     value,
-				CreatedAt: models.Now(),
-			}).Error; e != nil {
-				return e
-			}
-			delta, view.MyVote = value, value
-		case e != nil:
+		remove, delta, e := toggleVote[models.CommentVote](tx,
+			"comment_id = ? AND user_id = ?", []any{commentID, user.ID},
+			func() *models.CommentVote {
+				return &models.CommentVote{CommentID: commentID, UserID: user.ID, Value: value, CreatedAt: models.Now()}
+			},
+			func(v *models.CommentVote) int { return v.Value },
+			value)
+		if e != nil {
 			return e
-		default:
-			remove, d := voteDelta(v.Value, value)
-			delta = d
-			if remove {
-				if e := tx.Delete(&v).Error; e != nil {
-					return e
-				}
-				view.MyVote = 0
-			} else {
-				if e := tx.Model(&v).Update("value", value).Error; e != nil {
-					return e
-				}
-				view.MyVote = value
-			}
+		}
+		view.MyVote = value
+		if remove {
+			view.MyVote = 0
 		}
 		if e := tx.Model(&models.Comment{}).Where("id = ?", commentID).
 			UpdateColumn("points", gorm.Expr("points + ?", delta)).Error; e != nil {

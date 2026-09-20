@@ -19,12 +19,20 @@ type Community struct {
 	CreatedAt   int64  `gorm:"not null"`
 }
 
+// PostKind distingue posts cortos (sin título) de largos (título + cuerpo).
+type PostKind string
+
+const (
+	KindShort PostKind = "short"
+	KindLong  PostKind = "long"
+)
+
 type Post struct {
-	ID            uint   `gorm:"primaryKey"`
-	AuthorID      uint   `gorm:"not null"`
-	Kind          string `gorm:"not null;size:5;check:kind_chk,kind IN ('short','long')"`
-	Title         string `gorm:"size:120"`
-	Content       string `gorm:"not null"`
+	ID            uint     `gorm:"primaryKey"`
+	AuthorID      uint     `gorm:"not null"`
+	Kind          PostKind `gorm:"not null;size:5;check:kind_chk,kind IN ('short','long')"`
+	Title         string   `gorm:"size:120"`
+	Content       string   `gorm:"not null"`
 	CommunityID   *uint
 	Points        int   `gorm:"not null;default:0"`
 	LastCommentAt int64 `gorm:"not null;default:0"`
