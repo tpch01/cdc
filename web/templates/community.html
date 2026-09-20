@@ -19,7 +19,7 @@
       <a class="catalog-item" href="/posts/{{.ID}}">
         <img class="thumb w-full" src="{{cover .ID}}" alt="">
         <div class="mt-1 text-xs font-bold">{{if eq .Kind "long"}}{{preview .Title 60}}{{else}}{{preview .Content 60}}{{end}}</div>
-        <div class="meta">R: {{num .Replies}} · {{num .Points}} pts</div>
+        <div class="meta">R: {{num .CommentCount}} · {{num .Points}} pts</div>
       </a>
       {{else}}<p class="empty">este board no tiene hilos todavía</p>{{end}}
     </div>

@@ -49,7 +49,6 @@ type PageLink struct {
 }
 
 type Pagination struct {
-	Page       int
 	TotalPages int
 	Links      []PageLink
 	PrevURL    string
@@ -61,7 +60,7 @@ func pagination(page int, total int64, baseURL string) Pagination {
 	if totalPages < 1 {
 		totalPages = 1
 	}
-	p := Pagination{Page: page, TotalPages: totalPages}
+	p := Pagination{TotalPages: totalPages}
 	if page > 1 {
 		p.PrevURL = pageURL(baseURL, page-1)
 	}

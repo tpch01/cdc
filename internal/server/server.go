@@ -18,7 +18,6 @@ type Server struct {
 	db         *gorm.DB
 	tmpls      map[string]*template.Template
 	secret     []byte
-	mux        *http.ServeMux
 	handler    http.Handler
 	authLimit  *ipLimiter
 	trustProxy bool
@@ -78,7 +77,6 @@ func NewServer(gdb *gorm.DB, secret []byte, opts Options) *Server {
 	mux.Handle("GET /static/", s.staticHandler())
 	mux.HandleFunc("/", s.notFound)
 
-	s.mux = mux
 	s.handler = s.withMiddleware(mux)
 	return s
 }
