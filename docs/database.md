@@ -142,7 +142,7 @@ Los índices se crean con `CREATE INDEX IF NOT EXISTS` tras el AutoMigrate; el t
 | Voto igual (toggle off) | `DELETE …` | `-value` |
 | Voto opuesto (up→down) | `UPDATE … SET value` | `2*value` (resta 2) |
 
-En todos los casos: `UPDATE posts/comments SET points = points + delta WHERE id = ?` en la misma transacción. **Consistencia garantizada:** nunca hay un voto sin su ajuste de puntos, ni viceversa. Al comentar también se actualiza `posts.last_comment_at` (bump) en la misma transacción.
+En todos los casos: `UPDATE posts/comments SET points = points + delta WHERE id = ?` en la misma transacción. **Consistencia garantizada:** nunca hay un voto sin su ajuste de puntos, ni viceversa. La respuesta HTMX arma la vista mínima (`voteView`) con los puntos leídos en la misma transacción, sin releer ni enriquecer la entidad. Al comentar también se actualiza `posts.last_comment_at` (bump) en la misma transacción.
 
 ## 4b. Guardados y ocultos
 
