@@ -87,8 +87,11 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 	}
 	if me != nil && !isSelf {
 		var n int64
-		s.db.Model(&models.Follow{}).
-			Where("follower_id = ? AND followee_id = ?", me.ID, u.ID).Count(&n)
+		if err := s.db.Model(&models.Follow{}).
+			Where("follower_id = ? AND followee_id = ?", me.ID, u.ID).Count(&n).Error; err != nil {
+			s.serverError(w, r, err)
+			return
+		}
 		data.Following = n > 0
 	}
 	for _, t := range profileTabDefs {

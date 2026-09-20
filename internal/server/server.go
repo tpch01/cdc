@@ -3,6 +3,7 @@ package server
 import (
 	"html/template"
 	"net/http"
+	"strings"
 
 	"gorm.io/gorm"
 
@@ -21,9 +22,16 @@ type Server struct {
 	handler    http.Handler
 	authLimit  *ipLimiter
 	trustProxy bool
+	baseURL    string
 }
 
-func NewServer(gdb *gorm.DB, secret []byte, trustProxy bool) *Server {
+// Options ajusta el comportamiento del servidor según el deploy.
+type Options struct {
+	TrustProxy bool   // confiar en X-Forwarded-For (detrás de un proxy propio)
+	BaseURL    string // URL pública para robots/sitemap (vacío: se deriva del request)
+}
+
+func NewServer(gdb *gorm.DB, secret []byte, opts Options) *Server {
 	tmpls, err := newTemplates()
 	if err != nil {
 		panic(err)
@@ -33,7 +41,8 @@ func NewServer(gdb *gorm.DB, secret []byte, trustProxy bool) *Server {
 		tmpls:      tmpls,
 		secret:     secret,
 		authLimit:  newIPLimiter(authLimitMax, authLimitWindow),
-		trustProxy: trustProxy,
+		trustProxy: opts.TrustProxy,
+		baseURL:    strings.TrimRight(opts.BaseURL, "/"),
 	}
 	mux := http.NewServeMux()
 

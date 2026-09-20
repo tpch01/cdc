@@ -85,7 +85,7 @@ Cuatro endpoints devuelven partials (HTML fragmentado, no JSON); la navegación 
 | Comentar | `POST /posts/{id}/comments` (con `parent_id` opcional) | 303 al ancla `#c{id}` | — (sin HTMX) |
 | Paginar | `GET /?tab=…&pagina=N`, `GET /c/{slug}?pagina=N` | página completa numerada | — |
 
-**Criterio `HX-Request`:** solo los votos y los botones de seguir devuelven partials. Los formularios HTMX llevan el token CSRF en un input oculto que htmx serializa automáticamente. JavaScript propio mínimo: `static/js/htmx-errors.js` muestra en un toast (`#htmx-toast`) los errores 4xx/5xx de peticiones htmx, que htmx no swapea por defecto; `static/js/theme.js` aplica la paleta y el modo desde las cookies antes del primer paint (ADR-12).
+**Criterio `HX-Request`:** solo los votos y los botones de seguir devuelven partials. Los formularios HTMX llevan el token CSRF en un input oculto que htmx serializa automáticamente, y `method`/`action` equivalentes: sin JS el POST sigue siendo POST (no filtra el token por query). `hx-disabled-elt` + `.htmx-request` evitan el doble click. JavaScript propio mínimo: `static/js/htmx-errors.js` muestra en un toast (`#htmx-toast`) los errores 4xx/5xx de peticiones htmx, que htmx no swapea por defecto; `static/js/theme.js` aplica la paleta y el modo desde las cookies antes del primer paint (ADR-12).
 
 ## 5. Paginación numerada
 
@@ -139,7 +139,7 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 
 ## 9. Operación
 
-- **Config:** `CDC_PORT` (8080), `CDC_DB_PATH` (data/cdc.db), `CDC_SECRET` (secreto de firma; en dev se usa uno fijo con warning), `CDC_DEV=1` (secreto de ejemplo y seed demo) y `CDC_TRUST_PROXY=1` (rate limit detrás de un proxy propio). `Load()` valida puerto y rutas antes de arrancar.
+- **Config:** `CDC_PORT` (8080), `CDC_DB_PATH` (data/cdc.db), `CDC_SECRET` (secreto de firma; en dev se usa uno fijo con warning), `CDC_DEV=1` (secreto de ejemplo y seed demo), `CDC_TRUST_PROXY=1` (rate limit detrás de un proxy propio) y `CDC_BASE_URL` (URL pública para robots/sitemap). `Load()` valida puerto y rutas antes de arrancar.
 - **Build:** `make build` (genera CSS con Tailwind y compila el binario `./cdc`). Dev: `make dev` recompila y reinicia con `air` al cambiar código, templates o estáticos; tras tocar `web/static/css/input.css` hay que correr `make css` para regenerar el CSS. Docker: `Dockerfile` multi-stage con usuario no root y volumen `/data` para la BD.
 - **Shutdown:** SIGINT/SIGTERM drena requests (timeout 5 s), ejecuta `PRAGMA optimize` y cierra SQLite.
 - **CI:** GitHub Actions corre `go vet`, `go test -race` y `golangci-lint` (govet, staticcheck, ineffassign, unused).
@@ -147,7 +147,7 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 - **Presencia:** online = `last_seen >= now-300`; alimenta el bloque de estadísticas.
 - **Backups:** `sqlite3 data/cdc.db "VACUUM INTO 'backup.db'"` — seguro en caliente con WAL.
 - **Logs:** access log (método, path, duración), errores internos, eventos de registro/seed.
-- **SEO:** `GET /robots.txt` y `GET /sitemap.xml` (posts, usuarios y comunidades).
+- **SEO:** `GET /robots.txt` y `GET /sitemap.xml` (posts, usuarios y comunidades). La URL base sale de `CDC_BASE_URL` (si no está, del request) y ambos se cachean 1 h.
 
 ## 10. Sistema visual
 

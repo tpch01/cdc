@@ -34,8 +34,11 @@ func main() {
 	defer stop()
 
 	srv := &stdhttp.Server{
-		Addr:              ":" + cfg.Port,
-		Handler:           server.NewServer(gdb, cfg.Secret, cfg.TrustProxy),
+		Addr: ":" + cfg.Port,
+		Handler: server.NewServer(gdb, cfg.Secret, server.Options{
+			TrustProxy: cfg.TrustProxy,
+			BaseURL:    cfg.BaseURL,
+		}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      20 * time.Second,

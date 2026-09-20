@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"cdc/internal/models"
+	app "cdc/internal/server"
 )
 
 func TestRobotsTxt(t *testing.T) {
@@ -49,6 +50,9 @@ func TestSitemapXML(t *testing.T) {
 	if ct := res.Header.Get("Content-Type"); !strings.Contains(ct, "application/xml") {
 		t.Fatalf("content-type inesperado: %q", ct)
 	}
+	if cc := res.Header.Get("Cache-Control"); !strings.Contains(cc, "max-age=3600") {
+		t.Errorf("el sitemap debería ser cacheable: %q", cc)
+	}
 	for _, want := range []string{
 		"<urlset", "/u/autor", "/c/juegos", "/posts/" + itoa(id),
 	} {
@@ -57,6 +61,38 @@ func TestSitemapXML(t *testing.T) {
 				t.Errorf("sitemap debería contener %q", want)
 			}
 		})
+	}
+}
+
+func TestSEOBaseURLConfigured(t *testing.T) {
+	s, _ := newTestServerWith(t, app.Options{BaseURL: "https://cdc.example/"})
+	c, ts := newClient(t, s)
+
+	// Con CDC_BASE_URL definida, el header Host (del cliente) no manda.
+	req, _ := stdhttp.NewRequest("GET", ts+"/sitemap.xml", nil)
+	req.Host = "evil.example"
+	res, err := c.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	html := string(body)
+	if !strings.Contains(html, "https://cdc.example/") {
+		t.Fatalf("el sitemap debería usar CDC_BASE_URL; body: %.300s", html)
+	}
+	if strings.Contains(html, "evil.example") {
+		t.Fatal("el sitemap no debería depender del header Host")
+	}
+
+	res, err = c.Get(ts + "/robots.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	robots, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if !strings.Contains(string(robots), "https://cdc.example/sitemap.xml") {
+		t.Fatalf("robots.txt debería usar CDC_BASE_URL:\n%s", robots)
 	}
 }
 

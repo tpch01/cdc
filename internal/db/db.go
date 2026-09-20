@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"testing"
 
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
@@ -97,16 +96,6 @@ func Open(path string) (*gorm.DB, error) {
 		return nil, fmt.Errorf("backfill last_comment_at: %w", err)
 	}
 	return gdb, nil
-}
-
-func OpenTest(t *testing.T) *gorm.DB {
-	t.Helper()
-	gdb, err := Open(":memory:")
-	if err != nil {
-		t.Fatalf("abrir db de test: %v", err)
-	}
-	t.Cleanup(func() { _ = Close(gdb) })
-	return gdb
 }
 
 // Close ejecuta PRAGMA optimize (estadísticas del planner) y cierra la

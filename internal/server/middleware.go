@@ -13,7 +13,7 @@ import (
 )
 
 func (s *Server) withMiddleware(next http.Handler) http.Handler {
-	return withSecurityHeaders(s.withSession(s.withCSRF(s.withGzip(s.withRecover(logger(next))))))
+	return withSecurityHeaders(withBodyLimit(s.withSession(s.withCSRF(s.withGzip(s.withRecover(logger(next)))))))
 }
 
 const contentSecurityPolicy = "default-src 'self'; script-src 'self'; style-src 'self'; " +
@@ -36,6 +36,19 @@ func withSecurityHeaders(next http.Handler) http.Handler {
 // isHTTPS detecta TLS directo o terminado en un reverse proxy.
 func isHTTPS(r *http.Request) bool {
 	return r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"
+}
+
+// maxBodyBytes acota el cuerpo de los POST: sin límite, FormValue puede
+// parsear multipart de hasta 32 MiB por request.
+const maxBodyBytes = 1 << 20
+
+func withBodyLimit(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func logger(next http.Handler) http.Handler {

@@ -62,14 +62,16 @@ func TestLoadFlags(t *testing.T) {
 	t.Setenv("CDC_SECRET", "x")
 	t.Setenv("CDC_DEV", "1")
 	t.Setenv("CDC_TRUST_PROXY", "1")
+	t.Setenv("CDC_BASE_URL", "https://cdc.example")
 	cfg := Load()
-	if !cfg.Dev || !cfg.TrustProxy {
-		t.Fatalf("CDC_DEV y CDC_TRUST_PROXY deberían quedar activos: %+v", cfg)
+	if !cfg.Dev || !cfg.TrustProxy || cfg.BaseURL != "https://cdc.example" {
+		t.Fatalf("CDC_DEV, CDC_TRUST_PROXY y CDC_BASE_URL deberían quedar activos: %+v", cfg)
 	}
 
 	t.Setenv("CDC_DEV", "")
 	t.Setenv("CDC_TRUST_PROXY", "")
-	if cfg := Load(); cfg.Dev || cfg.TrustProxy {
+	t.Setenv("CDC_BASE_URL", "")
+	if cfg := Load(); cfg.Dev || cfg.TrustProxy || cfg.BaseURL != "" {
 		t.Fatalf("sin las env vars los flags deberían quedar apagados: %+v", cfg)
 	}
 }

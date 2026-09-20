@@ -170,6 +170,27 @@ func TestPublishShortPostWithCommunity(t *testing.T) {
 	}
 }
 
+func TestPublishShortIgnoresTitle(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	gdb.Create(usermodel(t, "autor7", "clave12345"))
+	token := loginAs(t, c, ts, "autor7", "clave12345")
+
+	res, _ := publishForm(c, ts, token, url.Values{
+		"kind": {"short"}, "title": {"título colado"}, "content": {"corto sin título"},
+	})
+	if res.StatusCode != stdhttp.StatusSeeOther {
+		t.Fatalf("se esperaba 303, status=%d", res.StatusCode)
+	}
+	var p models.Post
+	if err := gdb.Where("content = ?", "corto sin título").First(&p).Error; err != nil {
+		t.Fatal(err)
+	}
+	if p.Title != "" {
+		t.Fatalf("un post corto no debería guardar título, tiene %q", p.Title)
+	}
+}
+
 func TestPostDetailReplyPreloadsQuote(t *testing.T) {
 	s, gdb := newTestServer(t)
 	c, ts := newClient(t, s)

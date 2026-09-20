@@ -19,9 +19,9 @@
         <input type="hidden" name="csrf" value="{{.CSRF}}">
         {{template "hide_button" dict "PostID" .Post.ID "Hidden" .Post.Hidden}}
       </form>
-      {{end}}
       <span class="text-tinta/40">·</span>
       <a href="#reply" class="no-underline">Responder</a>
+      {{end}}
     </span>
   </div>
   <div class="post-body">
