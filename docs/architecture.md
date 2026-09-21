@@ -136,7 +136,7 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 | Tops por período | ventanas con `idx_votes_created` / `idx_saved_created`; `TestTopsUsesIndexes` valida los planes |
 
 - gzip en todas las respuestas textuales (`Vary: Accept-Encoding`).
-- Rails: el rail del usuario son 4 queries (karma, siguiendo, comunidades y sugerencias) y el del sitio 5 (stats en 1 query, top, boards, comunidades y recientes); las vistas sin sidebar no consultan ninguno.
+- Rails: el rail del usuario son 4 queries (karma, siguiendo, comunidades y sugerencias) y el del sitio 5 (stats en 1 query, top, boards, comunidades y recientes), que usan el home, el post, `/tops` y `/comunidades`; las vistas sin sidebar no consultan ninguno.
 - `MaxOpenConns(1)` en SQLite (evita contención de escritura; WAL permite lecturas concurrentes igual).
 - `last_seen` se escribe con throttle de 60 s por usuario (evita un write por request).
 - Binario único: templates y estáticos embebidos; `data/cdc.db` es el único archivo mutable.

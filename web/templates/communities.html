@@ -1,7 +1,27 @@
 {{define "content"}}
-<h1 class="font-mono text-lg mb-2">comunidades</h1>
-<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
   <div class="order-1 min-w-0 space-y-3 lg:order-none">
+    <div class="border border-borde bg-bloque p-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <h1 class="font-mono text-lg">comunidades</h1>
+        <span class="meta">{{num (len .Communities)}} comunidades</span>
+        {{if .User}}<a href="#crear" class="btn ml-auto">crear comunidad</a>{{end}}
+      </div>
+    </div>
+    <section class="post" id="crear">
+      <h2 class="font-mono text-sm mb-1">crear comunidad</h2>
+      {{if .User}}
+      <form method="post" action="/comunidades" class="flex flex-wrap items-center gap-1">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <input name="name" maxlength="60" value="{{.CreateName}}" placeholder="nombre" aria-label="nombre de la comunidad" class="field sm:max-w-48" required>
+        <input name="description" maxlength="200" value="{{.CreateDesc}}" placeholder="descripción (opcional)" aria-label="descripción de la comunidad" class="field min-w-40 flex-1">
+        <button class="btn btn-primary">crear</button>
+      </form>
+      {{if .CreateErr}}<p class="form-error mt-1 mb-0">{{.CreateErr}}</p>{{end}}
+      {{else}}
+      <p class="font-mono text-xs text-tinta/70"><a href="/login">entrá</a> para crear tu comunidad.</p>
+      {{end}}
+    </section>
     <section>
       <h2 class="font-mono text-sm mb-1">últimos temas</h2>
       <div class="border border-borde bg-white">
@@ -40,21 +60,7 @@
       </div>
     </section>
   </div>
-  <aside class="order-2 space-y-3 lg:order-none lg:sticky lg:top-14 lg:self-start">
-    <section class="sidebar-card" id="crear">
-      <h2 class="font-mono text-xs font-bold text-titulo">crear comunidad</h2>
-      {{if .User}}
-      <form method="post" action="/comunidades" class="mt-1 space-y-1">
-        <input type="hidden" name="csrf" value="{{.CSRF}}">
-        <input name="name" maxlength="60" value="{{.CreateName}}" placeholder="nombre" aria-label="nombre de la comunidad" class="field" required>
-        <textarea name="description" rows="2" maxlength="200" placeholder="descripción (opcional)" aria-label="descripción de la comunidad" class="field">{{.CreateDesc}}</textarea>
-        {{if .CreateErr}}<p class="form-error mb-1">{{.CreateErr}}</p>{{end}}
-        <button class="btn btn-primary">crear</button>
-      </form>
-      {{else}}
-      <p class="mt-1 font-mono text-xs text-tinta/70"><a href="/login">entrá</a> para crear tu comunidad.</p>
-      {{end}}
-    </section>
+  <aside class="order-2 space-y-3 lg:order-none lg:self-start">
     {{if .Featured}}
     <details class="sidebar-card" open>
       <summary>destacadas</summary>
@@ -63,14 +69,15 @@
       </ul>
     </details>
     {{end}}
-    {{if .Recent}}
+    {{if .RecentCommunities}}
     <details class="sidebar-card" open>
       <summary>recientes</summary>
       <ul class="mt-1 space-y-0.5 font-mono text-xs">
-        {{range .Recent}}<li class="flex justify-between gap-2"><a href="/c/{{.Slug}}" class="no-underline">#{{.Name}}</a><span class="text-tinta/50">{{relTime .CreatedAt}}</span></li>{{end}}
+        {{range .RecentCommunities}}<li class="flex justify-between gap-2"><a href="/c/{{.Slug}}" class="no-underline">#{{.Name}}</a><span class="text-tinta/50">{{relTime .CreatedAt}}</span></li>{{end}}
       </ul>
     </details>
     {{end}}
+    {{template "rail_site" .}}
   </aside>
 </div>
 {{end}}

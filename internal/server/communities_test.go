@@ -43,10 +43,14 @@ func TestCommunitiesPageShowsActivityPanels(t *testing.T) {
 		"últimos temas", "hilo de juegos",
 		"últimas respuestas", "la primera respuesta",
 		"destacadas", "recientes", "crear comunidad",
+		"estadísticas", "top usuarios",
 	} {
 		if !strings.Contains(html, want) {
 			t.Fatalf("comunidades debería mostrar %q; body: %.400s", want, html)
 		}
+	}
+	if !strings.Contains(html, `id="crear"`) || !strings.Contains(html, "entrá") {
+		t.Fatal("el bloque de crear comunidad debería estar en el main, con invitación para anónimos")
 	}
 }
 
@@ -60,7 +64,17 @@ func TestCreateCommunity(t *testing.T) {
 	}
 	csrf := loginAs(t, c, ts, "fundador", "clave12345")
 
-	res, err := c.PostForm(ts+"/comunidades", url.Values{
+	res, err := c.Get(ts + "/comunidades")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if !strings.Contains(string(body), `action="/comunidades"`) || !strings.Contains(string(body), `id="crear"`) {
+		t.Fatal("el formulario de crear comunidad debería estar en el main de /comunidades")
+	}
+
+	res, err = c.PostForm(ts+"/comunidades", url.Values{
 		"name":        {"Tecnología Retro"},
 		"description": {"Píxeles y módems."},
 		"csrf":        {csrf},

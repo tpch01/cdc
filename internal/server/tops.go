@@ -94,6 +94,10 @@ func (s *Server) handleTops(w http.ResponseWriter, r *http.Request) {
 		Users:      users,
 	}
 	data.Nav = "tops"
+	if err := s.siteSidebarData(r, &data.Page); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	s.render(w, r, "tops", data, http.StatusOK)
 }
 

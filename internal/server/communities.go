@@ -74,10 +74,14 @@ func (s *Server) renderCommunities(w http.ResponseWriter, r *http.Request, data 
 	data.Page = s.page(r, "comunidades")
 	data.Communities = communityViews(communities, postCounts, memberCounts, following)
 	data.Featured = communityViews(featured, postCounts, memberCounts, following)
-	data.Recent = communityViews(recent, postCounts, memberCounts, following)
+	data.RecentCommunities = communityViews(recent, postCounts, memberCounts, following)
 	data.LastTopics = topics
 	data.LastReplies = replies
 	data.Nav = "comunidades"
+	if err := s.siteSidebarData(r, &data.Page); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	s.render(w, r, "communities", data, status)
 }
 
