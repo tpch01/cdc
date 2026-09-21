@@ -37,7 +37,7 @@ func (s *Server) renderCommunity(w http.ResponseWriter, r *http.Request, slug, v
 	if vista != "catalogo" {
 		vista = "lista"
 	}
-	p := pagination(page, total, communityURL(slug, vista))
+	p := pagination(page, total, feedLimit, communityURL(slug, vista))
 	if page > p.TotalPages {
 		s.notFound(w, r)
 		return

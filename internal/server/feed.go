@@ -1,6 +1,8 @@
 package server
 
 import (
+	"slices"
+
 	"gorm.io/gorm"
 
 	"cdc/internal/models"
@@ -8,12 +10,10 @@ import (
 
 const feedLimit = 20
 
+var feedTabs = []string{"recientes", "destacados", "populares", "activos", "siguiendo"}
+
 func isFeedTab(tab string) bool {
-	switch tab {
-	case "recientes", "destacados", "populares", "activos", "siguiendo":
-		return true
-	}
-	return false
+	return slices.Contains(feedTabs, tab)
 }
 
 // feedBase arma la consulta del feed según el tab (filtros y orden).
