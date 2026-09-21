@@ -11,7 +11,7 @@ import (
 
 const feedLimit = 20
 
-var feedTabs = []string{"recientes", "destacados", "populares", "activos", "siguiendo"}
+var feedTabs = []string{"recientes", "destacados", "activos", "siguiendo"}
 
 func isFeedTab(tab string) bool {
 	return slices.Contains(feedTabs, tab)
@@ -20,9 +20,6 @@ func isFeedTab(tab string) bool {
 // handleFeed renderiza el feed general (feed.html) con la pestaña pedida.
 func (s *Server) handleFeed(w http.ResponseWriter, r *http.Request) {
 	tab := r.URL.Query().Get("tab")
-	if tab == "populares" {
-		tab = "destacados"
-	}
 	if !isFeedTab(tab) {
 		tab = "recientes"
 	}
@@ -53,7 +50,7 @@ func (s *Server) handleFeed(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := FeedData{Tab: tab, Posts: enriched, Pagination: p}
-	data.Page = s.page(r, "cdc — tablón retro")
+	data.Page = s.page(r, "posts")
 	data.Nav = "posts"
 	if err := s.siteSidebarData(r, &data.Page); err != nil {
 		s.serverError(w, r, err)
@@ -69,7 +66,7 @@ func (s *Server) feedBase(tab string, uid uint) *gorm.DB {
 		q = q.Where("posts.id NOT IN (SELECT post_id FROM hidden_posts WHERE user_id = ?)", uid)
 	}
 	switch tab {
-	case "destacados", "populares":
+	case "destacados":
 		return q.Order("points DESC, id DESC")
 	case "activos":
 		return q.Order("last_comment_at DESC, id DESC")
