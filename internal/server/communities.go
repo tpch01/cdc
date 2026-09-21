@@ -233,6 +233,10 @@ func (s *Server) lastCommentsGlobal(uid uint) ([]CommentView, error) {
 	if err != nil {
 		return nil, err
 	}
+	points, err := s.pointsByUser(authorIDs)
+	if err != nil {
+		return nil, err
+	}
 	comms, err := s.communitiesByID(commIDs)
 	if err != nil {
 		return nil, err
@@ -245,7 +249,8 @@ func (s *Server) lastCommentsGlobal(uid uint) ([]CommentView, error) {
 		}
 		v := CommentView{
 			ID: r.ID, PostID: r.PostID, PostTitle: title,
-			AuthorUsername: authors[r.AuthorID].Username, Content: r.Content, CreatedAt: r.CreatedAt,
+			AuthorUsername: authors[r.AuthorID].Username, AuthorPoints: points[r.AuthorID],
+			Content: r.Content, CreatedAt: r.CreatedAt,
 		}
 		if r.CommunityID != nil {
 			if c, ok := comms[*r.CommunityID]; ok {

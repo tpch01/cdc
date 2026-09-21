@@ -6,7 +6,7 @@
     <div class="min-w-0 flex-1">
       <a href="/posts/{{$t.ID}}" class="row-title">{{if eq $t.Kind "long"}}{{$t.Title}}{{else}}{{preview $t.Content 90}}{{end}}</a>
       <div class="meta mt-0.5">
-        @{{$t.AuthorUsername}} · No.{{$t.ID}} · {{relTime $t.CreatedAt}}
+        <span class="{{rankClass $t.AuthorPoints}}">@{{$t.AuthorUsername}}</span> · No.{{$t.ID}} · {{relTime $t.CreatedAt}}
       </div>
       <div class="community-post-comments">
         {{range $t.LastComments}}<div class="truncate"><a href="/posts/{{$t.ID}}#c{{.ID}}" class="quote-link no-underline">&gt;&gt;{{.ID}}</a> @{{.AuthorUsername}}: {{preview .Content 70}}</div>
