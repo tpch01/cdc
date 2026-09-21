@@ -98,14 +98,14 @@ Preferencias del usuario en cookies `cdc_tema` (paleta) y `cdc_theme` (modo), ed
 | `.post` | bloque melocotón con borde: OP del hilo |
 | `.post-head` | nombre (color por rango), timestamp, `No.`, votos, responder |
 | `.post-body` | contenido con thumb a la izquierda |
-| `.reply` | respuesta; `.reply .reply` acumula indentación y línea guía |
+| `.comment` | comentario; `.comment .comment` acumula indentación y línea guía |
 | `.quote-link` | `>>123` linkificado, azul |
 | `.greentext` | línea `>…` en oliva |
 | `.thumb` | portada generada, borde 1px |
 | `.pts` | puntos como número |
 | `.vote` | botones compactos `▲ n ▼` (solo en hilos) |
 | `.row` | fila densa del feed: thumb, título, meta, puntos/comentarios |
-| `.thread-row` | fila de board: OP + últimas respuestas y `R: n` |
+| `.community-post` | fila de comunidad: OP + últimas respuestas y `R: n` |
 | `.catalog-grid` / `.catalog-item` | catálogo de portadas |
 | `.rank-row` | fila numerada de `/tops` |
 | `.pager` | `[1][2][3]…[N] [siguiente »]` |

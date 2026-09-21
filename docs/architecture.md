@@ -58,11 +58,11 @@ internal/server/recent.go     cookie de últimos visitados (ADR-10)
 internal/server/info.go       páginas de información (bienvenida, faq, reglas, soporte, acerca, legal)
 internal/server/viewmodels.go structs de vista (Page, FeedData, PostData, …)
 internal/server/format.go     funcs de template (relTime, absTime, num, rank, body, bodyIn, …)
-internal/server/feed.go       queries del feed, enrich anti N+1, karma y estadísticas
-internal/server/home.go       handler del feed + sidebar
+internal/server/feed.go       handler del feed, queries, enrich anti N+1 y estadísticas
+internal/server/sidebar.go    datos de los rails de usuario y del sitio
 internal/server/errors.go     páginas 404/500 y logging de errores
 internal/server/seo.go        robots.txt y sitemap.xml
-internal/server/              auth.go, posts.go, comments.go, votes.go, comment_votes.go,
+internal/server/              auth.go, posts.go, comments.go, post_votes.go, comment_votes.go,
                               follows.go, community.go, communities.go, tops.go, slug.go,
                               profile.go, search.go, avatar.go, covers.go, settings.go
 internal/identicon/identicon.go  generador de avatares SVG
@@ -74,7 +74,7 @@ web/static/                   input.css (tema), style.css (generado), htmx.min.j
 
 **Convenciones de nombres.** Un concepto, una palabra (glosario en `docs/design.md`): los handlers de página se llaman `handle<Page>` según el template que renderizan (`handleFeed` → `feed.html`, `handleCommunity` → `community.html`), las acciones `handle<Recurso><Acción>` (`handlePostCreate`, `handleCommentVote`, `handleUserFollow`) y los helpers internos verbo + sustantivo (`pointsByUser`, `lastComments`). Los identificadores van en inglés; la copia y las URLs, en español. Quedan prohibidos como sinónimos `board`, `categoría`, `tema` (como post), `respuesta`, `favorito`, `karma` e `hilo`.
 
-**Templates:** `html/template` no soporta herencia ni invocación dinámica de bloques, así que al arrancar se parsean 19 sets (base + página + partials), uno por página. `render(w, r, "index"|"login"|...)` ejecuta el layout de ese set. Los partials (fila de post, hilo, comentario, votos, pager, composer, botones de seguir y rails de usuario/sitio/comunidad) están en todos los sets. Un test de consistencia verifica que cada template de página tenga su set y cada asset embebido su content-type. El diseño visual está especificado en `docs/design.md`.
+**Templates:** `html/template` no soporta herencia ni invocación dinámica de bloques, así que al arrancar se parsean 19 sets (base + página + partials), uno por página. `render(w, r, "feed"|"login"|...)` ejecuta el layout de ese set. Los partials (fila de post, hilo, comentario, votos, pager, composer, botones de seguir y rails de usuario/sitio/comunidad) están en todos los sets. Un test de consistencia verifica que cada template de página tenga su set y cada asset embebido su content-type. El diseño visual está especificado en `docs/design.md`.
 
 ## 4. Modelo de interacción HTMX
 
@@ -159,7 +159,7 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 
 Especificado en `docs/design.md` ("tablón": Taringa + Reddit con piel retro 4chan). Tokens azules en `web/static/css/input.css` (`@theme`): fondo `#EFF6FF`, bloque `#DBEAFE`, borde `#93C5FD`, título `#2563EB`, link `#2563EB`, nombre `#117743`, greentext `#789922`, alerta `#AF0A0F`.
 
-Componentes (`@layer components`): `.post`, `.reply` (anidado con indentación), `.row` y `.thread-row` (listas densas), `.catalog-grid/.catalog-item`, `.rank-row`, `.pager` (`[1][2][3]…[N]`), `.vote-btn`, `.quote-link`, `.greentext`, `.thumb`, `.field`, `.select`, `.btn` con `.btn-primary/.btn-following`, `.kind-radio`, y las clases de rango `.rank-novato/.rank-colaborador/.rank-veterano/.rank-leyenda`.
+Componentes (`@layer components`): `.post`, `.comment` (anidado con indentación), `.row` y `.community-post` (listas densas), `.catalog-grid/.catalog-item`, `.rank-row`, `.pager` (`[1][2][3]…[N]`), `.vote-btn`, `.quote-link`, `.greentext`, `.thumb`, `.field`, `.select`, `.btn` con `.btn-primary/.btn-following`, `.kind-radio`, y las clases de rango `.rank-novato/.rank-colaborador/.rank-veterano/.rank-leyenda`.
 
 Reglas: sin sombras ni radius, bordes 1px, base 13px, meta en mono 11px, títulos en azul `#2563EB`. El greentext es decorativo (no cumple AA, documentado); el resto del texto en negro sobre fondos claros sí cumple.
 
