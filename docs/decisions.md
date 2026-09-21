@@ -163,3 +163,24 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 **Decisión:** Todo post se publica dentro de una comunidad. `POST /posts` exige un `community_id` válido (422 si falta o no existe) y el composer solo se renderiza en `/c/{slug}`. Los cortos redirigen a `/c/{slug}`, los largos a `/posts/{id}`, y cualquier error de validación se muestra en el board con el composer a mano. Se eliminan `renderFeedError`, `FeedData.PostErr` y `Page.Communities`.
 
 **Consecuencias:** Desaparece publicar cortos sin comunidad desde la UI (el feed general se arma con los posts de todos los boards, como en Reddit). Menos código muerto y un único camino de error. Si en v2 se quiere publicar "suelto", hay que reintroducir el composer con selector y actualizar este ADR.
+
+## ADR-17: Tops por período y favoritos agregados
+
+**Estado:** aceptada
+
+**Contexto:** `/tops` solo mostraba posts y usuarios por puntos históricos. Se pidió un top de 20 posts más votados, 20 favoritos, categorías con más posts y clasificar todo según el período (día/semana/mes). Los puntos viven denormalizados en `posts.points` (ADR-4), que no tiene historial: no alcanza para un top "de la semana".
+
+**Decisión:** Selector `?periodo=dia|semana|mes|todo` con ventanas móviles (24 h, 7 d, 30 d) y `todo` por defecto. En el período: los posts se rankean por `SUM(votes.value)` con `votes.created_at` dentro de la ventana (índice nuevo `idx_votes_created(created_at DESC, post_id, value)`), los favoritos por cantidad de `saved_posts` de la ventana (`idx_saved_created`), las categorías por `COUNT(posts)` creados en la ventana y los usuarios por votos a sus posts. `todo` conserva `posts.points` con `idx_posts_popular` y el karma histórico. Los favoritos son un agregado anónimo: se muestra cuántas veces se guardó, nunca quién (los guardados individuales siguen siendo privados, ADR-11). Los rankings filtran los posts ocultos del usuario y solo incluyen puntajes positivos.
+
+**Consecuencias:** Un post viejo puede entrar al top del día si lo votan hoy, que es la semántica esperada de un "top del período"; a cambio, los rankings ya no coinciden con `posts.points` (que es histórico). `votes.created_at` es la fecha del voto original: cambiar un voto no la actualiza. El `GROUP BY` ordena en memoria (TEMP B-TREE) acotado a la ventana; `TestTopsUsesIndexes` verifica con EXPLAIN QUERY PLAN que las ventanas usen los índices nuevos y que `todo` siga usando el de puntos. Si el volumen crece, la evolución natural es un rollup periódico (tabla de tops por ventana).
+
+## ADR-18: Creación de comunidades con slug automático
+
+**Estado:** aceptada
+
+**Contexto:** Las comunidades solo nacían del seed; no había forma de que un usuario creara una. El slug es la URL pública (`/c/{slug}`), así que había que decidir quién lo elige y cómo se evitan colisiones y spam.
+
+**Decisión:** `POST /comunidades` (solo con sesión) con `name` (3–60) y `description` (≤ 200). El slug se genera del nombre: minúsculas, acentos plegados a ASCII, `[a-z0-9-]`, guiones colapsados, ≤ 40 bytes. Si ya existe se agrega sufijo `-2`, `-3`, … y el chequeo + alta corren en una transacción (la PK/índice único de `slug` es la red de seguridad). La ruta suma su propio rate limit por IP (5/hora, separado del de login) y el CSRF del middleware. Éxito → 303 a `/c/{slug}`; error → 422 re-renderizando `/comunidades` con el mensaje y los valores ingresados.
+
+**Consecuencias:** Cualquiera con cuenta puede crear comunidades (el sitio es abierto, como los boards de 4chan), sin roles ni dueños: no hay edición, borrado ni moderación, que quedan para v2. El sufijo automático evita colisiones sin interrumpir al usuario, pero puede generar slugs "-2" difíciles de adivinar; si molesta, se puede pasar a un error de "nombre ya en uso" sin migración de datos.
+

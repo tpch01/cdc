@@ -185,17 +185,36 @@ No.15  @autor  #board  14/09/26(Sun)12:36:15   ▲12 ▼   [Responder]
 ### `/tops`
 
 ```
-TOPS                              [Posts] [Usuarios]
- 1  Título del post             #board   11341 pts
- 2  Otro título                  #humor    6739 pts
+TOPS                                       [día] [semana] [mes] [todo]
+──────────────────────────────────────────────────────────────────────
+posts más votados                     │ favoritos
+ 1  Título del post      #board  12 pts│ 1  Título del post   #board ★ 4
+ 2  …                                  │ 2  …
+──────────────────────────────────────────────────────────────────────
+categorías                            │ usuarios
+ 1  #board                12 posts     │ 1  @user   Novato     12 pts
+ 2  …                                  │ 2  …
 ```
+
+Cuatro rankings de 20: **posts más votados**, **favoritos** (más guardados), **categorías** (más posts) y **usuarios**. El selector de período aplica a todos: ventanas móviles de 24 h / 7 d / 30 d o histórico (`todo`, por defecto). En los rankings del período los números son lo ganado en la ventana (votos, guardados o posts), no el total histórico.
 
 ### `/comunidades`
 
 ```
-#tecnologia    Gadgets, hardware y futuro.    posts: 42 · miembros: 8   [+ seguir]
-#programacion  Código, bugs y café.           posts: 31 · miembros: 5   [✓ siguiendo]
+últimos temas                       ┌ crear comunidad ────────────┐
+ ▣ Título del tema  @autor #board    │ nombre [__________________] │
+últimas respuestas                  │ descripción [_____________] │
+ @autor en #board: …                │ [ crear ]                   │
+todas las comunidades               ├ destacadas ─────────────────┤
+ #tecnologia  posts: 42 · 8  [seguir]│ #arte  #humor               │
+ #programacion  posts: 31 · 5        ├ recientes ──────────────────┤
+                                    │ #juegos  #musica            │
+                                    └─────────────────────────────┘
 ```
+
+- **Últimos temas** (10 posts recientes de todos los boards) y **últimas respuestas** (10 comentarios recientes con link al ancla del hilo).
+- **Destacadas** = 5 comunidades por actividad reciente (último bump); **recientes** = 5 por fecha de creación; debajo, el directorio completo con posts, miembros y seguir.
+- **Crear comunidad** (solo con sesión): nombre + descripción; el slug se genera del nombre.
 
 ### Perfil (`/u/{username}`)
 
@@ -222,6 +241,7 @@ overview → posts:        ▣ fila de post…                          12 pts �
 | Votar comentario | `POST /comments/{id}/vote?dir=up\|down` (HTMX) | partial `comment_vote` |
 | Guardar / ocultar | `POST /posts/{id}/save`, `POST /posts/{id}/hide` (HTMX) | partial `save_button`/`hide_button`; vacío si el target es la fila |
 | Seguir usuario/comunidad | `POST /u/{username}/follow`, `POST /c/{slug}/follow` | partials |
+| Crear comunidad | `POST /comunidades` (`name`, `description`) | 303 a `/c/{slug}`; 422 con el form en `/comunidades` |
 | Publicar post | `POST /posts` (con `community_id` válido) | 303: cortos a `/c/{slug}`, largos a `/posts/{id}`; sin comunidad → 422 |
 | Comentar | `POST /posts/{id}/comments` (con `parent_id` y `csrf`) | 303 al hilo |
 | Cambiar tema | `POST /settings` (`tema=azul\|yotsuba\|verde\|morado\|burichan\|rojo\|rosa\|gris\|cafe\|naranja`, `theme=auto\|claro\|oscuro`) | 303 a `/settings` (cookies `cdc_tema`/`cdc_theme`) |
@@ -234,6 +254,8 @@ overview → posts:        ▣ fila de post…                          12 pts �
 - `comments.parent_id` — árbol de respuestas; `comments.points` — puntos denormalizados; `idx_comments_author(author_id, created_at DESC, id DESC)` sirve la pestaña de comentarios del perfil y su conteo.
 - `comment_votes(comment_id, user_id, value)` — PK compuesta; cubre los votos por comentario sin índice extra (ADR-8).
 - Karma de usuario = `SUM(posts.points)`; sin denormalizar.
+- `/tops` del período: los rankings salen de `votes.created_at` y `saved_posts.created_at` dentro de la ventana (24 h / 7 d / 30 d); `todo` usa `posts.points` y `SUM` históricos. Los favoritos son un **agregado anónimo** (cuántas veces se guardó, nunca quién) — ADR-17.
+- `communities.slug` se genera del nombre (minúsculas, sin acentos, `[a-z0-9-]`, ≤ 40) y los duplicados llevan sufijo `-2`, `-3`, …; solo se crean desde `POST /comunidades` con sesión, CSRF y rate limit — ADR-18.
 - Cookie `cdc_recent` — últimos 5 posts visitados (ADR-10), para el bloque "último visitado"; `HttpOnly`, 30 días, sin firmar (los IDs se validan contra la base).
 - `saved_posts` y `hidden_posts` — PK compuesta `(user_id, post_id)` y `created_at`; guardados/ocultos por usuario (ADR-11). Ocultar filtra feeds, boards y búsqueda.
 
