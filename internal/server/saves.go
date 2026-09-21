@@ -108,3 +108,14 @@ func (s *Server) handleHide(w http.ResponseWriter, r *http.Request) {
 func isRowTarget(target string) bool {
 	return strings.HasPrefix(target, "post-") || strings.HasPrefix(target, "thread-")
 }
+
+// hiddenForUser resuelve si el post está oculto para el usuario. Solo lo
+// consulta el detalle (para el botón mostrar/ocultar): los listados filtran
+// los ocultos o resuelven la etiqueta por contexto, sin leer el estado.
+func (s *Server) hiddenForUser(userID, postID uint) (bool, error) {
+	var n int64
+	err := s.db.Model(&models.HiddenPost{}).
+		Where("user_id = ? AND post_id = ?", userID, postID).
+		Count(&n).Error
+	return n > 0, err
+}

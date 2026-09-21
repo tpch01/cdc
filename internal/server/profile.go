@@ -63,28 +63,12 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 	if u.Bio != "" {
 		data.Description = u.Bio
 	}
-	karma, err := s.userKarma(u.ID)
+	karma, stats, err := s.profileStats(u.ID)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	data.Karma = karma
-	if err := s.db.Model(&models.Post{}).Where("author_id = ?", u.ID).Count(&data.Stats.Posts).Error; err != nil {
-		s.serverError(w, r, err)
-		return
-	}
-	if err := s.db.Model(&models.Comment{}).Where("author_id = ?", u.ID).Count(&data.Stats.Comments).Error; err != nil {
-		s.serverError(w, r, err)
-		return
-	}
-	if err := s.db.Model(&models.Follow{}).Where("followee_id = ?", u.ID).Count(&data.Stats.Followers).Error; err != nil {
-		s.serverError(w, r, err)
-		return
-	}
-	if err := s.db.Model(&models.Follow{}).Where("follower_id = ?", u.ID).Count(&data.Stats.Following).Error; err != nil {
-		s.serverError(w, r, err)
-		return
-	}
+	data.Karma, data.Stats = karma, stats
 	if me != nil && !isSelf {
 		var n int64
 		if err := s.db.Model(&models.Follow{}).
@@ -111,12 +95,14 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 			s.notFound(w, r)
 			return
 		}
-		posts, _, err := s.profilePosts(u.ID, 1, profileOverviewLimit, uid)
+		posts, err := s.profilePostsOverview(u.ID, profileOverviewLimit, uid)
 		if err != nil {
 			s.serverError(w, r, err)
 			return
 		}
-		comments, _, err := s.profileComments(u.ID, 1, profileOverviewLimit)
+		comments, err := queryPage[ProfileComment](
+			func() *gorm.DB { return s.profileCommentsBase(u.ID) }, 1, profileOverviewLimit,
+		)
 		if err != nil {
 			s.serverError(w, r, err)
 			return
@@ -209,12 +195,14 @@ func (s *Server) setPagination(
 	return true
 }
 
+func (s *Server) profilePostsBase(authorID uint) *gorm.DB {
+	return s.db.Model(&models.Post{}).
+		Where("author_id = ?", authorID).
+		Order("created_at DESC, id DESC")
+}
+
 func (s *Server) profilePosts(authorID uint, page, limit int, viewer uint) ([]FeedPost, int64, error) {
-	base := func() *gorm.DB {
-		return s.db.Model(&models.Post{}).
-			Where("author_id = ?", authorID).
-			Order("created_at DESC, id DESC")
-	}
+	base := func() *gorm.DB { return s.profilePostsBase(authorID) }
 	posts, total, err := paginate[models.Post](sameQuery(base), page, limit)
 	if err != nil {
 		return nil, 0, err
@@ -224,6 +212,39 @@ func (s *Server) profilePosts(authorID uint, page, limit int, viewer uint) ([]Fe
 		return nil, 0, err
 	}
 	return enriched, total, nil
+}
+
+// profilePostsOverview arma la sección de posts del overview sin COUNT.
+func (s *Server) profilePostsOverview(authorID uint, limit int, viewer uint) ([]FeedPost, error) {
+	posts, err := queryPage[models.Post](func() *gorm.DB { return s.profilePostsBase(authorID) }, 1, limit)
+	if err != nil {
+		return nil, err
+	}
+	return s.enrich(posts, viewer)
+}
+
+// profileStats carga karma y contadores del perfil en una sola query.
+func (s *Server) profileStats(userID uint) (int64, ProfileStats, error) {
+	var row struct {
+		Karma     int64
+		Posts     int64
+		Comments  int64
+		Followers int64
+		Following int64
+	}
+	err := s.db.Raw(`SELECT
+		COALESCE((SELECT SUM(points) FROM posts WHERE author_id = ?), 0) AS karma,
+		(SELECT COUNT(*) FROM posts WHERE author_id = ?) AS posts,
+		(SELECT COUNT(*) FROM comments WHERE author_id = ?) AS comments,
+		(SELECT COUNT(*) FROM follows WHERE followee_id = ?) AS followers,
+		(SELECT COUNT(*) FROM follows WHERE follower_id = ?) AS following`,
+		userID, userID, userID, userID, userID).Scan(&row).Error
+	if err != nil {
+		return 0, ProfileStats{}, err
+	}
+	return row.Karma, ProfileStats{
+		Posts: row.Posts, Comments: row.Comments, Followers: row.Followers, Following: row.Following,
+	}, nil
 }
 
 func (s *Server) profileCommentsBase(authorID uint) *gorm.DB {
