@@ -70,8 +70,8 @@ type Pagination struct {
 	NextURL    string
 }
 
-func pagination(page int, total int64, baseURL string) Pagination {
-	totalPages := int((total + feedLimit - 1) / feedLimit)
+func pagination(page int, total int64, limit int, baseURL string) Pagination {
+	totalPages := int((total + int64(limit) - 1) / int64(limit))
 	if totalPages < 1 {
 		totalPages = 1
 	}

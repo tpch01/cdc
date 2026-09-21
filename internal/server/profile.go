@@ -187,7 +187,7 @@ func (s *Server) setPagination(
 	total int64,
 	baseURL string,
 ) bool {
-	data.Pagination = pagination(page, total, baseURL)
+	data.Pagination = pagination(page, total, feedLimit, baseURL)
 	if page > data.Pagination.TotalPages {
 		s.notFound(w, r)
 		return false

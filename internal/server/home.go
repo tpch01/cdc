@@ -29,7 +29,7 @@ func (s *Server) handleFeed(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	p := pagination(page, total, "/?tab="+tab)
+	p := pagination(page, total, feedLimit, "/?tab="+tab)
 	if page > p.TotalPages {
 		s.notFound(w, r)
 		return

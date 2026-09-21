@@ -42,18 +42,16 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	username := strings.ToLower(strings.TrimSpace(r.FormValue("username")))
 	password := r.FormValue("password")
 	var u models.User
-	err := s.db.Where("username = ?", username).First(&u).Error
-	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-		s.serverError(w, r, err)
-		return
+	if err := s.db.Where("username = ?", username).First(&u).Error; err != nil {
+		if !errors.Is(err, gorm.ErrRecordNotFound) {
+			s.serverError(w, r, err)
+			return
+		}
+		// Con usuario inexistente se verifica contra un hash dummy: así el
+		// tiempo de respuesta no revela si el username existe.
+		u.PasswordHash = dummyPasswordHash
 	}
-	// Con usuario inexistente se verifica contra un hash dummy: así el tiempo
-	// de respuesta no revela si el username existe.
-	hash := u.PasswordHash
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		hash = dummyPasswordHash
-	}
-	if !auth.VerifyPassword(hash, password) {
+	if !auth.VerifyPassword(u.PasswordHash, password) {
 		s.renderInvalidLogin(w, r)
 		return
 	}

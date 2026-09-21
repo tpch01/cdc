@@ -80,7 +80,7 @@ func TestRankThresholds(t *testing.T) {
 }
 
 func TestPaginationWindow(t *testing.T) {
-	p := pagination(1, 100*int64(feedLimit), "/?tab=recientes")
+	p := pagination(1, 100*int64(feedLimit), feedLimit, "/?tab=recientes")
 	if p.TotalPages != 100 {
 		t.Fatalf("TotalPages=%d, esperaba 100", p.TotalPages)
 	}
@@ -100,7 +100,7 @@ func TestPaginationWindow(t *testing.T) {
 }
 
 func TestPaginationWindowMiddle(t *testing.T) {
-	p := pagination(50, 100*int64(feedLimit), "/?tab=recientes")
+	p := pagination(50, 100*int64(feedLimit), feedLimit, "/?tab=recientes")
 	if p.PrevURL == "" || p.NextURL == "" {
 		t.Fatal("la página 50 debería tener anterior y siguiente")
 	}
@@ -132,7 +132,7 @@ func TestPaginationWindowMiddle(t *testing.T) {
 
 func TestPaginationEdgeCases(t *testing.T) {
 	t.Run("sin resultados", func(t *testing.T) {
-		p := pagination(1, 0, "/")
+		p := pagination(1, 0, feedLimit, "/")
 		if p.TotalPages != 1 || len(p.Links) != 1 || p.Links[0].Num != 1 || !p.Links[0].Current {
 			t.Fatalf("sin resultados: %+v", p)
 		}
@@ -141,21 +141,21 @@ func TestPaginationEdgeCases(t *testing.T) {
 		}
 	})
 	t.Run("borde de página", func(t *testing.T) {
-		if got := pagination(1, 20, "/").TotalPages; got != 1 {
+		if got := pagination(1, 20, feedLimit, "/").TotalPages; got != 1 {
 			t.Fatalf("20 posts deberían dar 1 página, dio %d", got)
 		}
-		if got := pagination(1, 21, "/").TotalPages; got != 2 {
+		if got := pagination(1, 21, feedLimit, "/").TotalPages; got != 2 {
 			t.Fatalf("21 posts deberían dar 2 páginas, dio %d", got)
 		}
 	})
 	t.Run("base con query", func(t *testing.T) {
-		p := pagination(2, 100, "/c/juegos?vista=catalogo")
+		p := pagination(2, 100, feedLimit, "/c/juegos?vista=catalogo")
 		if !strings.Contains(p.NextURL, "vista=catalogo&pagina=3") {
 			t.Fatalf("la base con query debería usar &: %q", p.NextURL)
 		}
 	})
 	t.Run("página fuera de rango", func(t *testing.T) {
-		p := pagination(999, 21, "/")
+		p := pagination(999, 21, feedLimit, "/")
 		if p.NextURL != "" {
 			t.Fatalf("una página gigante no debería tener siguiente: %q", p.NextURL)
 		}
@@ -168,10 +168,13 @@ func TestNum(t *testing.T) {
 		want string
 	}{
 		{0, "0"},
+		{100, "100"},
 		{999, "999"},
 		{1000, "1.000"},
 		{1234567, "1.234.567"},
+		{-1, "-1"},
 		{-5000, "-5.000"},
+		{-1234567, "-1.234.567"},
 		{int64(1000000), "1.000.000"},
 		{uint(42), "42"},
 		{uint64(3000), "3.000"},

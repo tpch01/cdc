@@ -24,22 +24,11 @@ func (s *Server) handleSave(w http.ResponseWriter, r *http.Request) {
 	}
 	postID := uint(id)
 
-	var saved bool
-	err = s.db.Transaction(func(tx *gorm.DB) error {
-		var n int64
-		if e := tx.Model(&models.Post{}).Where("id = ?", postID).Count(&n).Error; e != nil {
-			return e
-		}
-		if n == 0 {
-			return errPostNotFound
-		}
-		var e error
-		saved, e = toggleRow(tx, "user_id = ? AND post_id = ?", []any{user.ID, postID},
-			func() *models.SavedPost {
-				return &models.SavedPost{UserID: user.ID, PostID: postID, CreatedAt: models.Now()}
-			})
-		return e
-	})
+	saved, err := togglePostTx(s.db, postID,
+		"user_id = ? AND post_id = ?", []any{user.ID, postID},
+		func() *models.SavedPost {
+			return &models.SavedPost{UserID: user.ID, PostID: postID, CreatedAt: models.Now()}
+		})
 	if errors.Is(err, errPostNotFound) {
 		s.notFound(w, r)
 		return
@@ -69,22 +58,11 @@ func (s *Server) handleHide(w http.ResponseWriter, r *http.Request) {
 	}
 	postID := uint(id)
 
-	var hidden bool
-	err = s.db.Transaction(func(tx *gorm.DB) error {
-		var n int64
-		if e := tx.Model(&models.Post{}).Where("id = ?", postID).Count(&n).Error; e != nil {
-			return e
-		}
-		if n == 0 {
-			return errPostNotFound
-		}
-		var e error
-		hidden, e = toggleRow(tx, "user_id = ? AND post_id = ?", []any{user.ID, postID},
-			func() *models.HiddenPost {
-				return &models.HiddenPost{UserID: user.ID, PostID: postID, CreatedAt: models.Now()}
-			})
-		return e
-	})
+	hidden, err := togglePostTx(s.db, postID,
+		"user_id = ? AND post_id = ?", []any{user.ID, postID},
+		func() *models.HiddenPost {
+			return &models.HiddenPost{UserID: user.ID, PostID: postID, CreatedAt: models.Now()}
+		})
 	if errors.Is(err, errPostNotFound) {
 		s.notFound(w, r)
 		return
@@ -101,6 +79,25 @@ func (s *Server) handleHide(w http.ResponseWriter, r *http.Request) {
 	}
 	data := hideButtonData{PostID: postID, Hidden: hidden}
 	s.renderPartial(w, r, "hide_button", data, http.StatusOK)
+}
+
+// togglePostTx valida que el post exista y hace el toggle de la fila
+// (guardado u oculto) en una transacción; devuelve true si quedó creada.
+func togglePostTx[T any](gdb *gorm.DB, postID uint, where string, args []any, build func() *T) (bool, error) {
+	var on bool
+	err := gdb.Transaction(func(tx *gorm.DB) error {
+		var n int64
+		if e := tx.Model(&models.Post{}).Where("id = ?", postID).Count(&n).Error; e != nil {
+			return e
+		}
+		if n == 0 {
+			return errPostNotFound
+		}
+		var e error
+		on, e = toggleRow(tx, where, args, build)
+		return e
+	})
+	return on, err
 }
 
 // isRowTarget indica si el swap de htmx apunta a una fila completa que debe
