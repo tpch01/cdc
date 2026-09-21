@@ -125,6 +125,7 @@ type CommentView struct {
 	CommunitySlug  string
 	CommunityName  string
 	AuthorUsername string
+	AuthorPoints   int64
 	Content        string
 	CreatedAt      int64
 }
