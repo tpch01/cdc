@@ -163,6 +163,8 @@ Componentes (`@layer components`): `.post`, `.comment` (anidado con indentación
 
 Reglas: sin sombras ni radius, bordes 1px, base 13px, meta en mono 11px, títulos en azul `#2563EB`. El greentext es decorativo (no cumple AA, documentado); el resto del texto en negro sobre fondos claros sí cumple.
 
+**Layouts:** `Page.Layout` elige el esqueleto (`tablon`, `documento` o `auth`); `base.html` renderiza los rails solo en el tablón y cada página del tablón suma el rail del sitio en su propio `<aside>`. `TestPageLayouts` lo verifica por página.
+
 ## 11. Fuera de alcance (v2)
 
 Imágenes subidas, búsqueda full-text (FTS5), notificaciones, edición/borrado de posts, rate limiting general (hoy login/registro y creación de comunidades), moderación, API JSON pública.

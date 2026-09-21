@@ -21,6 +21,10 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	data := SearchData{Page: s.page(r, "buscar")}
 	data.Query = q
+	if err := s.siteSidebarData(r, &data.Page); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	if len([]rune(q)) < 2 {
 		data.TooShort = true
 		s.render(w, r, "search", data, http.StatusOK)

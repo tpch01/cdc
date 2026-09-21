@@ -25,7 +25,7 @@ func (s *Server) authData(r *http.Request, title string) (AuthData, error) {
 		return AuthData{}, err
 	}
 	p := s.page(r, title)
-	p.HideSidebar = true
+	p.Layout = layoutAuth
 	return AuthData{Page: p, Stats: stats}, nil
 }
 

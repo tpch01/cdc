@@ -20,7 +20,9 @@ var infoPages = []struct {
 func (s *Server) registerInfoRoutes(mux *http.ServeMux) {
 	for _, p := range infoPages {
 		mux.HandleFunc("GET "+p.Path, func(w http.ResponseWriter, r *http.Request) {
-			s.render(w, r, p.Template, s.page(r, p.Title), http.StatusOK)
+			page := s.page(r, p.Title)
+			page.Layout = layoutDocumento
+			s.render(w, r, p.Template, page, http.StatusOK)
 		})
 	}
 }

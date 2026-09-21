@@ -2,6 +2,15 @@ package server
 
 import "cdc/internal/models"
 
+// Layouts de base.html. Toda página elige uno; el default de los handlers es
+// el tablón (rails + contenido), y los documentos y la autenticación se
+// marcan explícitamente.
+const (
+	layoutTablon    = "tablon"
+	layoutDocumento = "documento"
+	layoutAuth      = "auth"
+)
+
 type Page struct {
 	Title       string
 	User        *models.User
@@ -13,8 +22,11 @@ type Page struct {
 	ThemeMode   string
 	Palette     string
 	Palettes    []string
+	// Layout elige el esqueleto de base.html: tablón (rail tuyo + contenido +
+	// rail del sitio), documento (columna centrada, sin rails) o auth (login,
+	// registro y errores, que traen su propio aside).
+	Layout string
 	Sidebar
-	HideSidebar bool
 }
 
 type PostView struct {
@@ -51,7 +63,7 @@ type Sidebar struct {
 	FollowingUsers []models.User
 	MyCommunities  []models.Community
 	Suggestions    []models.User
-	Stats          Stats
+	SiteStats      Stats
 	TopUsers       []UserWithPoints
 	TopCommunities []CommunityView
 	LastVisited    []VisitedPost

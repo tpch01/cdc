@@ -186,3 +186,13 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 
 **Consecuencias:** Cualquiera con cuenta puede crear comunidades (el sitio es abierto, como los boards de 4chan), sin roles ni dueños: no hay edición, borrado ni moderación, que quedan para v2. El sufijo automático evita colisiones sin interrumpir al usuario, pero puede generar slugs "-2" difíciles de adivinar; si molesta, se puede pasar a un error de "nombre ya en uso" sin migración de datos.
 
+
+## ADR-19: Tres layouts, una cabecera y un vocabulario
+
+**Estado:** aceptada
+
+**Contexto:** Cada página definía su esqueleto (con o sin rail del sitio, con o sin rail del usuario) y su cabecera (título pelado, caja con borde o tarjeta), y la copia mezclaba board/comunidad/categoría, post/tema/hilo, comentario/respuesta, guardados/favoritos y puntos/karma. El ancho del main cambiaba al navegar, el rail del usuario aparecía junto a páginas de texto y `/c/{slug}` consultaba el rail del sitio para descartarlo en el render (queries muertas).
+
+**Decisión:** `Page.Layout` elige uno de tres esqueletos en `base.html`: `tablon` (rail del usuario + main + rail del sitio) para feed, comunidad, post, `/comunidades`, `/tops`, perfil y buscar; `documento` (columna centrada sin rails) para las páginas de información y ajustes; `auth` (sin rails, con aside propio) para login, registro y errores. La cabecera de las vistas del tablón es el componente `.page-head` (título, meta, acciones y tabs) y las vistas conmutables usan `.tabs` con `aria-current`. El vocabulario de la UI es comunidad/post/comentario/guardados/puntos; el código usa `handle<Page>` / `handle<Recurso><Acción>` con el glosario en `docs/design.md`, y `TestPageLayouts` + `TestUIVocabulary` cuidan layout y copia.
+
+**Consecuencias:** El main tiene el mismo ancho en todas las vistas del tablón y cada rail tiene un trabajo asignado (izquierda: tú; derecha: el sitio), a costa de que perfil y buscar paguen las queries del rail del sitio (stats, top usuarios, comunidades y último visitado). Las páginas de información dejan de mostrar el rail del usuario. Cambiar una página de layout es una línea (`p.Layout = …`) y el test avisa si se olvida. Los sinónimos prohibidos fallan en `TestUIVocabulary`, así que el vocabulario deja de derivar.
