@@ -57,7 +57,7 @@ func (s *Server) siteSidebarData(r *http.Request, p *Page) error {
 	if err != nil {
 		return err
 	}
-	p.Stats = stats
+	p.SiteStats = stats
 	top, err := s.topUsers(5)
 	if err != nil {
 		return err

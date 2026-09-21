@@ -31,9 +31,9 @@ func (s *Server) renderError(w http.ResponseWriter, r *http.Request, code int, m
 		http.Error(w, msg, code)
 		return
 	}
-	// barePage garantiza que la página de error herede tema, modo, usuario y
-	// CSRF igual que cualquier otra vista.
+	// barePage garantiza que la página de error herede paleta, modo, usuario y
+	// CSRF igual que cualquier otra vista; el layout auth la deja sin rails.
 	page := s.barePage(r, "error")
-	page.HideSidebar = true
+	page.Layout = layoutAuth
 	s.render(w, r, "error", ErrorData{Page: page, Code: code, Message: msg}, code)
 }

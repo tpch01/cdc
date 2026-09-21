@@ -115,6 +115,18 @@ Preferencias del usuario en cookies `cdc_tema` (paleta) y `cdc_theme` (modo), ed
 | `.sidebar-card` | bloque de rail; con `<details><summary>` se pliega solo (sin JS) |
 | `.field`, `.select`, `.btn` | formularios, selectores y botones |
 
+### Layouts
+
+Cada página elige uno de tres esqueletos (`Page.Layout`, aplicado en `base.html`):
+
+| Layout | Estructura | Páginas |
+|---|---|---|
+| `tablon` | rail tuyo + main + rail del sitio | feed, comunidad, post, `/comunidades`, `/tops`, perfil, buscar |
+| `documento` | columna centrada (`max-w-3xl`), sin rails | bienvenida, faq, reglas, soporte, acerca, legal, noticias, blog, ajustes |
+| `auth` | sin rails, con aside propio | login, registro, errores |
+
+El main tiene el mismo ancho en todas las vistas del tablón y los rails caen después del contenido en mobile. `TestPageLayouts` verifica que cada página siga en su layout.
+
 ## 3. Reglas de contenido
 
 - Los cuerpos se **escapan primero** y después se decoran: greentext por línea y linkificado de `>>123` (solo dígitos). Nunca se inyecta HTML del usuario.
@@ -156,7 +168,7 @@ Preferencias del usuario en cookies `cdc_tema` (paleta) y `cdc_theme` (modo), ed
 - **Rail izquierdo = tú** (logueado): perfil, siguiendo, mis comunidades, sugerencias. Anónimo: tarjeta "únete a cdc".
 - **Rail derecho = el sitio**: estadísticas, top usuarios, comunidades (top 8 por actividad) y **último visitado** (cookie de los últimos 5 posts).
 - Tabs del feed: **recientes · destacados · activos** (+ siguiendo con sesión). `activos` ordena por último comentario (bump).
-- Bloques plegables con `<details open>`; listas capadas. En mobile los rails caen después del contenido.
+- Bloques plegables con `<details open>`; listas capadas. En mobile los rails caen después del contenido (primero el del sitio, después el tuyo).
 
 ### Login / registro
 

@@ -3,10 +3,10 @@
   <details class="sidebar-card" open>
     <summary>estadísticas</summary>
     <ul class="mt-1 space-y-0.5 font-mono text-xs">
-      <li class="flex justify-between"><span>miembros</span><span>{{num .Stats.Members}}</span></li>
-      <li class="flex justify-between"><span>posts</span><span>{{num .Stats.Posts}}</span></li>
-      <li class="flex justify-between"><span>comentarios</span><span>{{num .Stats.Comments}}</span></li>
-      <li class="flex justify-between"><span>online</span><span>{{num .Stats.Online}}</span></li>
+      <li class="flex justify-between"><span>miembros</span><span>{{num .SiteStats.Members}}</span></li>
+      <li class="flex justify-between"><span>posts</span><span>{{num .SiteStats.Posts}}</span></li>
+      <li class="flex justify-between"><span>comentarios</span><span>{{num .SiteStats.Comments}}</span></li>
+      <li class="flex justify-between"><span>online</span><span>{{num .SiteStats.Online}}</span></li>
     </ul>
   </details>
   {{if .TopUsers}}

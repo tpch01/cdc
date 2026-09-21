@@ -21,6 +21,7 @@ func (s *Server) barePage(r *http.Request, title string) Page {
 		Description: siteDescription,
 		ThemeMode:   modeOf(r),
 		Palette:     paletteOf(r),
+		Layout:      layoutTablon,
 	}
 }
 
