@@ -119,14 +119,14 @@ type ReplyView struct {
 
 type CommunitiesData struct {
 	Page
-	Communities []CommunityView
-	Featured    []CommunityView
-	Recent      []CommunityView
-	LastTopics  []FeedPost
-	LastReplies []ReplyView
-	CreateName  string
-	CreateDesc  string
-	CreateErr   string
+	Communities       []CommunityView
+	Featured          []CommunityView
+	RecentCommunities []CommunityView
+	LastTopics        []FeedPost
+	LastReplies       []ReplyView
+	CreateName        string
+	CreateDesc        string
+	CreateErr         string
 }
 
 type CommentPreview struct {

@@ -185,36 +185,42 @@ No.15  @autor  #board  14/09/26(Sun)12:36:15   ▲12 ▼   [Responder]
 ### `/tops`
 
 ```
-TOPS                                       [día] [semana] [mes] [todo]
-──────────────────────────────────────────────────────────────────────
-posts más votados                     │ favoritos
- 1  Título del post      #board  12 pts│ 1  Título del post   #board ★ 4
- 2  …                                  │ 2  …
-──────────────────────────────────────────────────────────────────────
-categorías                            │ usuarios
- 1  #board                12 posts     │ 1  @user   Novato     12 pts
- 2  …                                  │ 2  …
+TOPS                                  [día] [semana] [mes] [todo]   ┌ estadísticas ──┐
+─────────────────────────────────────────────────────────────      │ miembros/posts │
+posts más votados                                                  ├ top usuarios ──┤
+ 1  Título del post    #board  12 pts                               │ 1 @user  12pts │
+ 2  …                                                               ├ boards ────────┤
+favoritos                                                          │ #arte #humor   │
+ 1  Título del post    #board  ★ 4                                  ├ último visitado│
+ 2  …                                                               │ Título…        │
+categorías                                                         └────────────────┘
+ 1  #board  12 posts
+usuarios
+ 1  @user  Novato  12 pts
 ```
 
-Cuatro rankings de 20: **posts más votados**, **favoritos** (más guardados), **categorías** (más posts) y **usuarios**. El selector de período aplica a todos: ventanas móviles de 24 h / 7 d / 30 d o histórico (`todo`, por defecto). En los rankings del período los números son lo ganado en la ventana (votos, guardados o posts), no el total histórico.
+Los cuatro rankings van **apilados** en el main (encabezado en caja + selector de período dentro); a la derecha va el rail del sitio, igual que en el home y el post. Cada ranking tiene 20 puestos: **posts más votados**, **favoritos** (más guardados), **categorías** (más posts) y **usuarios**. El selector de período aplica a todos: ventanas móviles de 24 h / 7 d / 30 d o histórico (`todo`, por defecto). En los rankings del período los números son lo ganado en la ventana (votos, guardados o posts), no el total histórico.
 
 ### `/comunidades`
 
 ```
-últimos temas                       ┌ crear comunidad ────────────┐
- ▣ Título del tema  @autor #board    │ nombre [__________________] │
-últimas respuestas                  │ descripción [_____________] │
- @autor en #board: …                │ [ crear ]                   │
-todas las comunidades               ├ destacadas ─────────────────┤
- #tecnologia  posts: 42 · 8  [seguir]│ #arte  #humor               │
- #programacion  posts: 31 · 5        ├ recientes ──────────────────┤
-                                    │ #juegos  #musica            │
-                                    └─────────────────────────────┘
+COMUNIDADES                   4 comunidades   [crear comunidad]      ┌ destacadas ────┐
+────────────────────────────────────────────────────────────       │ #arte  #humor  │
+crear comunidad                                                    ├ recientes ─────┤
+ nombre [__________] descripción [________________] [crear]         │ #juegos #musica│
+últimos temas                                                      ├ estadísticas ──┤
+ ▣ Título del tema  @autor #board  3 com · hace 5 min               │ miembros/posts │
+últimas respuestas                                                 ├ top usuarios ──┤
+ @autor en #board: …                                                │ 1 @user  12pts │
+todas las comunidades                                              ├ boards ────────┤
+ #tecnologia  posts: 42 · 8  [seguir]                              ├ último visitado│
+ #programacion  posts: 31 · 5                                      └────────────────┘
 ```
 
+- **Crear comunidad** (solo con sesión) es una caja al tope del main, como el composer en un board: nombre + descripción; el slug se genera del nombre. Los anónimos ven la invitación a entrar.
 - **Últimos temas** (10 posts recientes de todos los boards) y **últimas respuestas** (10 comentarios recientes con link al ancla del hilo).
-- **Destacadas** = 5 comunidades por actividad reciente (último bump); **recientes** = 5 por fecha de creación; debajo, el directorio completo con posts, miembros y seguir.
-- **Crear comunidad** (solo con sesión): nombre + descripción; el slug se genera del nombre.
+- El rail derecho apila lo contextual (**destacadas** = 5 por actividad reciente, **recientes** = 5 por fecha) y debajo el rail del sitio; no es sticky porque el conjunto supera el viewport.
+- Debajo queda el directorio completo con posts, miembros y seguir.
 
 ### Perfil (`/u/{username}`)
 
