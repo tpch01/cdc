@@ -114,6 +114,14 @@ func (s *Server) handlePostDetail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	fp := enriched[0]
+	if uid != 0 {
+		hidden, err := s.hiddenForUser(uid, uint(id))
+		if err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		fp.Hidden = hidden
+	}
 	tree, err := s.commentsForPost(uint(id), uid)
 	if err != nil {
 		s.serverError(w, r, err)

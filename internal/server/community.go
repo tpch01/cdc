@@ -37,7 +37,7 @@ func (s *Server) renderCommunity(w http.ResponseWriter, r *http.Request, slug, v
 	if vista != "catalogo" {
 		vista = "lista"
 	}
-	p := pagination(page, total, communityURL(slug, vista))
+	p := pagination(page, total, feedLimit, communityURL(slug, vista))
 	if page > p.TotalPages {
 		s.notFound(w, r)
 		return
@@ -55,7 +55,7 @@ func (s *Server) renderCommunity(w http.ResponseWriter, r *http.Request, slug, v
 	threads := make([]ThreadView, 0, len(enriched))
 	for _, fp := range enriched {
 		threads = append(threads, ThreadView{
-			FeedPost: fp, Replies: fp.CommentCount, LastReplies: replies[fp.ID],
+			FeedPost: fp, LastReplies: replies[fp.ID],
 		})
 	}
 	members, err := s.communityMembers(com.ID)

@@ -106,7 +106,7 @@ func (s *Server) commentsForPost(postID uint, uid uint) ([]*CommentView, error) 
 	views := make(map[uint]*CommentView, len(comments))
 	for _, c := range comments {
 		views[c.ID] = &CommentView{
-			ID: c.ID, PostID: c.PostID, AuthorID: c.AuthorID, ParentID: c.ParentID,
+			ID: c.ID, ParentID: c.ParentID,
 			Content: c.Content, Points: c.Points, CreatedAt: c.CreatedAt,
 			AuthorUsername: authors[c.AuthorID].Username,
 			AuthorKarma:    karma[c.AuthorID],
@@ -125,34 +125,4 @@ func (s *Server) commentsForPost(postID uint, uid uint) ([]*CommentView, error) 
 		roots = append(roots, cv)
 	}
 	return roots, nil
-}
-
-// commentView carga un comentario con autor, karma y mi voto.
-func (s *Server) commentView(id, uid uint) (CommentView, error) {
-	var c models.Comment
-	if err := s.db.First(&c, id).Error; err != nil {
-		return CommentView{}, err
-	}
-	authors, err := s.authorsByID([]uint{c.AuthorID})
-	if err != nil {
-		return CommentView{}, err
-	}
-	karma, err := s.karmaByUser([]uint{c.AuthorID})
-	if err != nil {
-		return CommentView{}, err
-	}
-	var myVote int
-	if uid != 0 {
-		var v models.CommentVote
-		if err := s.db.Where("comment_id = ? AND user_id = ?", id, uid).First(&v).Error; err == nil {
-			myVote = v.Value
-		}
-	}
-	return CommentView{
-		ID: c.ID, PostID: c.PostID, AuthorID: c.AuthorID, ParentID: c.ParentID,
-		Content: c.Content, Points: c.Points, CreatedAt: c.CreatedAt,
-		AuthorUsername: authors[c.AuthorID].Username,
-		AuthorKarma:    karma[c.AuthorID],
-		MyVote:         myVote,
-	}, nil
 }

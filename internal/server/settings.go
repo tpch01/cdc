@@ -2,6 +2,7 @@ package server
 
 import (
 	"net/http"
+	"slices"
 )
 
 const (
@@ -11,7 +12,7 @@ const (
 	themeAuto    = "auto"
 	themeLight   = "claro"
 	themeDark    = "oscuro"
-	themeMaxAge  = 365 * 24 * 3600
+	prefMaxAge   = 365 * 24 * 3600
 	themeDefault = themeAuto
 )
 
@@ -28,12 +29,7 @@ func validTheme(v string) bool {
 
 // validTema devuelve true si el valor es una paleta soportada.
 func validTema(v string) bool {
-	for _, t := range temas {
-		if v == t {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(temas, v)
 }
 
 // themeOf lee la preferencia de modo desde la cookie, con fallback a auto.
@@ -54,27 +50,15 @@ func temaOf(r *http.Request) string {
 	return c.Value
 }
 
-func (s *Server) setThemeCookie(w http.ResponseWriter, r *http.Request, theme string) {
+func (s *Server) setPrefCookie(w http.ResponseWriter, r *http.Request, name, value string) {
 	http.SetCookie(w, &http.Cookie{
-		Name:     themeCookie,
-		Value:    theme,
+		Name:     name,
+		Value:    value,
 		Path:     "/",
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 		Secure:   isHTTPS(r),
-		MaxAge:   themeMaxAge,
-	})
-}
-
-func (s *Server) setTemaCookie(w http.ResponseWriter, r *http.Request, tema string) {
-	http.SetCookie(w, &http.Cookie{
-		Name:     temaCookie,
-		Value:    tema,
-		Path:     "/",
-		HttpOnly: true,
-		SameSite: http.SameSiteLaxMode,
-		Secure:   isHTTPS(r),
-		MaxAge:   themeMaxAge,
+		MaxAge:   prefMaxAge,
 	})
 }
 
@@ -91,11 +75,11 @@ func (s *Server) handleSettingsSave(w http.ResponseWriter, r *http.Request) {
 	if !validTheme(theme) {
 		theme = themeDefault
 	}
-	s.setThemeCookie(w, r, theme)
+	s.setPrefCookie(w, r, themeCookie, theme)
 	tema := r.FormValue("tema")
 	if !validTema(tema) {
 		tema = temaDefault
 	}
-	s.setTemaCookie(w, r, tema)
+	s.setPrefCookie(w, r, temaCookie, tema)
 	http.Redirect(w, r, "/settings", http.StatusSeeOther)
 }
