@@ -17,7 +17,7 @@
       <li class="flex items-center gap-1">
         <span class="rank-num">{{add $i 1}}</span>
         <a href="/u/{{$u.Username}}" class="no-underline {{rankClass $u.Points}}">@{{$u.Username}}</a>
-        <span class="ml-auto">{{num $u.Points}} pts</span>
+        <span class="ml-auto">{{num $u.Points}} puntos</span>
       </li>
       {{end}}
     </ol>
@@ -26,7 +26,7 @@
   {{end}}
   {{if .TopCommunities}}
   <details class="sidebar-card" open>
-    <summary>boards</summary>
+    <summary>comunidades</summary>
     <ul class="mt-1 space-y-0.5 font-mono text-xs">
       {{range .TopCommunities}}<li class="flex justify-between"><a href="/c/{{.Slug}}" class="no-underline">#{{.Name}}</a><span class="text-tinta/50">{{num .Posts}}</span></li>{{end}}
     </ul>

@@ -133,7 +133,7 @@ func TestFeedSiguiendoRequiresLogin(t *testing.T) {
 	if strings.Contains(string(body), "solo para seguidores") {
 		t.Fatal("sin login, el tab siguiendo no debería mostrar posts")
 	}
-	if !strings.Contains(string(body), "regístrate") {
+	if !strings.Contains(string(body), "registrate") {
 		t.Fatal("sin login debería invitar a registrarse")
 	}
 }

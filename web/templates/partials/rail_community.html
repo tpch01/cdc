@@ -11,13 +11,13 @@
   </div>
   {{if .TopContributors}}
   <details class="sidebar-card" open>
-    <summary>top del board</summary>
+    <summary>top de la comunidad</summary>
     <ol class="mt-1 space-y-0.5 font-mono text-xs">
       {{range $i, $u := .TopContributors}}
       <li class="flex items-center gap-1">
         <span class="rank-num">{{add $i 1}}</span>
         <a href="/u/{{$u.Username}}" class="no-underline {{rankClass $u.Points}}">@{{$u.Username}}</a>
-        <span class="ml-auto">{{num $u.Points}} pts</span>
+        <span class="ml-auto">{{num $u.Points}} puntos</span>
       </li>
       {{end}}
     </ol>

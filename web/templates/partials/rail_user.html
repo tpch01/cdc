@@ -6,7 +6,7 @@
       <img class="thumb" src="{{avatar .User.Username}}" width="40" height="40" alt="">
       <div class="min-w-0">
         <a href="/u/{{.User.Username}}" class="font-mono text-xs font-bold no-underline {{rankClass .MePoints}}">@{{.User.Username}}</a>
-        <div class="meta">{{rank .MePoints}} · {{num .MePoints}} pts</div>
+        <div class="meta">{{rank .MePoints}} · {{num .MePoints}} puntos</div>
       </div>
     </div>
     <div class="mt-2 flex gap-1">
@@ -17,14 +17,14 @@
     <summary>siguiendo</summary>
     <ul class="mt-1 space-y-0.5 font-mono text-xs">
       {{range .FollowingUsers}}<li><a href="/u/{{.Username}}" class="no-underline">@{{.Username}}</a></li>
-      {{else}}<li class="text-tinta/70">todavía no sigues a nadie</li>{{end}}
+      {{else}}<li class="text-tinta/70">todavía no seguís a nadie</li>{{end}}
     </ul>
   </details>
   <details class="sidebar-card" open>
     <summary>mis comunidades</summary>
     <ul class="mt-1 space-y-0.5 font-mono text-xs">
       {{range .MyCommunities}}<li><a href="/c/{{.Slug}}" class="no-underline">#{{.Name}}</a></li>
-      {{else}}<li class="text-tinta/70">sigue comunidades desde su página</li>{{end}}
+      {{else}}<li class="text-tinta/70">seguí comunidades desde su página</li>{{end}}
     </ul>
   </details>
   {{if .Suggestions}}
@@ -38,7 +38,7 @@
   {{else}}
   <div class="sidebar-card">
     <h2 class="font-mono text-xs font-bold text-titulo">únete a cdc</h2>
-    <p class="mt-1 font-mono text-xs text-tinta/70">publica, vota, comenta y sigue comunidades. sin trackers.</p>
+    <p class="mt-1 font-mono text-xs text-tinta/70">publicá, votá, comentá y seguí comunidades. sin trackers.</p>
     <div class="mt-2 flex gap-1">
       <a href="/login" class="btn">ingresar</a>
       <a href="/register" class="btn btn-primary">registrarse</a>

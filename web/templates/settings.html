@@ -5,7 +5,7 @@
   <form method="post" action="/settings" class="space-y-3 p-2">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <fieldset>
-      <legend class="meta mb-1">tema</legend>
+      <legend class="meta mb-1">paleta</legend>
       {{range .Palettes}}
       <label class="flex items-center gap-2 font-mono text-xs">
         <input type="radio" name="tema" value="{{.}}" {{if eq $.Palette .}}checked{{end}}>

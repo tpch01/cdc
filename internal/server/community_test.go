@@ -75,8 +75,8 @@ func TestCommunityPageLoggedInShowsComposerAndRails(t *testing.T) {
 	if !strings.Contains(html, `name="community_id" value="`+itoa(com.ID)+`"`) {
 		t.Fatal("el compositor debería fijar la comunidad")
 	}
-	if !strings.Contains(html, "top del board") || !strings.Contains(html, "@autor") {
-		t.Fatal("el rail derecho debería mostrar el top del board")
+	if !strings.Contains(html, "top de la comunidad") || !strings.Contains(html, "@autor") {
+		t.Fatal("el rail derecho debería mostrar el top de la comunidad")
 	}
 	if !strings.Contains(html, "mi perfil") {
 		t.Fatal("el rail izquierdo debería mostrar datos del usuario")

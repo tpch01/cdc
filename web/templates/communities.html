@@ -23,25 +23,25 @@
       {{end}}
     </section>
     <section>
-      <h2 class="font-mono text-sm mb-1">últimos temas</h2>
+      <h2 class="font-mono text-sm mb-1">últimos posts</h2>
       <div class="border border-borde bg-white">
         {{range .LastPosts}}
         <div class="community-post">
           <a href="/posts/{{.ID}}" class="font-bold no-underline">{{if eq .Kind "long"}}{{.Title}}{{else}}{{preview .Content 80}}{{end}}</a>
           <div class="meta mt-0.5">@{{.AuthorUsername}}{{if .CommunitySlug}} · <a href="/c/{{.CommunitySlug}}" class="tag">#{{.CommunityName}}</a>{{end}} · {{num .CommentCount}} com · {{relTime .CreatedAt}}</div>
         </div>
-        {{else}}<p class="empty border-0">todavía no hay temas</p>{{end}}
+        {{else}}<p class="empty border-0">todavía no hay posts</p>{{end}}
       </div>
     </section>
     <section>
-      <h2 class="font-mono text-sm mb-1">últimas respuestas</h2>
+      <h2 class="font-mono text-sm mb-1">últimos comentarios</h2>
       <div class="border border-borde bg-white">
         {{range .LastComments}}
         <div class="community-post">
           <a href="/posts/{{.PostID}}#c{{.ID}}" class="no-underline">{{preview .Content 90}}</a>
           <div class="meta mt-0.5">@{{.AuthorUsername}}{{if .CommunitySlug}} en <a href="/c/{{.CommunitySlug}}" class="tag">#{{.CommunityName}}</a>{{end}} · <a href="/posts/{{.PostID}}" class="no-underline">{{.PostTitle}}</a> · {{relTime .CreatedAt}}</div>
         </div>
-        {{else}}<p class="empty border-0">todavía no hay respuestas</p>{{end}}
+        {{else}}<p class="empty border-0">todavía no hay comentarios</p>{{end}}
       </div>
     </section>
     <section>

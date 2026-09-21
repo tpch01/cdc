@@ -20,26 +20,26 @@
           <span class="rank-num">{{add $i 1}}</span>
           <a href="/posts/{{$p.ID}}" class="min-w-0 flex-1 font-bold">{{if eq $p.Kind "long"}}{{$p.Title}}{{else}}{{preview $p.Content 60}}{{end}}</a>
           {{if $p.CommunitySlug}}<a href="/c/{{$p.CommunitySlug}}" class="tag">#{{$p.CommunityName}}</a>{{end}}
-          <span class="pts">{{num $p.Score}} pts</span>
+          <span class="pts">{{num $p.Score}} puntos</span>
         </div>
         {{else}}<p class="empty border-0">todavía no hay votos en este período</p>{{end}}
       </div>
     </section>
     <section>
-      <h2 class="font-mono text-sm mb-1">favoritos</h2>
+      <h2 class="font-mono text-sm mb-1">guardados</h2>
       <div class="border border-borde bg-white">
         {{range $i, $p := .Saved}}
         <div class="rank-row">
           <span class="rank-num">{{add $i 1}}</span>
           <a href="/posts/{{$p.ID}}" class="min-w-0 flex-1 font-bold">{{if eq $p.Kind "long"}}{{$p.Title}}{{else}}{{preview $p.Content 60}}{{end}}</a>
           {{if $p.CommunitySlug}}<a href="/c/{{$p.CommunitySlug}}" class="tag">#{{$p.CommunityName}}</a>{{end}}
-          <span class="pts">★ {{num $p.Saves}}</span>
+          <span class="pts">★ {{num $p.Saves}} guardados</span>
         </div>
         {{else}}<p class="empty border-0">todavía no hay guardados en este período</p>{{end}}
       </div>
     </section>
     <section>
-      <h2 class="font-mono text-sm mb-1">categorías</h2>
+      <h2 class="font-mono text-sm mb-1">comunidades</h2>
       <div class="border border-borde bg-white">
         {{range $i, $c := .Communities}}
         <div class="rank-row">
@@ -59,7 +59,7 @@
           <span class="rank-num">{{add $i 1}}</span>
           <a href="/u/{{$u.Username}}" class="min-w-0 flex-1 font-bold no-underline {{rankClass $u.Points}}">@{{$u.Username}}</a>
           <span class="meta">{{rank $u.Points}}</span>
-          <span class="pts">{{num $u.Points}} pts</span>
+          <span class="pts">{{num $u.Points}} puntos</span>
         </div>
         {{else}}<p class="empty border-0">todavía no hay usuarios</p>{{end}}
       </div>

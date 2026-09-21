@@ -21,8 +21,8 @@ func TestSettingsGETShowsPaletteAndMode(t *testing.T) {
 	if res.StatusCode != stdhttp.StatusOK {
 		t.Fatalf("settings: status=%d", res.StatusCode)
 	}
-	if !strings.Contains(string(body), "tema") || !strings.Contains(string(body), "modo") {
-		t.Fatal("la página de settings debería mostrar tema y modo")
+	if !strings.Contains(string(body), "paleta") || !strings.Contains(string(body), "modo") {
+		t.Fatal("la página de settings debería mostrar paleta y modo")
 	}
 	if !strings.Contains(string(body), `value="auto" checked`) {
 		t.Fatal("sin cookie el modo debería ser auto")
