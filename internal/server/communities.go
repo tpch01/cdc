@@ -60,12 +60,12 @@ func (s *Server) renderCommunities(w http.ResponseWriter, r *http.Request, data 
 		s.serverError(w, r, err)
 		return
 	}
-	topics, err := s.lastTopics(uid)
+	topics, err := s.lastPosts(uid)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	replies, err := s.lastRepliesGlobal(uid)
+	replies, err := s.lastCommentsGlobal(uid)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -179,8 +179,8 @@ func (s *Server) recentCommunities(limit int) ([]models.Community, error) {
 	return out, err
 }
 
-// lastTopics trae los últimos posts de todos los boards, sin los ocultos.
-func (s *Server) lastTopics(uid uint) ([]FeedPost, error) {
+// lastPosts trae los últimos posts de todos los boards, sin los ocultos.
+func (s *Server) lastPosts(uid uint) ([]FeedPost, error) {
 	var posts []models.Post
 	q := postsVisibleTo(s.db.Model(&models.Post{}), uid).
 		Order("created_at DESC, id DESC").
@@ -202,10 +202,10 @@ type replyRow struct {
 	CommunityID *uint
 }
 
-// lastRepliesGlobal trae los últimos comentarios de todos los boards con el
+// lastCommentsGlobal trae los últimos comentarios de todos los boards con el
 // contexto mínimo del post (título o preview y comunidad). El CASE evita
 // cargar el cuerpo de los posts largos, que ya tienen título.
-func (s *Server) lastRepliesGlobal(uid uint) ([]ReplyView, error) {
+func (s *Server) lastCommentsGlobal(uid uint) ([]ReplyView, error) {
 	q := s.db.Model(&models.Comment{}).
 		Select("comments.id, comments.post_id, comments.author_id, comments.content, comments.created_at, " +
 			"posts.title AS post_title, " +

@@ -32,7 +32,8 @@ func (s *Server) page(r *http.Request, title string) Page {
 	return p
 }
 
-func (s *Server) communities() ([]models.Community, error) {
+// allCommunities trae las comunidades del directorio (nombre asc, tope 50).
+func (s *Server) allCommunities() ([]models.Community, error) {
 	var cs []models.Community
 	err := s.db.Order("name ASC").Limit(50).Find(&cs).Error
 	return cs, err

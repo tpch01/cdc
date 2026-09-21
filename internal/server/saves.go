@@ -11,7 +11,7 @@ import (
 	"cdc/internal/models"
 )
 
-func (s *Server) handleSave(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handlePostSave(w http.ResponseWriter, r *http.Request) {
 	user := ctxUser(r)
 	if user == nil {
 		http.Error(w, "inicia sesión", http.StatusUnauthorized)
@@ -45,7 +45,7 @@ func (s *Server) handleSave(w http.ResponseWriter, r *http.Request) {
 	s.renderPartial(w, r, "save_button", data, http.StatusOK)
 }
 
-func (s *Server) handleHide(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handlePostHide(w http.ResponseWriter, r *http.Request) {
 	user := ctxUser(r)
 	if user == nil {
 		http.Error(w, "inicia sesión", http.StatusUnauthorized)

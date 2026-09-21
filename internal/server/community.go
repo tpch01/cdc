@@ -47,7 +47,7 @@ func (s *Server) renderCommunity(w http.ResponseWriter, r *http.Request, slug, v
 		s.serverError(w, r, err)
 		return
 	}
-	replies, err := s.lastReplies(postIDs(posts), 3)
+	replies, err := s.lastComments(postIDs(posts), 3)
 	if err != nil {
 		s.serverError(w, r, err)
 		return

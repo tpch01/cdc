@@ -107,7 +107,7 @@ func (s *Server) siteSidebarData(r *http.Request, p *Page) error {
 		return err
 	}
 	p.TopUsers = top
-	communities, err := s.communities()
+	communities, err := s.allCommunities()
 	if err != nil {
 		return err
 	}
@@ -115,8 +115,8 @@ func (s *Server) siteSidebarData(r *http.Request, p *Page) error {
 	if err != nil {
 		return err
 	}
-	p.Boards = boardsByActivity(communities, counts, 8)
-	recent, err := s.recentPosts(r)
+	p.Boards = communitiesByActivity(communities, counts, 8)
+	recent, err := s.lastVisitedPosts(r)
 	if err != nil {
 		return err
 	}

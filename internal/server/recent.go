@@ -63,8 +63,8 @@ func pushRecent(w http.ResponseWriter, r *http.Request, postID uint) {
 	})
 }
 
-// recentPosts resuelve los IDs de la cookie contra la base, preservando el orden.
-func (s *Server) recentPosts(r *http.Request) ([]RecentView, error) {
+// lastVisitedPosts resuelve los IDs de la cookie contra la base, preservando el orden.
+func (s *Server) lastVisitedPosts(r *http.Request) ([]RecentView, error) {
 	ids := readRecentIDs(r)
 	if len(ids) == 0 {
 		return []RecentView{}, nil
@@ -92,8 +92,8 @@ func (s *Server) recentPosts(r *http.Request) ([]RecentView, error) {
 	return out, nil
 }
 
-// boardsByActivity ordena las comunidades por cantidad de posts (desc) y nombre.
-func boardsByActivity(communities []models.Community, counts map[uint]int64, limit int) []CommunityView {
+// communitiesByActivity ordena las comunidades por cantidad de posts (desc) y nombre.
+func communitiesByActivity(communities []models.Community, counts map[uint]int64, limit int) []CommunityView {
 	sorted := make([]models.Community, len(communities))
 	copy(sorted, communities)
 	sort.SliceStable(sorted, func(i, j int) bool {
