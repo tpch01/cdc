@@ -4,6 +4,8 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 
 ---
 
+> Los ADR conservan el vocabulario de su momento (board, karma, favorito); el glosario vigente está en `docs/design.md`.
+
 ## ADR-1: Go con net/http stdlib (sin chi/gin/echo)
 
 **Estado:** aceptada

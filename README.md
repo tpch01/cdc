@@ -1,6 +1,6 @@
 # cdc
 
-Red social retro: **tablón** híbrido entre Taringa (listas densas, puntos, tops, estadísticas) y Reddit (votos, hilos anidados, karma, comunidades) con piel retro de 4chan y paleta azul moderna (`No.`, quotelinks `>>` y greentext `>`). Máxima liviandad: **un solo binario, SQLite embebido, cero JavaScript de frameworks**.
+Red social retro: **tablón** híbrido entre Taringa (listas densas, puntos, tops, estadísticas) y Reddit (votos, comentarios anidados, puntos, comunidades) con piel retro de 4chan y paleta azul moderna (`No.`, quotelinks `>>` y greentext `>`). Máxima liviandad: **un solo binario, SQLite embebido, cero JavaScript de frameworks**.
 
 ## Stack
 
@@ -59,14 +59,14 @@ make run     # build + servir
 - Posts cortos (≤300 caracteres) y largos (título + contenido ≤10.000), publicados dentro de una comunidad
 - Votos ↑↓ de posts **y comentarios** atómicos, con desvoto tocando de nuevo el voto activo (puntos denormalizados en la misma transacción)
 - Interacciones HTMX (votos, seguir, guardar, ocultar) que muestran los errores 4xx/5xx en un toast
-- **Hilos anidados** con quotelinks `>>123`, greentext `>` y `Responder` que precarga la cita
+- **Comentarios anidados** con quotelinks `>>123`, greentext `>` y `Responder` que precarga la cita
 - **Perfil estilo Reddit** con pestañas: overview (posts + comentarios), comentarios, posts, votados +/−, ocultos y guardados (las cuatro últimas solo visibles para el dueño)
-- **Guardar y ocultar** posts desde el detalle y desde cada fila; ocultar los saca de feeds, boards y búsqueda
-- **Comunidades** (`/c/{slug}`) con vista **Lista** (OP + últimas respuestas) y **Catálogo** de portadas
-- **/comunidades** con últimos temas, últimas respuestas, destacadas (por actividad), recientes y **creación de comunidades** (slug automático, rate limit)
-- **Tops** (`/tops`): cuatro rankings de 20 (posts más votados, favoritos, categorías y usuarios) con selector de período **día · semana · mes · todo**; los favoritos son un agregado anónimo de guardados
-- **Karma y rangos** (Novato → Leyenda) por usuario; rails estilo Reddit (izquierda: tu perfil, siguiendo, comunidades; derecha: estadísticas, top usuarios, boards y **último visitado**)
-- **Temas y modo oscuro**: paletas `azul`/`yotsuba`/`verde`/`morado`/`burichan`/`rojo`/`rosa`/`gris`/`cafe`/`naranja`, cada una con su modo `auto/claro/oscuro` propio, en `/settings` (cookies `cdc_tema`/`cdc_theme`)
+- **Guardar y ocultar** posts desde el detalle y desde cada fila; ocultar los saca de feeds, comunidades y búsqueda
+- **Comunidades** (`/c/{slug}`) con vista **Lista** (OP + últimos comentarios) y **Catálogo** de portadas
+- **/comunidades** con últimos posts, últimos comentarios, destacadas (por actividad), recientes y **creación de comunidades** (slug automático, rate limit)
+- **Tops** (`/tops`): cuatro rankings de 20 (posts más votados, guardados, comunidades y usuarios) con selector de período **día · semana · mes · todo**; los guardados son un agregado anónimo (nunca se expone quién guardó)
+- **Puntos y rangos** (Novato → Leyenda) por usuario; rails estilo Reddit (izquierda: tu perfil, siguiendo, comunidades; derecha: estadísticas, top usuarios, comunidades y **último visitado**)
+- **Paletas y modo oscuro**: `azul`/`yotsuba`/`verde`/`morado`/`burichan`/`rojo`/`rosa`/`gris`/`cafe`/`naranja`, cada una con su modo `auto/claro/oscuro` propio, en `/settings` (cookies `cdc_tema`/`cdc_theme`)
 - **Páginas de información**: `/bienvenida`, `/faq`, `/reglas`, `/soporte`, `/acerca`, `/legal`, `/noticias`, `/blog`, enlazadas desde el footer
 - Portadas y avatares SVG generados (sin imágenes), con cache de 24 h
 - gzip en todo, ETag en estáticos, queries verificadas con EXPLAIN QUERY PLAN
@@ -115,4 +115,4 @@ La imagen es multi-stage (Go alpine → alpine), corre como usuario no root y gu
 
 ## Roadmap (v2)
 
-Imágenes subidas, búsqueda full-text (FTS5), notificaciones, edición/borrado de posts, rate limiting, migraciones SQL versionadas (goose), dark mode.
+Imágenes subidas, búsqueda full-text (FTS5), notificaciones, edición/borrado de posts, moderación, migraciones SQL versionadas (goose).
