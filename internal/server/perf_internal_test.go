@@ -96,6 +96,17 @@ func TestTopsUsesIndexes(t *testing.T) {
 	}
 }
 
+// Las comunidades destacadas deben resolver el último bump por comunidad con
+// el índice de boards, sin escanear posts por cada una.
+func TestFeaturedCommunitiesUsesIndex(t *testing.T) {
+	gdb := dbtest.OpenTest(t)
+
+	sql := drySQL(t, gdb, func(s *Server) *gorm.DB { return s.featuredCommunitiesQuery(communitiesSideLimit) })
+	if plan := explainPlan(t, gdb, sql); !strings.Contains(plan, "idx_posts_comm_bump") {
+		t.Fatalf("destacadas debería usar idx_posts_comm_bump; plan: %s\nsql: %s", plan, sql)
+	}
+}
+
 // Los comentarios de perfil (y su conteo) deben resolverse por autor sin
 // escanear la tabla ni ordenar en memoria.
 func TestProfileCommentsUsesIndex(t *testing.T) {

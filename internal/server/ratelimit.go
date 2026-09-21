@@ -12,7 +12,20 @@ const (
 	authLimitWindow = time.Minute
 	authLimitMax    = 10
 	authLimitMaxIPs = 2048
+
+	createLimitWindow = time.Hour
+	createLimitMax    = 5
 )
+
+func (s *Server) withCreateRateLimit(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !s.createLimit.allow(s.clientIP(r), time.Now()) {
+			http.Error(w, "demasiadas comunidades seguidas, esperá un momento", http.StatusTooManyRequests)
+			return
+		}
+		next(w, r)
+	}
+}
 
 // ipLimiter limita peticiones por IP con una ventana deslizante aproximada:
 // admite hasta max intentos dentro de la ventana, y barre IPs viejas cuando

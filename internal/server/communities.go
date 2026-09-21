@@ -2,11 +2,27 @@ package server
 
 import (
 	"net/http"
+	"strings"
+	"unicode/utf8"
+
+	"gorm.io/gorm"
 
 	"cdc/internal/models"
 )
 
+const (
+	communitiesFeedLimit = 10
+	communitiesSideLimit = 5
+	communityNameMin     = 3
+	communityNameMax     = 60
+	communityDescMax     = 200
+)
+
 func (s *Server) handleCommunities(w http.ResponseWriter, r *http.Request) {
+	s.renderCommunities(w, r, CommunitiesData{}, http.StatusOK)
+}
+
+func (s *Server) renderCommunities(w http.ResponseWriter, r *http.Request, data CommunitiesData, status int) {
 	uid := currentUserID(r)
 	var communities []models.Community
 	if err := s.db.Order("name ASC").Find(&communities).Error; err != nil {
@@ -34,8 +50,86 @@ func (s *Server) handleCommunities(w http.ResponseWriter, r *http.Request) {
 			following[cf.CommunityID] = true
 		}
 	}
-	views := make([]CommunityView, 0, len(communities))
-	for _, c := range communities {
+	featured, err := s.featuredCommunities(communitiesSideLimit)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	recent, err := s.recentCommunities(communitiesSideLimit)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	topics, err := s.lastTopics(uid)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	replies, err := s.lastRepliesGlobal(uid)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+
+	data.Page = s.page(r, "comunidades")
+	data.Communities = communityViews(communities, postCounts, memberCounts, following)
+	data.Featured = communityViews(featured, postCounts, memberCounts, following)
+	data.Recent = communityViews(recent, postCounts, memberCounts, following)
+	data.LastTopics = topics
+	data.LastReplies = replies
+	data.Nav = "comunidades"
+	s.render(w, r, "communities", data, status)
+}
+
+func (s *Server) handleCommunityCreate(w http.ResponseWriter, r *http.Request) {
+	user := ctxUser(r)
+	if user == nil {
+		http.Error(w, "inicia sesión", http.StatusUnauthorized)
+		return
+	}
+	name := strings.TrimSpace(r.FormValue("name"))
+	desc := strings.TrimSpace(r.FormValue("description"))
+	data := CommunitiesData{CreateName: name, CreateDesc: desc}
+	data.CreateErr = validateCommunity(name, desc)
+	if data.CreateErr == "" && slugify(name) == "" {
+		data.CreateErr = "el nombre necesita letras o números"
+	}
+	if data.CreateErr != "" {
+		s.renderCommunities(w, r, data, http.StatusUnprocessableEntity)
+		return
+	}
+
+	var com models.Community
+	err := s.db.Transaction(func(tx *gorm.DB) error {
+		slug, err := uniqueSlug(tx, slugify(name))
+		if err != nil {
+			return err
+		}
+		com = models.Community{Slug: slug, Name: name, Description: desc, CreatedAt: models.Now()}
+		return tx.Create(&com).Error
+	})
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	http.Redirect(w, r, "/c/"+com.Slug, http.StatusSeeOther)
+}
+
+func validateCommunity(name, desc string) string {
+	switch {
+	case utf8.RuneCountInString(name) < communityNameMin:
+		return "el nombre necesita al menos 3 caracteres"
+	case utf8.RuneCountInString(name) > communityNameMax:
+		return "el nombre supera los 60 caracteres"
+	case utf8.RuneCountInString(desc) > communityDescMax:
+		return "la descripción supera los 200 caracteres"
+	}
+	return ""
+}
+
+func communityViews(cs []models.Community, postCounts, memberCounts map[uint]int64, following map[uint]bool) []CommunityView {
+	views := make([]CommunityView, 0, len(cs))
+	for _, c := range cs {
 		views = append(views, CommunityView{
 			Community: c,
 			Posts:     postCounts[c.ID],
@@ -43,9 +137,135 @@ func (s *Server) handleCommunities(w http.ResponseWriter, r *http.Request) {
 			Following: following[c.ID],
 		})
 	}
-	data := CommunitiesData{Page: s.page(r, "comunidades"), Communities: views}
-	data.Nav = "comunidades"
-	s.render(w, r, "communities", data, http.StatusOK)
+	return views
+}
+
+type activeCommunity struct {
+	models.Community
+	LastActivity int64
+}
+
+// featuredCommunitiesQuery ordena por actividad reciente: el último bump de
+// sus posts. Las comunidades sin posts no entran.
+func (s *Server) featuredCommunitiesQuery(limit int) *gorm.DB {
+	return s.db.Model(&models.Community{}).
+		Select("communities.*, MAX(posts.last_comment_at) AS last_activity").
+		Joins("JOIN posts ON posts.community_id = communities.id").
+		Group("communities.id").
+		Order("last_activity DESC, communities.name ASC").
+		Limit(limit)
+}
+
+func (s *Server) featuredCommunities(limit int) ([]models.Community, error) {
+	var rows []activeCommunity
+	err := s.featuredCommunitiesQuery(limit).Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	out := make([]models.Community, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, r.Community)
+	}
+	return out, nil
+}
+
+func (s *Server) recentCommunities(limit int) ([]models.Community, error) {
+	var out []models.Community
+	err := s.db.Order("created_at DESC, id DESC").Limit(limit).Find(&out).Error
+	return out, err
+}
+
+// lastTopics trae los últimos posts de todos los boards, sin los ocultos.
+func (s *Server) lastTopics(uid uint) ([]FeedPost, error) {
+	var posts []models.Post
+	q := postsVisibleTo(s.db.Model(&models.Post{}), uid).
+		Order("created_at DESC, id DESC").
+		Limit(communitiesFeedLimit)
+	if err := q.Find(&posts).Error; err != nil {
+		return nil, err
+	}
+	return s.enrich(posts, uid)
+}
+
+type replyRow struct {
+	ID          uint
+	PostID      uint
+	AuthorID    uint
+	Content     string
+	CreatedAt   int64
+	PostTitle   string
+	PostContent string
+	CommunityID *uint
+}
+
+// lastRepliesGlobal trae los últimos comentarios de todos los boards con el
+// contexto mínimo del post (título o preview y comunidad). El CASE evita
+// cargar el cuerpo de los posts largos, que ya tienen título.
+func (s *Server) lastRepliesGlobal(uid uint) ([]ReplyView, error) {
+	q := s.db.Model(&models.Comment{}).
+		Select("comments.id, comments.post_id, comments.author_id, comments.content, comments.created_at, " +
+			"posts.title AS post_title, " +
+			"CASE WHEN posts.title = '' THEN posts.content ELSE '' END AS post_content, " +
+			"posts.community_id").
+		Joins("JOIN posts ON posts.id = comments.post_id").
+		Order("comments.created_at DESC, comments.id DESC").
+		Limit(communitiesFeedLimit)
+	if uid != 0 {
+		q = q.Where("posts.id NOT IN (SELECT post_id FROM hidden_posts WHERE user_id = ?)", uid)
+	}
+	var rows []replyRow
+	if err := q.Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	authorIDs := make([]uint, 0, len(rows))
+	commIDs := make([]uint, 0, len(rows))
+	for _, r := range rows {
+		authorIDs = append(authorIDs, r.AuthorID)
+		if r.CommunityID != nil {
+			commIDs = append(commIDs, *r.CommunityID)
+		}
+	}
+	authors, err := s.authorsByID(authorIDs)
+	if err != nil {
+		return nil, err
+	}
+	comms, err := s.communitiesByID(commIDs)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]ReplyView, 0, len(rows))
+	for _, r := range rows {
+		title := r.PostTitle
+		if title == "" {
+			title = preview(r.PostContent, 60)
+		}
+		v := ReplyView{
+			ID: r.ID, PostID: r.PostID, PostTitle: title,
+			AuthorUsername: authors[r.AuthorID].Username, Content: r.Content, CreatedAt: r.CreatedAt,
+		}
+		if r.CommunityID != nil {
+			if c, ok := comms[*r.CommunityID]; ok {
+				v.CommunitySlug, v.CommunityName = c.Slug, c.Name
+			}
+		}
+		out = append(out, v)
+	}
+	return out, nil
+}
+
+func (s *Server) communitiesByID(ids []uint) (map[uint]models.Community, error) {
+	m := make(map[uint]models.Community, len(ids))
+	if len(ids) == 0 {
+		return m, nil
+	}
+	var cs []models.Community
+	if err := s.db.Where("id IN ?", ids).Find(&cs).Error; err != nil {
+		return nil, err
+	}
+	for _, c := range cs {
+		m[c.ID] = c
+	}
+	return m, nil
 }
 
 func (s *Server) countByCommunity(model any) (map[uint]int64, error) {
