@@ -106,9 +106,27 @@ type CommunityView struct {
 	Following bool
 }
 
+type ReplyView struct {
+	ID             uint
+	PostID         uint
+	PostTitle      string
+	CommunitySlug  string
+	CommunityName  string
+	AuthorUsername string
+	Content        string
+	CreatedAt      int64
+}
+
 type CommunitiesData struct {
 	Page
 	Communities []CommunityView
+	Featured    []CommunityView
+	Recent      []CommunityView
+	LastTopics  []FeedPost
+	LastReplies []ReplyView
+	CreateName  string
+	CreateDesc  string
+	CreateErr   string
 }
 
 type CommentPreview struct {
@@ -176,10 +194,36 @@ type ProfileData struct {
 	Following  bool
 }
 
+type TopsPost struct {
+	FeedPost
+	Score int64
+}
+
+type TopsFavorite struct {
+	FeedPost
+	Saves int64
+}
+
+type CommunityRank struct {
+	models.Community
+	Posts int64
+}
+
+type PeriodTab struct {
+	Key    string
+	Label  string
+	URL    string
+	Active bool
+}
+
 type TopsData struct {
 	Page
-	Posts []FeedPost
-	Users []UserWithPoints
+	Periodo    string
+	Periodos   []PeriodTab
+	Posts      []TopsPost
+	Favorites  []TopsFavorite
+	Categories []CommunityRank
+	Users      []UserWithPoints
 }
 
 type ErrorData struct {
