@@ -1,5 +1,5 @@
 {{define "comment"}}
-<div class="reply{{if gt .Depth 0}} reply-depth-{{.Depth}}{{end}}" id="c{{.Comment.ID}}">
+<div class="comment{{if gt .Depth 0}} comment-depth-{{.Depth}}{{end}}" id="c{{.Comment.ID}}">
   <div class="post-head">
     <span class="{{rankClass .Comment.AuthorPoints}} font-bold">@{{.Comment.AuthorUsername}}</span>
     <span class="meta">· {{absTime .Comment.CreatedAt}} · No.{{.Comment.ID}}</span>

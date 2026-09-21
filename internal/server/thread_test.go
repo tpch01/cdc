@@ -63,8 +63,8 @@ func TestCommentNestedAndQuotelink(t *testing.T) {
 	if !strings.Contains(html, `href="#c`+itoa(root)+`"`) {
 		t.Fatal(">>root debería quedar como quotelink")
 	}
-	if !strings.Contains(html, `class="reply"`) {
-		t.Fatal("las respuestas deberían usar el bloque reply")
+	if !strings.Contains(html, `class="comment"`) {
+		t.Fatal("los comentarios deberían usar el bloque comment")
 	}
 }
 

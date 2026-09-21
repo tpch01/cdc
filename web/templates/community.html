@@ -25,7 +25,7 @@
     </div>
     {{else}}
     <div class="border border-borde bg-white">
-      {{range .Posts}}{{template "thread_row" dict "Thread" . "User" $.User "CSRF" $.CSRF}}
+      {{range .Posts}}{{template "community_post" dict "Post" . "User" $.User "CSRF" $.CSRF}}
       {{else}}<p class="empty border-0">este board no tiene hilos todavía</p>{{end}}
     </div>
     {{end}}

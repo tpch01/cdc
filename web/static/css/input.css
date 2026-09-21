@@ -172,15 +172,15 @@
   .post-body {
     @apply flex gap-2;
   }
-  .reply {
+  .comment {
     @apply mt-2 border border-borde bg-bloque p-2;
   }
-  .reply .reply {
+  .comment .comment {
     margin-left: min(1rem, 2.5vw);
     border-left: 3px solid var(--color-borde);
   }
-  .reply-depth-1,
-  .reply-depth-3 {
+  .comment-depth-1,
+  .comment-depth-3 {
     background-color: var(--color-white);
   }
   .quote-link {
@@ -190,7 +190,7 @@
      visitados de tarjetas y posts usan el tono hover; botones y tags quedan
      con su propio color. */
   .post a:link:not(.btn):not(.tag),
-  .reply a:link:not(.btn):not(.tag),
+  .comment a:link:not(.btn):not(.tag),
   .sidebar-card a:link:not(.btn):not(.tag),
   .empty a:link:not(.btn) {
     color: var(--color-link-hover);
@@ -247,16 +247,16 @@
   .row-title {
     @apply block font-bold line-clamp-2;
   }
-  .thread-row {
+  .community-post {
     @apply border-b border-borde px-2 py-2;
   }
-  .thread-row:last-child {
+  .community-post:last-child {
     border-bottom: 0;
   }
-  .thread-row:hover {
+  .community-post:hover {
     @apply bg-bloque-hover;
   }
-  .thread-replies {
+  .community-post-comments {
     @apply mt-1 space-y-0.5 font-mono text-[11px];
   }
   .catalog-grid {
