@@ -211,8 +211,8 @@ func (s *Server) loadStats() (Stats, error) {
 	return st, err
 }
 
-// lastReplies trae hasta limitPer respuestas recientes por post (ventana SQL).
-func (s *Server) lastReplies(postIDs []uint, limitPer int) (map[uint][]CommentPreview, error) {
+// lastComments trae hasta limitPer respuestas recientes por post (ventana SQL).
+func (s *Server) lastComments(postIDs []uint, limitPer int) (map[uint][]CommentPreview, error) {
 	m := map[uint][]CommentPreview{}
 	if len(postIDs) == 0 {
 		return m, nil

@@ -14,7 +14,7 @@ const (
 	maxLongLen  = 10000
 )
 
-func (s *Server) handlePublish(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handlePostCreate(w http.ResponseWriter, r *http.Request) {
 	user := ctxUser(r)
 	if user == nil {
 		http.Error(w, "inicia sesión", http.StatusUnauthorized)
@@ -96,7 +96,7 @@ func (s *Server) communityFromForm(cid string) (models.Community, bool) {
 	return com, true
 }
 
-func (s *Server) handlePostDetail(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handlePost(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseUint(r.PathValue("id"), 10, 64)
 	if err != nil {
 		s.notFound(w, r)

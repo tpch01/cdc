@@ -12,7 +12,7 @@ import (
 
 const maxCommentLen = 1000
 
-func (s *Server) handleComment(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handleCommentCreate(w http.ResponseWriter, r *http.Request) {
 	user := ctxUser(r)
 	if user == nil {
 		http.Error(w, "inicia sesión", http.StatusUnauthorized)

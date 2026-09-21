@@ -10,7 +10,7 @@ import (
 	"cdc/internal/models"
 )
 
-func (s *Server) handleFollow(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handleUserFollow(w http.ResponseWriter, r *http.Request) {
 	user := ctxUser(r)
 	if user == nil {
 		http.Error(w, "inicia sesión", http.StatusUnauthorized)
