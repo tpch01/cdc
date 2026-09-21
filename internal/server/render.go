@@ -13,7 +13,7 @@ import (
 // pages son las páginas que tienen su propio set de templates (base + página
 // + partials). Un test de consistencia verifica que no falte ninguna.
 var pages = []string{
-	"index", "login", "register", "post", "profile", "community", "search",
+	"feed", "login", "register", "post", "profile", "community", "search",
 	"error", "tops", "communities", "bienvenida", "faq", "reglas", "soporte",
 	"acerca", "legal", "noticias", "blog", "settings",
 }
@@ -67,7 +67,7 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, name string, dat
 }
 
 func (s *Server) renderPartial(w http.ResponseWriter, r *http.Request, name string, data any, status int) {
-	t, ok := s.tmpls["index"]
+	t, ok := s.tmpls["feed"]
 	if !ok {
 		http.Error(w, "plantilla desconocida", http.StatusInternalServerError)
 		return
