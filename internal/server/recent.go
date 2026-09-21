@@ -64,10 +64,10 @@ func pushRecent(w http.ResponseWriter, r *http.Request, postID uint) {
 }
 
 // lastVisitedPosts resuelve los IDs de la cookie contra la base, preservando el orden.
-func (s *Server) lastVisitedPosts(r *http.Request) ([]RecentView, error) {
+func (s *Server) lastVisitedPosts(r *http.Request) ([]VisitedPost, error) {
 	ids := readRecentIDs(r)
 	if len(ids) == 0 {
-		return []RecentView{}, nil
+		return []VisitedPost{}, nil
 	}
 	var posts []models.Post
 	if err := s.db.Where("id IN ?", ids).Find(&posts).Error; err != nil {
@@ -77,7 +77,7 @@ func (s *Server) lastVisitedPosts(r *http.Request) ([]RecentView, error) {
 	for _, p := range posts {
 		byID[p.ID] = p
 	}
-	out := make([]RecentView, 0, len(ids))
+	out := make([]VisitedPost, 0, len(ids))
 	for _, id := range ids {
 		p, ok := byID[id]
 		if !ok {
@@ -87,7 +87,7 @@ func (s *Server) lastVisitedPosts(r *http.Request) ([]RecentView, error) {
 		if title == "" {
 			title = preview(p.Content, 60)
 		}
-		out = append(out, RecentView{ID: p.ID, Title: title})
+		out = append(out, VisitedPost{ID: p.ID, Title: title})
 	}
 	return out, nil
 }

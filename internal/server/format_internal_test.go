@@ -56,10 +56,10 @@ func TestFormatBodyIn(t *testing.T) {
 
 func TestRankThresholds(t *testing.T) {
 	cases := []struct {
-		desc  string
-		karma int64
-		name  string
-		class string
+		desc   string
+		points int64
+		name   string
+		class  string
 	}{
 		{"novato", 0, "Novato", "rank-novato"},
 		{"aprendiz", 10, "Aprendiz", "rank-novato"},
@@ -69,11 +69,11 @@ func TestRankThresholds(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.desc, func(t *testing.T) {
-			if got := rankName(tc.karma); got != tc.name {
-				t.Errorf("rankName(%d)=%q, esperaba %q", tc.karma, got, tc.name)
+			if got := rankName(tc.points); got != tc.name {
+				t.Errorf("rankName(%d)=%q, esperaba %q", tc.points, got, tc.name)
 			}
-			if got := rankClass(tc.karma); got != tc.class {
-				t.Errorf("rankClass(%d)=%q, esperaba %q", tc.karma, got, tc.class)
+			if got := rankClass(tc.points); got != tc.class {
+				t.Errorf("rankClass(%d)=%q, esperaba %q", tc.points, got, tc.class)
 			}
 		})
 	}

@@ -6,46 +6,46 @@ import (
 )
 
 const (
-	temaCookie   = "cdc_tema"
-	themeCookie  = "cdc_theme"
-	temaDefault  = "azul"
-	themeAuto    = "auto"
-	themeLight   = "claro"
-	themeDark    = "oscuro"
-	prefMaxAge   = 365 * 24 * 3600
-	themeDefault = themeAuto
+	paletteCookie  = "cdc_tema"
+	modeCookie     = "cdc_theme"
+	paletteDefault = "azul"
+	modeAuto       = "auto"
+	modeLight      = "claro"
+	modeDark       = "oscuro"
+	prefMaxAge     = 365 * 24 * 3600
+	modeDefault    = modeAuto
 )
 
-// temas es la lista de paletas disponibles; "azul" es el default de @theme.
-var temas = []string{
+// paletas es la lista de paletas disponibles; "azul" es el default de @theme.
+var paletas = []string{
 	"azul", "yotsuba", "verde", "morado",
 	"burichan", "rojo", "rosa", "gris", "cafe", "naranja",
 }
 
-// validTheme devuelve true si el valor es un modo (claro/oscuro) soportado.
-func validTheme(v string) bool {
-	return v == themeAuto || v == themeLight || v == themeDark
+// validMode devuelve true si el valor es un modo (claro/oscuro) soportado.
+func validMode(v string) bool {
+	return v == modeAuto || v == modeLight || v == modeDark
 }
 
-// validTema devuelve true si el valor es una paleta soportada.
-func validTema(v string) bool {
-	return slices.Contains(temas, v)
+// validPalette devuelve true si el valor es una paleta soportada.
+func validPalette(v string) bool {
+	return slices.Contains(paletas, v)
 }
 
-// themeOf lee la preferencia de modo desde la cookie, con fallback a auto.
-func themeOf(r *http.Request) string {
-	c, err := r.Cookie(themeCookie)
-	if err != nil || !validTheme(c.Value) {
-		return themeDefault
+// modeOf lee la preferencia de modo desde la cookie, con fallback a auto.
+func modeOf(r *http.Request) string {
+	c, err := r.Cookie(modeCookie)
+	if err != nil || !validMode(c.Value) {
+		return modeDefault
 	}
 	return c.Value
 }
 
-// temaOf lee la preferencia de paleta desde la cookie, con fallback a azul.
-func temaOf(r *http.Request) string {
-	c, err := r.Cookie(temaCookie)
-	if err != nil || !validTema(c.Value) {
-		return temaDefault
+// paletteOf lee la preferencia de paleta desde la cookie, con fallback a azul.
+func paletteOf(r *http.Request) string {
+	c, err := r.Cookie(paletteCookie)
+	if err != nil || !validPalette(c.Value) {
+		return paletteDefault
 	}
 	return c.Value
 }
@@ -64,22 +64,22 @@ func (s *Server) setPrefCookie(w http.ResponseWriter, r *http.Request, name, val
 
 func (s *Server) handleSettingsForm(w http.ResponseWriter, r *http.Request) {
 	p := s.page(r, "ajustes")
-	p.Theme = themeOf(r)
-	p.Tema = temaOf(r)
-	p.Temas = temas
+	p.ThemeMode = modeOf(r)
+	p.Palette = paletteOf(r)
+	p.Palettes = paletas
 	s.render(w, r, "settings", p, http.StatusOK)
 }
 
 func (s *Server) handleSettingsSave(w http.ResponseWriter, r *http.Request) {
-	theme := r.FormValue("theme")
-	if !validTheme(theme) {
-		theme = themeDefault
+	mode := r.FormValue("theme")
+	if !validMode(mode) {
+		mode = modeDefault
 	}
-	s.setPrefCookie(w, r, themeCookie, theme)
-	tema := r.FormValue("tema")
-	if !validTema(tema) {
-		tema = temaDefault
+	s.setPrefCookie(w, r, modeCookie, mode)
+	palette := r.FormValue("tema")
+	if !validPalette(palette) {
+		palette = paletteDefault
 	}
-	s.setPrefCookie(w, r, temaCookie, tema)
+	s.setPrefCookie(w, r, paletteCookie, palette)
 	http.Redirect(w, r, "/settings", http.StatusSeeOther)
 }

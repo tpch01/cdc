@@ -5,8 +5,8 @@
     <div class="flex items-center gap-2">
       <img class="thumb" src="{{avatar .User.Username}}" width="40" height="40" alt="">
       <div class="min-w-0">
-        <a href="/u/{{.User.Username}}" class="font-mono text-xs font-bold no-underline {{rankClass .MeKarma}}">@{{.User.Username}}</a>
-        <div class="meta">{{rank .MeKarma}} · {{num .MeKarma}} pts</div>
+        <a href="/u/{{.User.Username}}" class="font-mono text-xs font-bold no-underline {{rankClass .MePoints}}">@{{.User.Username}}</a>
+        <div class="meta">{{rank .MePoints}} · {{num .MePoints}} pts</div>
       </div>
     </div>
     <div class="mt-2 flex gap-1">

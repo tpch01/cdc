@@ -21,7 +21,7 @@ func (s *Server) handlePostCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Publicar es dentro de una comunidad (ADR-16): se resuelve primero para
-	// poder devolver cualquier error en el board.
+	// poder devolver cualquier error en la comunidad.
 	com, ok := s.communityFromForm(r.FormValue("community_id"))
 	if !ok {
 		s.renderError(w, r, http.StatusUnprocessableEntity, "para publicar elegí una comunidad")
@@ -135,7 +135,7 @@ func (s *Server) handlePost(w http.ResponseWriter, r *http.Request) {
 	}
 	if v := r.URL.Query().Get("reply"); v != "" {
 		if n, err := strconv.ParseUint(v, 10, 64); err == nil && n > 0 {
-			data.ReplyTo = uint(n)
+			data.ParentID = uint(n)
 			data.Quote = ">>" + v + "\n"
 		}
 	}
@@ -149,7 +149,7 @@ func (s *Server) handlePost(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, "post", data, http.StatusOK)
 }
 
-func postTitle(p FeedPost) string {
+func postTitle(p PostView) string {
 	if p.Kind == models.KindLong && p.Title != "" {
 		return p.Title
 	}

@@ -50,17 +50,17 @@ func (s *Server) handleFeed(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, "index", data, http.StatusOK)
 }
 
-// userSidebarData arma el rail izquierdo: karma, siguiendo, comunidades y
+// userSidebarData arma el rail izquierdo: puntos, siguiendo, comunidades y
 // sugerencias del usuario logueado. Sin sesión no se consulta nada.
 func (s *Server) userSidebarData(uid uint, sb *Sidebar) error {
 	if uid == 0 {
 		return nil
 	}
-	karma, err := s.userKarma(uid)
+	points, err := s.userPoints(uid)
 	if err != nil {
 		return err
 	}
-	sb.MeKarma = karma
+	sb.MePoints = points
 	if err := s.db.Model(&models.User{}).
 		Where("id IN (?)", s.db.Model(&models.Follow{}).
 			Select("followee_id").
@@ -94,7 +94,7 @@ func (s *Server) userSidebarData(uid uint, sb *Sidebar) error {
 		Find(&sb.Suggestions).Error
 }
 
-// siteSidebarData completa el rail derecho (estadísticas, top usuarios, boards
+// siteSidebarData completa el rail derecho (estadísticas, top usuarios, comunidades
 // y últimos visitados) y deja las comunidades en la Page para el composer.
 func (s *Server) siteSidebarData(r *http.Request, p *Page) error {
 	stats, err := s.loadStats()
@@ -115,11 +115,11 @@ func (s *Server) siteSidebarData(r *http.Request, p *Page) error {
 	if err != nil {
 		return err
 	}
-	p.Boards = communitiesByActivity(communities, counts, 8)
+	p.TopCommunities = communitiesByActivity(communities, counts, 8)
 	recent, err := s.lastVisitedPosts(r)
 	if err != nil {
 		return err
 	}
-	p.Recent = recent
+	p.LastVisited = recent
 	return nil
 }
