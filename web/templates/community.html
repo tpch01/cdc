@@ -4,7 +4,7 @@
     <div class="border border-borde bg-bloque p-2">
       <div class="flex flex-wrap items-center gap-2">
         <h1 class="font-mono text-lg">#{{.Community.Name}}</h1>
-        <span class="meta">{{num .Total}} hilos</span>
+        <span class="meta">{{num .Total}} posts</span>
         <span class="ml-auto flex items-center gap-1">
           <a href="/c/{{.Community.Slug}}" class="btn {{if eq .View "lista"}}btn-primary{{end}}">Lista</a>
           <a href="/c/{{.Community.Slug}}?vista=catalogo" class="btn {{if eq .View "catalogo"}}btn-primary{{end}}">Catálogo</a>
@@ -19,14 +19,14 @@
       <a class="catalog-item" href="/posts/{{.ID}}">
         <img class="thumb w-full" src="{{cover .ID}}" alt="">
         <div class="mt-1 text-xs font-bold">{{if eq .Kind "long"}}{{preview .Title 60}}{{else}}{{preview .Content 60}}{{end}}</div>
-        <div class="meta">R: {{num .CommentCount}} · {{num .Points}} pts</div>
+        <div class="meta">{{num .CommentCount}} comentarios · {{num .Points}} puntos</div>
       </a>
-      {{else}}<p class="empty">este board no tiene hilos todavía</p>{{end}}
+      {{else}}<p class="empty">esta comunidad no tiene posts todavía</p>{{end}}
     </div>
     {{else}}
     <div class="border border-borde bg-white">
       {{range .Posts}}{{template "community_post" dict "Post" . "User" $.User "CSRF" $.CSRF}}
-      {{else}}<p class="empty border-0">este board no tiene hilos todavía</p>{{end}}
+      {{else}}<p class="empty border-0">esta comunidad no tiene posts todavía</p>{{end}}
     </div>
     {{end}}
     {{template "pager" .}}

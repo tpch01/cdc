@@ -40,8 +40,8 @@ func TestCommunitiesPageShowsActivityPanels(t *testing.T) {
 	}
 	html := string(body)
 	for _, want := range []string{
-		"últimos temas", "hilo de juegos",
-		"últimas respuestas", "la primera respuesta",
+		"últimos posts", "hilo de juegos",
+		"últimos comentarios", "la primera respuesta",
 		"destacadas", "recientes", "crear comunidad",
 		"estadísticas", "top usuarios",
 	} {

@@ -68,7 +68,7 @@ func TestTopsTodoKeepsHistoricalOrder(t *testing.T) {
 	if strings.Index(html, "el más puntudo") > strings.Index(html, "el menos puntudo") {
 		t.Fatal("tops debería ordenar por puntos desc")
 	}
-	if !strings.Contains(html, "50 pts") {
+	if !strings.Contains(html, "50 puntos") {
 		t.Fatal("tops debería mostrar los puntos del post")
 	}
 }

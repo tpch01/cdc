@@ -306,10 +306,10 @@
   form:has(#k-long:checked) .kind-long-fields {
     display: block;
   }
-  .board-list {
+  .arrow-list {
     @apply list-none space-y-0.5;
   }
-  .board-list > li::before {
+  .arrow-list > li::before {
     content: "> ";
     color: var(--color-titulo);
     font-family: var(--font-mono);
