@@ -1,16 +1,14 @@
 {{define "content"}}
 <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
   <div class="order-1 min-w-0 space-y-3 lg:order-none">
-    <div class="border border-borde bg-bloque p-2">
-      <div class="flex flex-wrap items-center gap-2">
-        <h1 class="font-mono text-lg">tops</h1>
+    <div class="page-head">
+      <div class="page-head-bar">
+        <h1 class="page-head-title">tops</h1>
         {{if ne .Period "todo"}}<span class="meta">puntos ganados en el período</span>{{end}}
-        <nav class="ml-auto flex flex-wrap items-center gap-1 font-mono text-xs" aria-label="período de los tops">
-          {{range .Periods}}
-          <a href="{{.URL}}" {{if .Active}}aria-current="page"{{end}} class="btn {{if .Active}}btn-primary{{end}}">{{.Label}}</a>
-          {{end}}
-        </nav>
       </div>
+      <nav class="tabs" aria-label="período de los tops">
+        {{range .Periods}}<a href="{{.URL}}" {{if .Active}}aria-current="page"{{end}} class="tab {{if .Active}}tab-active{{end}}">{{.Label}}</a>{{end}}
+      </nav>
     </div>
     <section>
       <h2 class="font-mono text-sm mb-1">posts más votados</h2>
