@@ -4,6 +4,22 @@ Híbrido: **Taringa** (listas densas, puntos, tops, estadísticas) + **Reddit** 
 
 Este documento es la fuente de verdad visual y de interacción. Si algo no está acá, se define acá antes de programarlo.
 
+## Vocabulario
+
+La UI usa una sola palabra por concepto, y el código la refleja (convenciones en `docs/architecture.md`):
+
+| Se dice | No se dice |
+|---|---|
+| comunidad (URL `/c/{slug}`) | board, categoría, foro |
+| post (corto o largo) | tema, hilo, contenido |
+| comentario | respuesta, reply, `R:` |
+| guardados (`★`) | favoritos, saves |
+| puntos | karma |
+| paleta (color del sitio) | — |
+| modo (auto/claro/oscuro) | — |
+
+Las acciones conservan su verbo natural: *responder*, *votar*, *seguir*, *guardar*, `ocultar`, *publicar*. El botón **Responder** y la cita `>>123` son verbos y no cambian aunque el bloque se llame "comentarios".
+
 ## 1. Tokens
 
 | Token | Valor | Uso |

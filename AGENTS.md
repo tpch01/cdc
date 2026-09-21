@@ -100,6 +100,28 @@ Confirmar con `git status` antes de `git add`.
 - `go vet ./...` incluido en `make verify`.
 - `golangci-lint` corre en CI (`.golangci.yml`): govet, ineffassign, staticcheck, unused.
 
+### Nombres
+
+Inglés en los identificadores, español en la copia y las URLs. Un concepto, una palabra
+(glosario completo en `docs/design.md`, convenciones en `docs/architecture.md`):
+
+| UI | Go |
+|---|---|
+| comunidad | `Community` |
+| post | `Post` |
+| comentario | `Comment` |
+| guardados | `Saved` |
+| puntos | `Points` |
+| votos | `Vote` |
+| paleta (color) | `Palette` |
+| modo (auto/claro/oscuro) | `ThemeMode` |
+
+- Handlers de página: `handle<Page>`, con `<Page>` el template que renderizan (`handleFeed` → `feed.html`, `handleCommunity` → `community.html`).
+- Acciones: `handle<Recurso><Acción>` (`handlePostCreate`, `handlePostVote`, `handleCommentCreate`, `handleUserFollow`).
+- Re-render con estado: `render<Page>` (`renderLoginError`, `renderCommunity`).
+- Consultas y helpers internos: sin prefijo, verbo + sustantivo (`feedQuery`, `pointsByUser`).
+- Prohibido en identificadores nuevos: `board`, `categoría`, `tema` (como post), `respuesta`, `favorito`, `karma`, `hilo`.
+
 ## Documentación
 
 - Cambios funcionales visibles → actualizar `README.md` y `docs/`.
