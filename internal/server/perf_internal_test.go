@@ -72,6 +72,30 @@ func TestFeedSiguiendoJoinsIndexes(t *testing.T) {
 	}
 }
 
+// Los rankings por período de /tops deben resolver la ventana con los índices
+// nuevos y el "todo" con el de puntos denormalizado (ADR-17).
+func TestTopsUsesIndexes(t *testing.T) {
+	gdb := dbtest.OpenTest(t)
+
+	cases := []struct {
+		name      string
+		build     func(s *Server) *gorm.DB
+		wantIndex string
+	}{
+		{"posts todo", func(s *Server) *gorm.DB { return s.topsPostsQuery("todo", 0, 0) }, "idx_posts_popular"},
+		{"posts semana", func(s *Server) *gorm.DB { return s.topsPostsQuery("semana", 1, 0) }, "idx_votes_created"},
+		{"favoritos semana", func(s *Server) *gorm.DB { return s.topsFavoritesQuery("semana", 1, 0) }, "idx_saved_created"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			sql := drySQL(t, gdb, tc.build)
+			if plan := explainPlan(t, gdb, sql); !strings.Contains(plan, tc.wantIndex) {
+				t.Fatalf("%s debería usar %s; plan: %s\nsql: %s", tc.name, tc.wantIndex, plan, sql)
+			}
+		})
+	}
+}
+
 // Los comentarios de perfil (y su conteo) deben resolverse por autor sin
 // escanear la tabla ni ordenar en memoria.
 func TestProfileCommentsUsesIndex(t *testing.T) {

@@ -130,6 +130,16 @@ func Seed(gdb *gorm.DB) error {
 	if err := gdb.Create(&communityFollows).Error; err != nil {
 		return err
 	}
+	// Guardados demo: alimentan la sección "favoritos" de /tops.
+	saved := []models.SavedPost{
+		{UserID: users[0].ID, PostID: posts[4].ID, CreatedAt: t(39)},
+		{UserID: users[1].ID, PostID: posts[4].ID, CreatedAt: t(38)},
+		{UserID: users[3].ID, PostID: posts[7].ID, CreatedAt: t(28)},
+		{UserID: users[4].ID, PostID: posts[0].ID, CreatedAt: t(20)},
+	}
+	if err := gdb.Create(&saved).Error; err != nil {
+		return err
+	}
 	if err := gdb.Exec(`UPDATE posts SET points = COALESCE((SELECT SUM(value) FROM votes WHERE votes.post_id = posts.id), 0)`).Error; err != nil {
 		return err
 	}

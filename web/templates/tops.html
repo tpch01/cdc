@@ -1,17 +1,48 @@
 {{define "content"}}
 <h1 class="font-mono text-lg mb-2">tops</h1>
+<nav class="tabs mb-3" aria-label="período de los tops">
+  {{range .Periodos}}
+  <a href="{{.URL}}" {{if .Active}}aria-current="page"{{end}} class="tab {{if .Active}}tab-active{{end}}">{{.Label}}</a>
+  {{end}}
+</nav>
 <div class="grid gap-4 lg:grid-cols-2">
   <section>
-    <h2 class="font-mono text-sm mb-1">posts</h2>
+    <h2 class="font-mono text-sm mb-1">posts más votados</h2>
     <div class="border border-borde bg-white">
       {{range $i, $p := .Posts}}
       <div class="rank-row">
         <span class="rank-num">{{add $i 1}}</span>
         <a href="/posts/{{$p.ID}}" class="min-w-0 flex-1 font-bold">{{if eq $p.Kind "long"}}{{$p.Title}}{{else}}{{preview $p.Content 60}}{{end}}</a>
         {{if $p.CommunitySlug}}<a href="/c/{{$p.CommunitySlug}}" class="tag">#{{$p.CommunityName}}</a>{{end}}
-        <span class="pts">{{num $p.Points}} pts</span>
+        <span class="pts">{{num $p.Score}} pts</span>
       </div>
-      {{else}}<p class="empty border-0">todavía no hay posts</p>{{end}}
+      {{else}}<p class="empty border-0">todavía no hay votos en este período</p>{{end}}
+    </div>
+  </section>
+  <section>
+    <h2 class="font-mono text-sm mb-1">favoritos</h2>
+    <div class="border border-borde bg-white">
+      {{range $i, $p := .Favorites}}
+      <div class="rank-row">
+        <span class="rank-num">{{add $i 1}}</span>
+        <a href="/posts/{{$p.ID}}" class="min-w-0 flex-1 font-bold">{{if eq $p.Kind "long"}}{{$p.Title}}{{else}}{{preview $p.Content 60}}{{end}}</a>
+        {{if $p.CommunitySlug}}<a href="/c/{{$p.CommunitySlug}}" class="tag">#{{$p.CommunityName}}</a>{{end}}
+        <span class="pts">★ {{num $p.Saves}}</span>
+      </div>
+      {{else}}<p class="empty border-0">todavía no hay guardados en este período</p>{{end}}
+    </div>
+  </section>
+  <section>
+    <h2 class="font-mono text-sm mb-1">categorías</h2>
+    <div class="border border-borde bg-white">
+      {{range $i, $c := .Categories}}
+      <div class="rank-row">
+        <span class="rank-num">{{add $i 1}}</span>
+        <a href="/c/{{$c.Slug}}" class="min-w-0 flex-1 font-bold no-underline">#{{$c.Name}}</a>
+        {{if $c.Description}}<span class="meta hidden sm:inline">{{preview $c.Description 40}}</span>{{end}}
+        <span class="pts">{{num $c.Posts}} posts</span>
+      </div>
+      {{else}}<p class="empty border-0">todavía no hay comunidades con posts</p>{{end}}
     </div>
   </section>
   <section>
