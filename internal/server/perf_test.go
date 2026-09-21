@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"cdc/internal/auth"
 	"cdc/internal/db"
 	"cdc/internal/models"
 	app "cdc/internal/server"
@@ -83,6 +84,36 @@ func BenchmarkPostDetail(b *testing.B) {
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		req, _ := stdhttp.NewRequest("GET", path, nil)
+		w := &nopWriter{h: stdhttp.Header{}}
+		s.ServeHTTP(w, req)
+	}
+}
+
+// BenchmarkProfilePage mide el perfil logueado (rail de usuario, stats y
+// overview): el caso con más consultas por render.
+func BenchmarkProfilePage(b *testing.B) {
+	gdb, err := db.Open(":memory:")
+	if err != nil {
+		b.Fatal(err)
+	}
+	b.Cleanup(func() { _ = db.Close(gdb) })
+	if err := db.Seed(gdb); err != nil {
+		b.Fatal(err)
+	}
+	var u models.User
+	if err := gdb.Where("username = ?", "admin").First(&u).Error; err != nil {
+		b.Fatal(err)
+	}
+	token, err := auth.SignSession(testSecret, u.ID, auth.SessionTTL)
+	if err != nil {
+		b.Fatal(err)
+	}
+	s := app.NewServer(gdb, testSecret, app.Options{})
+	path := "/u/" + u.Username
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		req, _ := stdhttp.NewRequest("GET", path, nil)
+		req.AddCookie(&stdhttp.Cookie{Name: auth.CookieName, Value: token})
 		w := &nopWriter{h: stdhttp.Header{}}
 		s.ServeHTTP(w, req)
 	}

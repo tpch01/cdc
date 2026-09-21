@@ -22,16 +22,31 @@ func sameQuery(base func() *gorm.DB) pageQuery {
 }
 
 // paginate corre el COUNT y la página pedida sobre los builders del query.
+// Si la página cae fuera de rango no ejecuta el OFFSET: el handler decide el 404.
 func paginate[T any](q pageQuery, page, limit int) ([]T, int64, error) {
 	var total int64
 	if err := q.count().Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
+	offset := (page - 1) * limit
+	if offset >= int(total) {
+		return []T{}, total, nil
+	}
 	var rows []T
-	if err := q.page().Limit(limit).Offset((page - 1) * limit).Find(&rows).Error; err != nil {
+	if err := q.page().Limit(limit).Offset(offset).Find(&rows).Error; err != nil {
 		return nil, 0, err
 	}
 	return rows, total, nil
+}
+
+// queryPage devuelve una página sin contar: para vistas sin pager que no
+// deben pagar el COUNT (overview del perfil).
+func queryPage[T any](base func() *gorm.DB, page, limit int) ([]T, error) {
+	var rows []T
+	if err := base().Limit(limit).Offset((page - 1) * limit).Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	return rows, nil
 }
 
 func parsePage(r *http.Request) int {

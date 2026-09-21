@@ -63,8 +63,10 @@ func (s *Server) enrich(posts []models.Post, uid uint) ([]FeedPost, error) {
 	}
 	authorIDs := make([]uint, 0, len(posts))
 	commIDs := make([]uint, 0, len(posts))
+	ids := make([]uint, 0, len(posts))
 	for _, p := range posts {
 		authorIDs = append(authorIDs, p.AuthorID)
+		ids = append(ids, p.ID)
 		if p.CommunityID != nil {
 			commIDs = append(commIDs, *p.CommunityID)
 		}
@@ -92,7 +94,7 @@ func (s *Server) enrich(posts []models.Post, uid uint) ([]FeedPost, error) {
 		Total  int64
 	}
 	if err := s.db.Model(&models.Comment{}).Select("post_id, COUNT(*) AS total").
-		Where("post_id IN ?", postIDs(posts)).Group("post_id").Scan(&counts).Error; err != nil {
+		Where("post_id IN ?", ids).Group("post_id").Scan(&counts).Error; err != nil {
 		return nil, err
 	}
 	countByPost := map[uint]int64{}
@@ -101,10 +103,9 @@ func (s *Server) enrich(posts []models.Post, uid uint) ([]FeedPost, error) {
 	}
 	voteByPost := map[uint]int{}
 	savedByPost := map[uint]bool{}
-	hiddenByPost := map[uint]bool{}
 	if uid != 0 {
 		var votes []models.Vote
-		if err := s.db.Where("user_id = ? AND post_id IN ?", uid, postIDs(posts)).Find(&votes).Error; err != nil {
+		if err := s.db.Where("user_id = ? AND post_id IN ?", uid, ids).Find(&votes).Error; err != nil {
 			return nil, err
 		}
 		for _, v := range votes {
@@ -112,27 +113,18 @@ func (s *Server) enrich(posts []models.Post, uid uint) ([]FeedPost, error) {
 		}
 		var savedIDs []uint
 		if err := s.db.Model(&models.SavedPost{}).
-			Where("user_id = ? AND post_id IN ?", uid, postIDs(posts)).
+			Where("user_id = ? AND post_id IN ?", uid, ids).
 			Pluck("post_id", &savedIDs).Error; err != nil {
 			return nil, err
 		}
 		for _, id := range savedIDs {
 			savedByPost[id] = true
 		}
-		var hiddenIDs []uint
-		if err := s.db.Model(&models.HiddenPost{}).
-			Where("user_id = ? AND post_id IN ?", uid, postIDs(posts)).
-			Pluck("post_id", &hiddenIDs).Error; err != nil {
-			return nil, err
-		}
-		for _, id := range hiddenIDs {
-			hiddenByPost[id] = true
-		}
 	}
 	for _, p := range posts {
 		fp := FeedPost{
 			Post: p, CommentCount: countByPost[p.ID], MyVote: voteByPost[p.ID],
-			AuthorKarma: karma[p.AuthorID], Saved: savedByPost[p.ID], Hidden: hiddenByPost[p.ID],
+			AuthorKarma: karma[p.AuthorID], Saved: savedByPost[p.ID],
 		}
 		if a, ok := authorByID[p.AuthorID]; ok {
 			fp.AuthorUsername = a.Username

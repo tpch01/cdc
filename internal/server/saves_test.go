@@ -109,6 +109,14 @@ func TestHideRemovesFromFeedAndSearch(t *testing.T) {
 		t.Fatalf("hidden debería listar el post con mostrar; body: %.300s", hidden)
 	}
 
+	// El detalle resuelve el estado oculto para el botón mostrar/ocultar.
+	res, _ = c.Get(ts + "/posts/" + itoa(id))
+	detail, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if !strings.Contains(string(detail), "mostrar post") {
+		t.Fatalf("el detalle debería ofrecer mostrar; body: %.300s", detail)
+	}
+
 	hxPost(t, c, ts, "/posts/"+itoa(id)+"/hide", token, "post-"+itoa(id))
 	res, _ = c.Get(ts + "/")
 	home, _ = io.ReadAll(res.Body)
