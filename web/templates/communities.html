@@ -1,11 +1,10 @@
 {{define "content"}}
 <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
   <div class="order-1 min-w-0 space-y-3 lg:order-none">
-    <div class="border border-borde bg-bloque p-2">
-      <div class="flex flex-wrap items-center gap-2">
-        <h1 class="font-mono text-lg">comunidades</h1>
+    <div class="page-head">
+      <div class="page-head-bar">
+        <h1 class="page-head-title">comunidades</h1>
         <span class="meta">{{num (len .Communities)}} comunidades</span>
-        {{if .User}}<a href="#crear" class="btn ml-auto">crear comunidad</a>{{end}}
       </div>
     </div>
     <section class="post" id="crear">
@@ -56,7 +55,7 @@
           </div>
           {{if .Description}}<p class="text-xs mt-0.5">{{.Description}}</p>{{end}}
         </div>
-        {{else}}<p class="empty border-0">no hay comunidades todavía</p>{{end}}
+        {{else}}<p class="empty border-0">todavía no hay comunidades</p>{{end}}
       </div>
     </section>
   </div>

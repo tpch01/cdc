@@ -1,16 +1,16 @@
 {{define "content"}}
 <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
   <div class="order-1 min-w-0 space-y-3 lg:order-none">
-    <div class="border border-borde bg-bloque p-2">
-      <div class="flex flex-wrap items-center gap-2">
-        <h1 class="font-mono text-lg">#{{.Community.Name}}</h1>
+    <div class="page-head">
+      <div class="page-head-bar">
+        <h1 class="page-head-title">#{{.Community.Name}}</h1>
         <span class="meta">{{num .Total}} posts</span>
-        <span class="ml-auto flex items-center gap-1">
-          <a href="/c/{{.Community.Slug}}" class="btn {{if eq .View "lista"}}btn-primary{{end}}">Lista</a>
-          <a href="/c/{{.Community.Slug}}?vista=catalogo" class="btn {{if eq .View "catalogo"}}btn-primary{{end}}">Catálogo</a>
-          {{template "follow_community_button" dict "Slug" .Community.Slug "Me" (not (eq .User nil)) "Following" .Following "CSRF" .CSRF}}
-        </span>
+        <span class="ml-auto">{{template "follow_community_button" dict "Slug" .Community.Slug "Me" (not (eq .User nil)) "Following" .Following "CSRF" .CSRF}}</span>
       </div>
+      <nav class="tabs" aria-label="vista de la comunidad">
+        <a href="/c/{{.Community.Slug}}" {{if eq .View "lista"}}aria-current="page"{{end}} class="tab {{if eq .View "lista"}}tab-active{{end}}">Lista</a>
+        <a href="/c/{{.Community.Slug}}?vista=catalogo" {{if eq .View "catalogo"}}aria-current="page"{{end}} class="tab {{if eq .View "catalogo"}}tab-active{{end}}">Catálogo</a>
+      </nav>
     </div>
     {{if .User}}{{template "composer" .}}{{end}}
     {{if eq .View "catalogo"}}

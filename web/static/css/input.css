@@ -71,6 +71,21 @@
   .sidebar-card {
     @apply border border-borde bg-bloque p-2;
   }
+  /* Cabecera de página del tablón: caja con título, meta, acciones y tabs.
+     Todas las vistas de listado la usan para verse igual. */
+  .page-head {
+    @apply border border-borde bg-bloque;
+  }
+  .page-head-bar {
+    @apply flex flex-wrap items-center gap-2 px-2 py-1.5;
+  }
+  .page-head-title {
+    @apply font-mono text-lg font-bold text-titulo;
+  }
+  .page-head .tabs {
+    border: 0;
+    border-top: 1px solid var(--color-borde);
+  }
   .sidebar-card > summary {
     @apply cursor-pointer font-mono text-xs font-bold text-titulo;
     list-style: none;
