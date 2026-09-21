@@ -6,9 +6,9 @@
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <fieldset>
       <legend class="meta mb-1">tema</legend>
-      {{range .Temas}}
+      {{range .Palettes}}
       <label class="flex items-center gap-2 font-mono text-xs">
-        <input type="radio" name="tema" value="{{.}}" {{if eq $.Tema .}}checked{{end}}>
+        <input type="radio" name="tema" value="{{.}}" {{if eq $.Palette .}}checked{{end}}>
         {{.}}
       </label>
       {{end}}
@@ -16,15 +16,15 @@
     <fieldset>
       <legend class="meta mb-1">modo</legend>
       <label class="flex items-center gap-2 font-mono text-xs">
-        <input type="radio" name="theme" value="auto" {{if eq .Theme "auto"}}checked{{end}}>
+        <input type="radio" name="theme" value="auto" {{if eq .ThemeMode "auto"}}checked{{end}}>
         automático (según el sistema)
       </label>
       <label class="flex items-center gap-2 font-mono text-xs">
-        <input type="radio" name="theme" value="claro" {{if eq .Theme "claro"}}checked{{end}}>
+        <input type="radio" name="theme" value="claro" {{if eq .ThemeMode "claro"}}checked{{end}}>
         claro
       </label>
       <label class="flex items-center gap-2 font-mono text-xs">
-        <input type="radio" name="theme" value="oscuro" {{if eq .Theme "oscuro"}}checked{{end}}>
+        <input type="radio" name="theme" value="oscuro" {{if eq .ThemeMode "oscuro"}}checked{{end}}>
         oscuro
       </label>
     </fieldset>

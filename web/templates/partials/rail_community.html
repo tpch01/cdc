@@ -16,8 +16,8 @@
       {{range $i, $u := .TopContributors}}
       <li class="flex items-center gap-1">
         <span class="rank-num">{{add $i 1}}</span>
-        <a href="/u/{{$u.Username}}" class="no-underline {{rankClass $u.Karma}}">@{{$u.Username}}</a>
-        <span class="ml-auto">{{num $u.Karma}} pts</span>
+        <a href="/u/{{$u.Username}}" class="no-underline {{rankClass $u.Points}}">@{{$u.Username}}</a>
+        <span class="ml-auto">{{num $u.Points}} pts</span>
       </li>
       {{end}}
     </ol>

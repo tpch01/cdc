@@ -9,7 +9,7 @@
         @{{$t.AuthorUsername}} · No.{{$t.ID}} · {{relTime $t.CreatedAt}} · <a href="/posts/{{$t.ID}}" class="no-underline">R: {{num $t.CommentCount}}</a>
       </div>
       <div class="thread-replies">
-        {{range $t.LastReplies}}<div class="truncate"><a href="/posts/{{$t.ID}}#c{{.ID}}" class="quote-link no-underline">&gt;&gt;{{.ID}}</a> @{{.AuthorUsername}}: {{preview .Content 70}}</div>
+        {{range $t.LastComments}}<div class="truncate"><a href="/posts/{{$t.ID}}#c{{.ID}}" class="quote-link no-underline">&gt;&gt;{{.ID}}</a> @{{.AuthorUsername}}: {{preview .Content 70}}</div>
         {{else}}<div class="text-tinta/50">sin respuestas todavía</div>{{end}}
       </div>
       <div class="mt-1 flex flex-wrap items-center gap-1">

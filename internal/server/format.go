@@ -10,28 +10,28 @@ import (
 	"time"
 )
 
-func rankName(karma int64) string {
+func rankName(points int64) string {
 	switch {
-	case karma >= 2000:
+	case points >= 2000:
 		return "Leyenda"
-	case karma >= 500:
+	case points >= 500:
 		return "Veterano"
-	case karma >= 100:
+	case points >= 100:
 		return "Colaborador"
-	case karma >= 10:
+	case points >= 10:
 		return "Aprendiz"
 	default:
 		return "Novato"
 	}
 }
 
-func rankClass(karma int64) string {
+func rankClass(points int64) string {
 	switch {
-	case karma >= 2000:
+	case points >= 2000:
 		return "rank-leyenda"
-	case karma >= 500:
+	case points >= 500:
 		return "rank-veterano"
-	case karma >= 100:
+	case points >= 100:
 		return "rank-colaborador"
 	default:
 		return "rank-novato"
@@ -51,7 +51,7 @@ var quoteRe = regexp.MustCompile(`&gt;&gt;(\d+)`)
 func formatBody(s string) template.HTML { return formatBodyIn(0, s) }
 
 // formatBodyIn es formatBody con los quotelinks apuntando a
-// /posts/{postID}#cN: en vistas donde el hilo no está completo (perfil) el
+// /posts/{postID}#cN: en vistas donde el post no está completo (perfil) el
 // ancla local no existe.
 func formatBodyIn(postID uint, s string) template.HTML {
 	href := "#c$1"

@@ -13,11 +13,11 @@
       {{if .User}}
       <form method="post" action="/comunidades" class="flex flex-wrap items-center gap-1">
         <input type="hidden" name="csrf" value="{{.CSRF}}">
-        <input name="name" maxlength="60" value="{{.CreateName}}" placeholder="nombre" aria-label="nombre de la comunidad" class="field sm:max-w-48" required>
-        <input name="description" maxlength="200" value="{{.CreateDesc}}" placeholder="descripción (opcional)" aria-label="descripción de la comunidad" class="field min-w-40 flex-1">
+        <input name="name" maxlength="60" value="{{.FormName}}" placeholder="nombre" aria-label="nombre de la comunidad" class="field sm:max-w-48" required>
+        <input name="description" maxlength="200" value="{{.FormDesc}}" placeholder="descripción (opcional)" aria-label="descripción de la comunidad" class="field min-w-40 flex-1">
         <button class="btn btn-primary">crear</button>
       </form>
-      {{if .CreateErr}}<p class="form-error mt-1 mb-0">{{.CreateErr}}</p>{{end}}
+      {{if .FormErr}}<p class="form-error mt-1 mb-0">{{.FormErr}}</p>{{end}}
       {{else}}
       <p class="font-mono text-xs text-tinta/70"><a href="/login">entrá</a> para crear tu comunidad.</p>
       {{end}}
@@ -25,7 +25,7 @@
     <section>
       <h2 class="font-mono text-sm mb-1">últimos temas</h2>
       <div class="border border-borde bg-white">
-        {{range .LastTopics}}
+        {{range .LastPosts}}
         <div class="thread-row">
           <a href="/posts/{{.ID}}" class="font-bold no-underline">{{if eq .Kind "long"}}{{.Title}}{{else}}{{preview .Content 80}}{{end}}</a>
           <div class="meta mt-0.5">@{{.AuthorUsername}}{{if .CommunitySlug}} · <a href="/c/{{.CommunitySlug}}" class="tag">#{{.CommunityName}}</a>{{end}} · {{num .CommentCount}} com · {{relTime .CreatedAt}}</div>
@@ -36,7 +36,7 @@
     <section>
       <h2 class="font-mono text-sm mb-1">últimas respuestas</h2>
       <div class="border border-borde bg-white">
-        {{range .LastReplies}}
+        {{range .LastComments}}
         <div class="thread-row">
           <a href="/posts/{{.PostID}}#c{{.ID}}" class="no-underline">{{preview .Content 90}}</a>
           <div class="meta mt-0.5">@{{.AuthorUsername}}{{if .CommunitySlug}} en <a href="/c/{{.CommunitySlug}}" class="tag">#{{.CommunityName}}</a>{{end}} · <a href="/posts/{{.PostID}}" class="no-underline">{{.PostTitle}}</a> · {{relTime .CreatedAt}}</div>

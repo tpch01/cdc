@@ -60,12 +60,12 @@ func (s *Server) renderCommunities(w http.ResponseWriter, r *http.Request, data 
 		s.serverError(w, r, err)
 		return
 	}
-	topics, err := s.lastPosts(uid)
+	posts, err := s.lastPosts(uid)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	replies, err := s.lastCommentsGlobal(uid)
+	comments, err := s.lastCommentsGlobal(uid)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -75,8 +75,8 @@ func (s *Server) renderCommunities(w http.ResponseWriter, r *http.Request, data 
 	data.Communities = communityViews(communities, postCounts, memberCounts, following)
 	data.Featured = communityViews(featured, postCounts, memberCounts, following)
 	data.RecentCommunities = communityViews(recent, postCounts, memberCounts, following)
-	data.LastTopics = topics
-	data.LastReplies = replies
+	data.LastPosts = posts
+	data.LastComments = comments
 	data.Nav = "comunidades"
 	if err := s.siteSidebarData(r, &data.Page); err != nil {
 		s.serverError(w, r, err)
@@ -93,12 +93,12 @@ func (s *Server) handleCommunityCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	name := strings.TrimSpace(r.FormValue("name"))
 	desc := strings.TrimSpace(r.FormValue("description"))
-	data := CommunitiesData{CreateName: name, CreateDesc: desc}
-	data.CreateErr = validateCommunity(name, desc)
-	if data.CreateErr == "" && slugify(name) == "" {
-		data.CreateErr = "el nombre necesita letras o números"
+	data := CommunitiesData{FormName: name, FormDesc: desc}
+	data.FormErr = validateCommunity(name, desc)
+	if data.FormErr == "" && slugify(name) == "" {
+		data.FormErr = "el nombre necesita letras o números"
 	}
-	if data.CreateErr != "" {
+	if data.FormErr != "" {
 		s.renderCommunities(w, r, data, http.StatusUnprocessableEntity)
 		return
 	}
@@ -179,8 +179,8 @@ func (s *Server) recentCommunities(limit int) ([]models.Community, error) {
 	return out, err
 }
 
-// lastPosts trae los últimos posts de todos los boards, sin los ocultos.
-func (s *Server) lastPosts(uid uint) ([]FeedPost, error) {
+// lastPosts trae los últimos posts de todas las comunidades, sin los ocultos.
+func (s *Server) lastPosts(uid uint) ([]PostView, error) {
 	var posts []models.Post
 	q := postsVisibleTo(s.db.Model(&models.Post{}), uid).
 		Order("created_at DESC, id DESC").
@@ -191,7 +191,7 @@ func (s *Server) lastPosts(uid uint) ([]FeedPost, error) {
 	return s.enrich(posts, uid)
 }
 
-type replyRow struct {
+type commentRow struct {
 	ID          uint
 	PostID      uint
 	AuthorID    uint
@@ -202,10 +202,10 @@ type replyRow struct {
 	CommunityID *uint
 }
 
-// lastCommentsGlobal trae los últimos comentarios de todos los boards con el
+// lastCommentsGlobal trae los últimos comentarios de todas las comunidades con el
 // contexto mínimo del post (título o preview y comunidad). El CASE evita
 // cargar el cuerpo de los posts largos, que ya tienen título.
-func (s *Server) lastCommentsGlobal(uid uint) ([]ReplyView, error) {
+func (s *Server) lastCommentsGlobal(uid uint) ([]CommentView, error) {
 	q := s.db.Model(&models.Comment{}).
 		Select("comments.id, comments.post_id, comments.author_id, comments.content, comments.created_at, " +
 			"posts.title AS post_title, " +
@@ -217,7 +217,7 @@ func (s *Server) lastCommentsGlobal(uid uint) ([]ReplyView, error) {
 	if uid != 0 {
 		q = q.Where("posts.id NOT IN (SELECT post_id FROM hidden_posts WHERE user_id = ?)", uid)
 	}
-	var rows []replyRow
+	var rows []commentRow
 	if err := q.Scan(&rows).Error; err != nil {
 		return nil, err
 	}
@@ -237,13 +237,13 @@ func (s *Server) lastCommentsGlobal(uid uint) ([]ReplyView, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := make([]ReplyView, 0, len(rows))
+	out := make([]CommentView, 0, len(rows))
 	for _, r := range rows {
 		title := r.PostTitle
 		if title == "" {
 			title = preview(r.PostContent, 60)
 		}
-		v := ReplyView{
+		v := CommentView{
 			ID: r.ID, PostID: r.PostID, PostTitle: title,
 			AuthorUsername: authors[r.AuthorID].Username, Content: r.Content, CreatedAt: r.CreatedAt,
 		}

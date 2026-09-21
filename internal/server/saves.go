@@ -41,7 +41,7 @@ func (s *Server) handlePostSave(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		return
 	}
-	data := saveButtonData{PostID: postID, Saved: saved}
+	data := postSaveData{PostID: postID, Saved: saved}
 	s.renderPartial(w, r, "save_button", data, http.StatusOK)
 }
 
@@ -77,7 +77,7 @@ func (s *Server) handlePostHide(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		return
 	}
-	data := hideButtonData{PostID: postID, Hidden: hidden}
+	data := postHideData{PostID: postID, Hidden: hidden}
 	s.renderPartial(w, r, "hide_button", data, http.StatusOK)
 }
 

@@ -4,9 +4,9 @@
     <div class="border border-borde bg-bloque p-2">
       <div class="flex flex-wrap items-center gap-2">
         <h1 class="font-mono text-lg">tops</h1>
-        {{if ne .Periodo "todo"}}<span class="meta">puntos ganados en el período</span>{{end}}
+        {{if ne .Period "todo"}}<span class="meta">puntos ganados en el período</span>{{end}}
         <nav class="ml-auto flex flex-wrap items-center gap-1 font-mono text-xs" aria-label="período de los tops">
-          {{range .Periodos}}
+          {{range .Periods}}
           <a href="{{.URL}}" {{if .Active}}aria-current="page"{{end}} class="btn {{if .Active}}btn-primary{{end}}">{{.Label}}</a>
           {{end}}
         </nav>
@@ -28,7 +28,7 @@
     <section>
       <h2 class="font-mono text-sm mb-1">favoritos</h2>
       <div class="border border-borde bg-white">
-        {{range $i, $p := .Favorites}}
+        {{range $i, $p := .Saved}}
         <div class="rank-row">
           <span class="rank-num">{{add $i 1}}</span>
           <a href="/posts/{{$p.ID}}" class="min-w-0 flex-1 font-bold">{{if eq $p.Kind "long"}}{{$p.Title}}{{else}}{{preview $p.Content 60}}{{end}}</a>
@@ -41,7 +41,7 @@
     <section>
       <h2 class="font-mono text-sm mb-1">categorías</h2>
       <div class="border border-borde bg-white">
-        {{range $i, $c := .Categories}}
+        {{range $i, $c := .Communities}}
         <div class="rank-row">
           <span class="rank-num">{{add $i 1}}</span>
           <a href="/c/{{$c.Slug}}" class="min-w-0 flex-1 font-bold no-underline">#{{$c.Name}}</a>
@@ -57,9 +57,9 @@
         {{range $i, $u := .Users}}
         <div class="rank-row">
           <span class="rank-num">{{add $i 1}}</span>
-          <a href="/u/{{$u.Username}}" class="min-w-0 flex-1 font-bold no-underline {{rankClass $u.Karma}}">@{{$u.Username}}</a>
-          <span class="meta">{{rank $u.Karma}}</span>
-          <span class="pts">{{num $u.Karma}} pts</span>
+          <a href="/u/{{$u.Username}}" class="min-w-0 flex-1 font-bold no-underline {{rankClass $u.Points}}">@{{$u.Username}}</a>
+          <span class="meta">{{rank $u.Points}}</span>
+          <span class="pts">{{num $u.Points}} pts</span>
         </div>
         {{else}}<p class="empty border-0">todavía no hay usuarios</p>{{end}}
       </div>

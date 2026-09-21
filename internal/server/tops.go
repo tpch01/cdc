@@ -30,8 +30,8 @@ func isTopsPeriod(key string) bool {
 }
 
 // topsSince devuelve el inicio de la ventana del período (0 = todo).
-func topsSince(periodo string, now time.Time) int64 {
-	switch periodo {
+func topsSince(period string, now time.Time) int64 {
+	switch period {
 	case "dia":
 		return now.Add(-24 * time.Hour).Unix()
 	case "semana":
@@ -58,40 +58,40 @@ func topsPeriodTabs(active string) []PeriodTab {
 
 func (s *Server) handleTops(w http.ResponseWriter, r *http.Request) {
 	uid := currentUserID(r)
-	periodo := r.URL.Query().Get("periodo")
-	if !isTopsPeriod(periodo) {
-		periodo = "todo"
+	period := r.URL.Query().Get("periodo")
+	if !isTopsPeriod(period) {
+		period = "todo"
 	}
-	since := topsSince(periodo, time.Now())
+	since := topsSince(period, time.Now())
 
-	posts, err := s.topsPosts(periodo, since, uid)
+	posts, err := s.topsPosts(period, since, uid)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	favorites, err := s.topsFavorites(periodo, since, uid)
+	saved, err := s.topsSaved(period, since, uid)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	categories, err := s.topsCategories(periodo, since)
+	communities, err := s.topsCommunities(period, since)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	users, err := s.topsUsers(periodo, since)
+	users, err := s.topsUsers(period, since)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
 	data := TopsData{
-		Page:       s.page(r, "tops"),
-		Periodo:    periodo,
-		Periodos:   topsPeriodTabs(periodo),
-		Posts:      posts,
-		Favorites:  favorites,
-		Categories: categories,
-		Users:      users,
+		Page:        s.page(r, "tops"),
+		Period:      period,
+		Periods:     topsPeriodTabs(period),
+		Posts:       posts,
+		Saved:       saved,
+		Communities: communities,
+		Users:       users,
 	}
 	data.Nav = "tops"
 	if err := s.siteSidebarData(r, &data.Page); err != nil {
@@ -112,8 +112,8 @@ func postsVisibleTo(q *gorm.DB, uid uint) *gorm.DB {
 // topsPostsQuery arma el ranking de posts: para "todo" ordena por los puntos
 // denormalizados (idx_posts_popular) y para el resto suma los votos dentro de
 // la ventana (idx_votes_created).
-func (s *Server) topsPostsQuery(periodo string, since int64, uid uint) *gorm.DB {
-	if periodo == "todo" {
+func (s *Server) topsPostsQuery(period string, since int64, uid uint) *gorm.DB {
+	if period == "todo" {
 		q := s.db.Model(&models.Post{}).Where("posts.points > 0")
 		return postsVisibleTo(q, uid).
 			Order("posts.points DESC, posts.id DESC").
@@ -135,9 +135,9 @@ type topsScored struct {
 	Score int64
 }
 
-func (s *Server) topsPosts(periodo string, since int64, uid uint) ([]TopsPost, error) {
+func (s *Server) topsPosts(period string, since int64, uid uint) ([]TopsPost, error) {
 	var rows []topsScored
-	if err := s.topsPostsQuery(periodo, since, uid).Scan(&rows).Error; err != nil {
+	if err := s.topsPostsQuery(period, since, uid).Scan(&rows).Error; err != nil {
 		return nil, err
 	}
 	posts := make([]models.Post, 0, len(rows))
@@ -151,38 +151,38 @@ func (s *Server) topsPosts(periodo string, since int64, uid uint) ([]TopsPost, e
 	out := make([]TopsPost, 0, len(enriched))
 	for i, fp := range enriched {
 		score := rows[i].Score
-		if periodo == "todo" {
+		if period == "todo" {
 			score = int64(fp.Points)
 		}
-		out = append(out, TopsPost{FeedPost: fp, Score: score})
+		out = append(out, TopsPost{PostView: fp, Score: score})
 	}
 	return out, nil
 }
 
-// topsFavoritesQuery rankea los posts por cantidad de guardados: en el
+// topsSavedQuery rankea los posts por cantidad de guardados: en el
 // período cuenta solo los guardados dentro de la ventana. El listado es
 // agregado: nunca expone quién guardó (ADR-17).
-func (s *Server) topsFavoritesQuery(periodo string, since int64, uid uint) *gorm.DB {
+func (s *Server) topsSavedQuery(period string, since int64, uid uint) *gorm.DB {
 	q := s.db.Model(&models.Post{}).
 		Select("posts.*, COUNT(*) AS saves").
 		Joins("JOIN saved_posts ON saved_posts.post_id = posts.id").
 		Group("posts.id").
 		Order("saves DESC, posts.id DESC").
 		Limit(topsLimit)
-	if periodo != "todo" {
+	if period != "todo" {
 		q = q.Where("saved_posts.created_at >= ?", since)
 	}
 	return postsVisibleTo(q, uid)
 }
 
-type topsSaved struct {
+type topsSavedRow struct {
 	models.Post
 	Saves int64
 }
 
-func (s *Server) topsFavorites(periodo string, since int64, uid uint) ([]TopsFavorite, error) {
-	var rows []topsSaved
-	if err := s.topsFavoritesQuery(periodo, since, uid).Scan(&rows).Error; err != nil {
+func (s *Server) topsSaved(period string, since int64, uid uint) ([]TopsSaved, error) {
+	var rows []topsSavedRow
+	if err := s.topsSavedQuery(period, since, uid).Scan(&rows).Error; err != nil {
 		return nil, err
 	}
 	posts := make([]models.Post, 0, len(rows))
@@ -193,36 +193,36 @@ func (s *Server) topsFavorites(periodo string, since int64, uid uint) ([]TopsFav
 	if err != nil {
 		return nil, err
 	}
-	out := make([]TopsFavorite, 0, len(enriched))
+	out := make([]TopsSaved, 0, len(enriched))
 	for i, fp := range enriched {
-		out = append(out, TopsFavorite{FeedPost: fp, Saves: rows[i].Saves})
+		out = append(out, TopsSaved{PostView: fp, Saves: rows[i].Saves})
 	}
 	return out, nil
 }
 
-// topsCategoriesQuery rankea comunidades por cantidad de posts (en el
+// topsCommunitiesQuery rankea comunidades por cantidad de posts (en el
 // período, los creados dentro de la ventana).
-func (s *Server) topsCategoriesQuery(periodo string, since int64) *gorm.DB {
+func (s *Server) topsCommunitiesQuery(period string, since int64) *gorm.DB {
 	q := s.db.Model(&models.Community{}).
 		Select("communities.*, COUNT(posts.id) AS posts").
 		Joins("JOIN posts ON posts.community_id = communities.id").
 		Group("communities.id").
 		Order("posts DESC, communities.name ASC").
 		Limit(topsLimit)
-	if periodo != "todo" {
+	if period != "todo" {
 		q = q.Where("posts.created_at >= ?", since)
 	}
 	return q
 }
 
-func (s *Server) topsCategories(periodo string, since int64) ([]CommunityRank, error) {
+func (s *Server) topsCommunities(period string, since int64) ([]CommunityRank, error) {
 	var out []CommunityRank
-	err := s.topsCategoriesQuery(periodo, since).Scan(&out).Error
+	err := s.topsCommunitiesQuery(period, since).Scan(&out).Error
 	return out, err
 }
 
-func (s *Server) topsUsers(periodo string, since int64) ([]UserWithPoints, error) {
-	if periodo == "todo" {
+func (s *Server) topsUsers(period string, since int64) ([]UserWithPoints, error) {
+	if period == "todo" {
 		return s.topUsers(topsLimit)
 	}
 	var out []UserWithPoints
@@ -230,16 +230,16 @@ func (s *Server) topsUsers(periodo string, since int64) ([]UserWithPoints, error
 	return out, err
 }
 
-// topsUsersQuery calcula el karma del período: votos dentro de la ventana a
+// topsUsersQuery calcula los puntos del período: votos dentro de la ventana a
 // los posts de cada autor.
 func (s *Server) topsUsersQuery(since int64) *gorm.DB {
 	return s.db.Model(&models.User{}).
-		Select("users.*, COALESCE(SUM(votes.value), 0) AS karma").
+		Select("users.*, COALESCE(SUM(votes.value), 0) AS points").
 		Joins("JOIN posts ON posts.author_id = users.id").
 		Joins("JOIN votes ON votes.post_id = posts.id").
 		Where("votes.created_at >= ?", since).
 		Group("users.id").
 		Having("SUM(votes.value) > 0").
-		Order("karma DESC, users.id ASC").
+		Order("points DESC, users.id ASC").
 		Limit(topsLimit)
 }
