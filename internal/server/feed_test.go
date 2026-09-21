@@ -105,7 +105,7 @@ func TestFeedActivosOrder(t *testing.T) {
 	}
 }
 
-func TestFeedPopularesOrder(t *testing.T) {
+func TestFeedDestacadosOrder(t *testing.T) {
 	s, gdb := newTestServer(t)
 	c, ts := newClient(t, s)
 	au := seedUser(t, gdb, "autor")
@@ -113,11 +113,11 @@ func TestFeedPopularesOrder(t *testing.T) {
 	seedPost(t, gdb, au, "short", "", "más votado", 11, 9)
 	seedPost(t, gdb, au, "short", "", "medio", 12, 5)
 
-	res, _ := c.Get(ts + "/?tab=populares")
+	res, _ := c.Get(ts + "/?tab=destacados")
 	body, _ := io.ReadAll(res.Body)
 	res.Body.Close()
 	if strings.Index(string(body), "más votado") > strings.Index(string(body), "menos votado") {
-		t.Fatal("populares debería ordenar por puntos desc")
+		t.Fatal("destacados debería ordenar por puntos desc")
 	}
 }
 
