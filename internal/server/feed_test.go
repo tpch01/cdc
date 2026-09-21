@@ -166,3 +166,16 @@ func TestFeedSiguiendoMuestraSeguidos(t *testing.T) {
 		t.Fatal("siguiendo no debería mostrar posts de no seguidos")
 	}
 }
+
+func TestFeedShowsTopCommunities(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	gdb.Create(&models.Community{Slug: "juegos", Name: "Juegos", CreatedAt: models.Now()})
+
+	res, _ := c.Get(ts + "/")
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if !strings.Contains(string(body), "#Juegos") {
+		t.Fatal("el home debería listar las comunidades en sidebar y footer")
+	}
+}

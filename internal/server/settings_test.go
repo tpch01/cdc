@@ -9,7 +9,7 @@ import (
 	"cdc/internal/models"
 )
 
-func TestSettingsGETShowsCurrentTheme(t *testing.T) {
+func TestSettingsGETShowsPaletteAndMode(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
 	res, err := c.Get(ts + "/settings")
@@ -125,7 +125,7 @@ func TestSettingsWorksAnonymous(t *testing.T) {
 	}
 }
 
-func TestSettingsAllTemasValid(t *testing.T) {
+func TestSettingsAllPalettesValid(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
 	for _, tema := range []string{"azul", "yotsuba", "verde", "morado", "burichan", "rojo", "rosa", "gris", "cafe", "naranja"} {
@@ -149,7 +149,7 @@ func TestSettingsAllTemasValid(t *testing.T) {
 	}
 }
 
-func TestSettingsShowsAllTemas(t *testing.T) {
+func TestSettingsShowsAllPalettes(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
 	res, err := c.Get(ts + "/settings")
@@ -166,7 +166,7 @@ func TestSettingsShowsAllTemas(t *testing.T) {
 	}
 }
 
-func TestSettingsOnlyThemeWithoutMode(t *testing.T) {
+func TestSettingsOnlyPaletteWithoutMode(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
 	res, err := c.PostForm(ts+"/settings", map[string][]string{

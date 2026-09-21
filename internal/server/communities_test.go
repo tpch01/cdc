@@ -232,3 +232,34 @@ func TestCreateCommunityRateLimit(t *testing.T) {
 		t.Fatalf("la sexta creación debería dar 429, status=%d", res.StatusCode)
 	}
 }
+
+func TestCommunitiesPage(t *testing.T) {
+	s, gdb := newTestServer(t)
+	au := seedUser(t, gdb, "autor")
+	com := models.Community{Slug: "juegos", Name: "Juegos", Description: "Arcade y consolas.", CreatedAt: models.Now()}
+	if err := gdb.Create(&com).Error; err != nil {
+		t.Fatal(err)
+	}
+	seedPost(t, gdb, au, "long", "hilo de juegos", "contenido", 1, 0)
+	var post models.Post
+	gdb.First(&post)
+	gdb.Model(&post).Update("community_id", com.ID)
+
+	c, ts := newClient(t, s)
+	res, err := c.Get(ts + "/comunidades")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusOK {
+		t.Fatalf("comunidades: status=%d", res.StatusCode)
+	}
+	html := string(body)
+	if !strings.Contains(html, "#Juegos") || !strings.Contains(html, "Arcade y consolas.") {
+		t.Fatal("comunidades debería listar nombre y descripción")
+	}
+	if !strings.Contains(html, "posts: 1") {
+		t.Fatal("comunidades debería mostrar el contador de posts")
+	}
+}
