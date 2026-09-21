@@ -63,7 +63,7 @@ internal/server/home.go       handler del feed + sidebar
 internal/server/errors.go     páginas 404/500 y logging de errores
 internal/server/seo.go        robots.txt y sitemap.xml
 internal/server/              auth.go, posts.go, comments.go, votes.go, comment_votes.go,
-                              follows.go, community.go, communities.go, tops.go,
+                              follows.go, community.go, communities.go, tops.go, slug.go,
                               profile.go, search.go, avatar.go, covers.go, settings.go
 internal/identicon/identicon.go  generador de avatares SVG
 internal/cover/cover.go       generador de portadas SVG por ID
@@ -83,6 +83,7 @@ Cuatro endpoints devuelven partials (HTML fragmentado, no JSON); la navegación 
 | Votar post | `POST /posts/{id}/vote?dir=up\|down` (hx-post) | partial `vote` | `#vote-{id}` outerHTML |
 | Votar comentario | `POST /comments/{id}/vote?dir=up\|down` (hx-post) | partial `comment_vote` | `#cvote-{id}` outerHTML |
 | Seguir/dejar | `POST /u/{username}/follow`, `POST /c/{slug}/follow` | partials `follow_button` / `follow_community_button` | `#follow-…` outerHTML |
+| Crear comunidad | `POST /comunidades` (con `name` y `description`) | 303 a `/c/{slug}`; 422 con el form | — (sin HTMX) |
 | Comentar | `POST /posts/{id}/comments` (con `parent_id` opcional) | 303 al ancla `#c{id}` | — (sin HTMX) |
 | Paginar | `GET /?tab=…&pagina=N`, `GET /c/{slug}?pagina=N` | página completa numerada | — |
 
@@ -118,7 +119,7 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 - **Headers:** CSP restrictiva (htmx con `allowEval:false` e `includeIndicatorStyles:false`, sin estilos inline), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin` y HSTS bajo HTTPS.
 - **Inyección SQL:** 100% queries parametrizadas (GORM); nombres de tablas/columnas fijos en el código. Checks `kind`, `value` y longitud en la BD como segunda línea.
 - **XSS:** `html/template` autoescapa todo; los posts son texto plano (sin HTML), así que no hay markdown que sanitizar.
-- **Validación de entrada:** username `^[a-z0-9_]{3,20}$` (normalizado a minúsculas), password ≥ 8, short ≤ 300, título ≤ 120, largo ≤ 10.000, comentario ≤ 1.000, bio ≤ 200 (runas).
+- **Validación de entrada:** username `^[a-z0-9_]{3,20}$` (normalizado a minúsculas), password ≥ 8, short ≤ 300, título ≤ 120, largo ≤ 10.000, comentario ≤ 1.000, bio ≤ 200 (runas), nombre de comunidad 3–60 y descripción ≤ 200.
 - **Contenido rico:** `formatBody` (y `bodyIn` para el perfil) escapa primero y recién después convierte `>>123` en links y las líneas `>` en greentext; nunca se inyecta HTML del usuario (tests con `<script>`).
 - **Recientes:** la cookie `cdc_recent` guarda los últimos 5 posts visitados (`HttpOnly`, `SameSite=Lax`, 30 días, `Secure` bajo TLS). No va firmada: los IDs se validan contra la base al renderizar el rail (ADR-10).
 - **Sin información interna en errores:** los mensajes de error al usuario nunca exponen detalles de la BD.
@@ -132,6 +133,7 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 | JS servido | 50 KB (htmx), revalidación por ETag |
 | Avatares y portadas | SVG generado en µs, cache 24 h |
 | Páginas | `LIMIT/OFFSET` + `COUNT(*)`; `TestFeedUsesIndexes` valida el uso de índices |
+| Tops por período | ventanas con `idx_votes_created` / `idx_saved_created`; `TestTopsUsesIndexes` valida los planes |
 
 - gzip en todas las respuestas textuales (`Vary: Accept-Encoding`).
 - Rails: el rail del usuario son 4 queries (karma, siguiendo, comunidades y sugerencias) y el del sitio 5 (stats en 1 query, top, boards, comunidades y recientes); las vistas sin sidebar no consultan ninguno.
@@ -145,7 +147,7 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 - **Build:** `make build` (genera CSS con Tailwind y compila el binario `./cdc`). Dev: `make dev` recompila y reinicia con `air` al cambiar código, templates o estáticos; tras tocar `web/static/css/input.css` hay que correr `make css` para regenerar el CSS. Docker: `Dockerfile` multi-stage con usuario no root y volumen `/data` para la BD.
 - **Shutdown:** SIGINT/SIGTERM drena requests (timeout 5 s), ejecuta `PRAGMA optimize` y cierra SQLite.
 - **CI:** GitHub Actions corre `go vet`, `go test -race` y `golangci-lint` (govet, staticcheck, ineffassign, unused).
-- **Seed:** solo con `CDC_DEV=1`, idempotente (6 usuarios, 4 comunidades, 15 posts, hilo anidado y votos de comentarios).
+- **Seed:** solo con `CDC_DEV=1`, idempotente (6 usuarios, 4 comunidades, 15 posts, hilo anidado, votos de comentarios y guardados demo).
 - **Presencia:** online = `last_seen >= now-300`; alimenta el bloque de estadísticas.
 - **Backups:** `sqlite3 data/cdc.db "VACUUM INTO 'backup.db'"` — seguro en caliente con WAL.
 - **Logs:** access log (método, path, duración), errores internos, eventos de registro/seed.
