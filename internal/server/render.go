@@ -22,6 +22,7 @@ func newTemplates() (map[string]*template.Template, error) {
 	funcs := template.FuncMap{
 		"relTime":   relTime,
 		"absTime":   absTime,
+		"dateOnly":  dateOnly,
 		"num":       num,
 		"add":       func(a, b int) int { return a + b },
 		"avatar":    func(u string) string { return "/avatars/" + u + ".svg" },

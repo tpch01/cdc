@@ -225,6 +225,17 @@ func TestAbsTime(t *testing.T) {
 	}
 }
 
+func TestDateOnly(t *testing.T) {
+	unix := time.Now().Unix()
+	want := time.Unix(unix, 0).Format("02/01/2006")
+	if got := dateOnly(unix); got != want {
+		t.Errorf("dateOnly=%q, esperaba %q", got, want)
+	}
+	if got := dateOnly(unix); strings.Contains(got, ":") {
+		t.Errorf("dateOnly no debería incluir hora: %q", got)
+	}
+}
+
 func TestPreview(t *testing.T) {
 	cases := []struct {
 		desc string

@@ -45,6 +45,11 @@ func absTime(unix int64) string {
 	return t.Format("02/01/06") + "(" + diasSemana[t.Weekday()] + ")" + t.Format("15:04:05")
 }
 
+// dateOnly es la fecha sin hora ni día de la semana: para "en cdc desde".
+func dateOnly(unix int64) string {
+	return time.Unix(unix, 0).Format("02/01/2006")
+}
+
 var quoteRe = regexp.MustCompile(`&gt;&gt;(\d+)`)
 
 // formatBody escapa el contenido y recién después decora greentext y quotelinks.

@@ -6,7 +6,7 @@
     <ul class="mt-2 space-y-0.5 font-mono text-xs">
       <li class="flex justify-between"><span>posts</span><span>{{num .Total}}</span></li>
       <li class="flex justify-between"><span>miembros</span><span>{{num .Members}}</span></li>
-      <li class="flex justify-between"><span>desde</span><span>{{absTime .Community.CreatedAt}}</span></li>
+      <li class="flex justify-between"><span>desde</span><span>{{dateOnly .Community.CreatedAt}}</span></li>
     </ul>
   </div>
   {{if .TopContributors}}
