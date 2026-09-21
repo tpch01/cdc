@@ -15,6 +15,10 @@ import (
 )
 
 const schemaIndexes = `
+-- idx_comment_votes_user era redundante: las consultas por comentario usan la
+-- PK (comment_id, user_id) como covering index (EXPLAIN verificado). El DROP
+-- limpia bases ya creadas, porque CREATE INDEX IF NOT EXISTS no borra.
+DROP INDEX IF EXISTS idx_comment_votes_user;
 CREATE INDEX IF NOT EXISTS idx_posts_created ON posts(created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_posts_popular ON posts(points DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_posts_bump ON posts(last_comment_at DESC, id DESC);
@@ -24,7 +28,7 @@ CREATE INDEX IF NOT EXISTS idx_posts_comm_bump ON posts(community_id, last_comme
 CREATE INDEX IF NOT EXISTS idx_votes_user ON votes(user_id);
 CREATE INDEX IF NOT EXISTS idx_follows_followee ON follows(followee_id);
 CREATE INDEX IF NOT EXISTS idx_comments_post ON comments(post_id, created_at);
-CREATE INDEX IF NOT EXISTS idx_comment_votes_user ON comment_votes(user_id);
+CREATE INDEX IF NOT EXISTS idx_comments_author ON comments(author_id, created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_saved_user ON saved_posts(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_hidden_user ON hidden_posts(user_id, created_at DESC);
 `

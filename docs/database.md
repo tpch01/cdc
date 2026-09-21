@@ -122,15 +122,17 @@ CREATE INDEX idx_posts_comm    ON posts(community_id, created_at DESC); -- pági
 CREATE INDEX idx_posts_comm_bump ON posts(community_id, last_comment_at DESC, id DESC); -- boards (orden por bump)
 CREATE INDEX idx_votes_user    ON votes(user_id);                       -- "mis votos" / reversión
 CREATE INDEX idx_follows_followee ON follows(followee_id);              -- contador de seguidores
-CREATE INDEX idx_comments_post ON comments(post_id, created_at);        -- hilo de respuestas
-CREATE INDEX idx_comment_votes_user ON comment_votes(user_id);          -- "mis votos" de comentarios
+CREATE INDEX idx_comments_post ON comments(post_id, created_at);         -- hilo de respuestas
+CREATE INDEX idx_comments_author ON comments(author_id, created_at DESC, id DESC); -- comentarios del perfil y su conteo
 CREATE INDEX idx_saved_user ON saved_posts(user_id, created_at DESC);   -- pestaña guardados
 CREATE INDEX idx_hidden_user ON hidden_posts(user_id, created_at DESC); -- pestaña ocultos y filtros
 ```
 
 **Decisión documentada (ADR-8):** NO hay `idx_follows_follower`: la PK compuesta `(follower_id, followee_id)` ya cubre las búsquedas por `follower_id` como covering index (verificado con EXPLAIN QUERY PLAN — el feed "siguiendo" usa `SEARCH follows USING COVERING INDEX sqlite_autoindex_follows_1`). Igual razonamiento aplica a `community_follows`: la PK `(user_id, community_id)` cubre "mis comunidades".
 
-Los índices se crean con `CREATE INDEX IF NOT EXISTS` tras el AutoMigrate; el test `TestOpenMigratesAndIndexes` verifica que existan y `TestFeedUsesIndexes` que las queries del feed los usen.
+El mismo criterio eliminó `idx_comment_votes_user`: las consultas por comentario (`comment_id = ? AND user_id = ?` y `user_id = ? AND comment_id IN (…)`) usan el autoindex de la PK `(comment_id, user_id)` como covering index, incluso con listas IN grandes (verificado con EXPLAIN). El `DROP INDEX IF EXISTS` del schema limpia las bases ya creadas.
+
+Los índices se crean con `CREATE INDEX IF NOT EXISTS` tras el AutoMigrate (y los redundantes se limpian con `DROP INDEX IF EXISTS`, como `idx_comment_votes_user`); el test `TestOpenMigratesAndIndexes` verifica que existan, `TestFeedBaseUsesIndexes` que las queries del feed los usen y `TestProfileCommentsUsesIndex` que el perfil no escanee `comments`.
 
 ## 4. Transacción crítica: el voto
 

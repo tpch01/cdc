@@ -6,7 +6,7 @@
     <div class="min-w-0 flex-1">
       <a href="/posts/{{$t.ID}}" class="row-title">{{if eq $t.Kind "long"}}{{$t.Title}}{{else}}{{preview $t.Content 90}}{{end}}</a>
       <div class="meta mt-0.5">
-        @{{$t.AuthorUsername}} · No.{{$t.ID}} · {{relTime $t.CreatedAt}} · <a href="/posts/{{$t.ID}}" class="no-underline">R: {{num $t.Replies}}</a>
+        @{{$t.AuthorUsername}} · No.{{$t.ID}} · {{relTime $t.CreatedAt}} · <a href="/posts/{{$t.ID}}" class="no-underline">R: {{num $t.CommentCount}}</a>
       </div>
       <div class="thread-replies">
         {{range $t.LastReplies}}<div class="truncate"><a href="/posts/{{$t.ID}}#c{{.ID}}" class="quote-link no-underline">&gt;&gt;{{.ID}}</a> @{{.AuthorUsername}}: {{preview .Content 70}}</div>

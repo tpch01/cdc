@@ -50,7 +50,7 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	data.Pagination = pagination(page, total, searchURL(q))
+	data.Pagination = pagination(page, total, feedLimit, searchURL(q))
 	if page > data.Pagination.TotalPages {
 		s.notFound(w, r)
 		return

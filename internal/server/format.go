@@ -105,25 +105,32 @@ func num(v any) string {
 	default:
 		return fmt.Sprintf("%v", v)
 	}
-	neg := n < 0
-	if neg {
-		n = -n
-	}
 	s := strconv.FormatInt(n, 10)
-	parts := make([]string, 0, len(s)/3+1)
-	for len(s) > 3 {
-		parts = append([]string{s[len(s)-3:]}, parts...)
-		s = s[:len(s)-3]
+	if len(s) <= 3 { // caso común: sin separadores
+		return s
 	}
-	parts = append([]string{s}, parts...)
-	out := strings.Join(parts, ".")
+	neg := strings.HasPrefix(s, "-")
 	if neg {
-		return "-" + out
+		s = s[1:]
 	}
-	return out
+	var b strings.Builder
+	b.Grow(len(s) + len(s)/3 + 1)
+	if neg {
+		b.WriteByte('-')
+	}
+	for i := 0; i < len(s); i++ {
+		if i > 0 && (len(s)-i)%3 == 0 {
+			b.WriteByte('.')
+		}
+		b.WriteByte(s[i])
+	}
+	return b.String()
 }
 
 func preview(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
 	runes := []rune(s)
 	if len(runes) <= n {
 		return s

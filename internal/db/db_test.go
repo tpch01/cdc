@@ -18,10 +18,15 @@ func TestOpenMigratesAndIndexes(t *testing.T) {
 	if err := gdb.Raw("SELECT name FROM sqlite_master WHERE type IN ('table','index') AND name LIKE 'idx_%'").Scan(&names).Error; err != nil {
 		t.Fatal(err)
 	}
-	for _, idx := range []string{"idx_posts_created", "idx_posts_popular", "idx_posts_bump", "idx_posts_author", "idx_posts_comm", "idx_posts_comm_bump", "idx_votes_user", "idx_follows_followee", "idx_comments_post", "idx_comment_votes_user", "idx_saved_user", "idx_hidden_user"} {
+	for _, idx := range []string{"idx_posts_created", "idx_posts_popular", "idx_posts_bump", "idx_posts_author", "idx_posts_comm", "idx_posts_comm_bump", "idx_votes_user", "idx_follows_followee", "idx_comments_post", "idx_comments_author", "idx_saved_user", "idx_hidden_user"} {
 		if !containsIdx(names, idx) {
 			t.Errorf("falta el índice %s; presentes: %v", idx, names)
 		}
+	}
+	// Redundante con la PK de comment_votes: se eliminó y el DROP del schema
+	// debe limpiarlo también en bases ya creadas.
+	if containsIdx(names, "idx_comment_votes_user") {
+		t.Errorf("idx_comment_votes_user no debería existir; presentes: %v", names)
 	}
 }
 
