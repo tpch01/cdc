@@ -26,7 +26,7 @@
       <h2 class="font-mono text-sm mb-1">últimos temas</h2>
       <div class="border border-borde bg-white">
         {{range .LastPosts}}
-        <div class="thread-row">
+        <div class="community-post">
           <a href="/posts/{{.ID}}" class="font-bold no-underline">{{if eq .Kind "long"}}{{.Title}}{{else}}{{preview .Content 80}}{{end}}</a>
           <div class="meta mt-0.5">@{{.AuthorUsername}}{{if .CommunitySlug}} · <a href="/c/{{.CommunitySlug}}" class="tag">#{{.CommunityName}}</a>{{end}} · {{num .CommentCount}} com · {{relTime .CreatedAt}}</div>
         </div>
@@ -37,7 +37,7 @@
       <h2 class="font-mono text-sm mb-1">últimas respuestas</h2>
       <div class="border border-borde bg-white">
         {{range .LastComments}}
-        <div class="thread-row">
+        <div class="community-post">
           <a href="/posts/{{.PostID}}#c{{.ID}}" class="no-underline">{{preview .Content 90}}</a>
           <div class="meta mt-0.5">@{{.AuthorUsername}}{{if .CommunitySlug}} en <a href="/c/{{.CommunitySlug}}" class="tag">#{{.CommunityName}}</a>{{end}} · <a href="/posts/{{.PostID}}" class="no-underline">{{.PostTitle}}</a> · {{relTime .CreatedAt}}</div>
         </div>
@@ -48,7 +48,7 @@
       <h2 class="font-mono text-sm mb-1">todas las comunidades</h2>
       <div class="border border-borde bg-white">
         {{range .Communities}}
-        <div class="thread-row">
+        <div class="community-post">
           <div class="flex flex-wrap items-center gap-2">
             <a href="/c/{{.Slug}}" class="font-bold no-underline">#{{.Name}}</a>
             <span class="meta">posts: {{num .Posts}} · miembros: {{num .Members}}</span>
