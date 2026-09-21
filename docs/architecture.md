@@ -72,6 +72,8 @@ web/templates/                base.html + 19 páginas + partials
 web/static/                   input.css (tema), style.css (generado), htmx.min.js, htmx-errors.js, theme.js
 ```
 
+**Convenciones de nombres.** Un concepto, una palabra (glosario en `docs/design.md`): los handlers de página se llaman `handle<Page>` según el template que renderizan (`handleFeed` → `feed.html`, `handleCommunity` → `community.html`), las acciones `handle<Recurso><Acción>` (`handlePostCreate`, `handleCommentVote`, `handleUserFollow`) y los helpers internos verbo + sustantivo (`pointsByUser`, `lastComments`). Los identificadores van en inglés; la copia y las URLs, en español. Quedan prohibidos como sinónimos `board`, `categoría`, `tema` (como post), `respuesta`, `favorito`, `karma` e `hilo`.
+
 **Templates:** `html/template` no soporta herencia ni invocación dinámica de bloques, así que al arrancar se parsean 19 sets (base + página + partials), uno por página. `render(w, r, "index"|"login"|...)` ejecuta el layout de ese set. Los partials (fila de post, hilo, comentario, votos, pager, composer, botones de seguir y rails de usuario/sitio/comunidad) están en todos los sets. Un test de consistencia verifica que cada template de página tenga su set y cada asset embebido su content-type. El diseño visual está especificado en `docs/design.md`.
 
 ## 4. Modelo de interacción HTMX
