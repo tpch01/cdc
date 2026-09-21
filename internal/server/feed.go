@@ -1,6 +1,7 @@
 package server
 
 import (
+	"net/http"
 	"slices"
 
 	"gorm.io/gorm"
@@ -14,6 +15,51 @@ var feedTabs = []string{"recientes", "destacados", "populares", "activos", "sigu
 
 func isFeedTab(tab string) bool {
 	return slices.Contains(feedTabs, tab)
+}
+
+// handleFeed renderiza el feed general (feed.html) con la pestaña pedida.
+func (s *Server) handleFeed(w http.ResponseWriter, r *http.Request) {
+	tab := r.URL.Query().Get("tab")
+	if tab == "populares" {
+		tab = "destacados"
+	}
+	if !isFeedTab(tab) {
+		tab = "recientes"
+	}
+	page := parsePage(r)
+	uid := currentUserID(r)
+
+	var posts []models.Post
+	var total int64
+	if tab == "siguiendo" && uid == 0 {
+		posts, total = []models.Post{}, 0
+	} else {
+		var err error
+		posts, total, err = s.feedQuery(tab, page, uid)
+		if err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+	}
+	p := pagination(page, total, feedLimit, "/?tab="+tab)
+	if page > p.TotalPages {
+		s.notFound(w, r)
+		return
+	}
+	enriched, err := s.enrich(posts, uid)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+
+	data := FeedData{Tab: tab, Posts: enriched, Pagination: p}
+	data.Page = s.page(r, "cdc — tablón retro")
+	data.Nav = "posts"
+	if err := s.siteSidebarData(r, &data.Page); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	s.render(w, r, "feed", data, http.StatusOK)
 }
 
 // feedBase arma la consulta del feed según el tab (filtros y orden).

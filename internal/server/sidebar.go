@@ -6,50 +6,6 @@ import (
 	"cdc/internal/models"
 )
 
-func (s *Server) handleFeed(w http.ResponseWriter, r *http.Request) {
-	tab := r.URL.Query().Get("tab")
-	if tab == "populares" {
-		tab = "destacados"
-	}
-	if !isFeedTab(tab) {
-		tab = "recientes"
-	}
-	page := parsePage(r)
-	uid := currentUserID(r)
-
-	var posts []models.Post
-	var total int64
-	if tab == "siguiendo" && uid == 0 {
-		posts, total = []models.Post{}, 0
-	} else {
-		var err error
-		posts, total, err = s.feedQuery(tab, page, uid)
-		if err != nil {
-			s.serverError(w, r, err)
-			return
-		}
-	}
-	p := pagination(page, total, feedLimit, "/?tab="+tab)
-	if page > p.TotalPages {
-		s.notFound(w, r)
-		return
-	}
-	enriched, err := s.enrich(posts, uid)
-	if err != nil {
-		s.serverError(w, r, err)
-		return
-	}
-
-	data := FeedData{Tab: tab, Posts: enriched, Pagination: p}
-	data.Page = s.page(r, "cdc — tablón retro")
-	data.Nav = "posts"
-	if err := s.siteSidebarData(r, &data.Page); err != nil {
-		s.serverError(w, r, err)
-		return
-	}
-	s.render(w, r, "index", data, http.StatusOK)
-}
-
 // userSidebarData arma el rail izquierdo: puntos, siguiendo, comunidades y
 // sugerencias del usuario logueado. Sin sesión no se consulta nada.
 func (s *Server) userSidebarData(uid uint, sb *Sidebar) error {
@@ -94,8 +50,8 @@ func (s *Server) userSidebarData(uid uint, sb *Sidebar) error {
 		Find(&sb.Suggestions).Error
 }
 
-// siteSidebarData completa el rail derecho (estadísticas, top usuarios, comunidades
-// y últimos visitados) y deja las comunidades en la Page para el composer.
+// siteSidebarData completa el rail derecho: estadísticas, top usuarios,
+// comunidades del directorio y último visitado.
 func (s *Server) siteSidebarData(r *http.Request, p *Page) error {
 	stats, err := s.loadStats()
 	if err != nil {
@@ -116,10 +72,10 @@ func (s *Server) siteSidebarData(r *http.Request, p *Page) error {
 		return err
 	}
 	p.TopCommunities = communitiesByActivity(communities, counts, 8)
-	recent, err := s.lastVisitedPosts(r)
+	visited, err := s.lastVisitedPosts(r)
 	if err != nil {
 		return err
 	}
-	p.LastVisited = recent
+	p.LastVisited = visited
 	return nil
 }
