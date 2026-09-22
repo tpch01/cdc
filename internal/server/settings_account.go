@@ -172,9 +172,20 @@ func (s *Server) handleSettingsPassword(w http.ResponseWriter, r *http.Request) 
 		s.serverError(w, r, err)
 		return
 	}
-	version := user.SessionVersion + 1
+	// La versión sube de forma atómica en el UPDATE y se relee para firmar la
+	// cookie: dos cambios concurrentes no pueden escribir el mismo número y
+	// dejar viva una sesión que debía invalidarse (ADR-28).
 	if err := s.db.Model(&models.User{}).Where("id = ?", user.ID).
-		Updates(map[string]any{"password_hash": hash, "session_version": version}).Error; err != nil {
+		Updates(map[string]any{
+			"password_hash":   hash,
+			"session_version": gorm.Expr("session_version + 1"),
+		}).Error; err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	var version int64
+	if err := s.db.Model(&models.User{}).Where("id = ?", user.ID).
+		Pluck("session_version", &version).Error; err != nil {
 		s.serverError(w, r, err)
 		return
 	}
