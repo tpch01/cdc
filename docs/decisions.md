@@ -206,3 +206,63 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 **Decisión:** Dos vistas con tabs (`?tab=directorio` por defecto y `?tab=actividad`), con el mismo `.page-head` + `.tabs` que el feed, el perfil y `/tops`. El directorio trae crear comunidad y el listado completo con posts, miembros y seguir; la actividad trae últimos posts y últimos comentarios. `renderCommunities` carga solo lo de la vista: destacadas/recientes y el rail del sitio van en ambas, pero la actividad no consulta directorio, contadores de miembros ni follows, y el directorio no consulta actividad. El formulario de creación (y su re-render 422) siguen en el directorio.
 
 **Consecuencias:** El directorio pasa a ser lo primero que se ve y se ahorran queries por request en la vista de actividad. `?tab=` inválido cae en directorio, así que los enlaces viejos a `/comunidades` siguen funcionando. Si la actividad crece, el siguiente paso natural es paginarla o darle página propia; hoy está acotada a 10 + 10.
+
+## ADR-21: `/popular` reemplaza a `/tops`
+
+**Estado:** aceptada
+
+**Contexto:** `/tops` apilaba cuatro rankings (posts, guardados, comunidades y usuarios) con un selector de período día/semana/mes/todo. Con el tiempo el contenido se solapó: los usuarios y las comunidades ya viven en el rail del sitio, los guardados en la pestaña del perfil, y el "top de posts del período" competía con las pestañas del feed sin una razón clara. Además cada ranking salía de una query distinta con `GROUP BY` y ventanas.
+
+**Decisión:** `/popular` (con `/tops` redirigiendo 301) muestra una sola lista de posts con cuatro tabs que comparten el pager numerado: **recientes** (fecha), **más puntos** (`posts.points`, solo votados), **destacados** (puntos entre los posts creados en la última semana) y **mejores** (más comentarios, ordenado por subconsulta). El número de puesto es absoluto entre páginas (`Pagination.Rank`). El rail del sitio se mantiene; los rankings de guardados, comunidades y usuarios salen de la página.
+
+**Consecuencias:** Una sola forma de presentar los posts mejor valorados y tres queries nuevas simples (fecha, puntos, ventana) más una con subconsulta de comentarios; las comunidades y usuarios siguen visibles en el rail. `idx_votes_created` y `idx_saved_created` dejan de usarse para tops pero siguen sirviendo a las pestañas del perfil. "Destacados" ahora es por fecha de creación (no por fecha del voto), así que un post viejo no entra por recibir votos nuevos; si se quisiera esa semántica, habría que volver a la ventana de `votes.created_at`.
+
+## ADR-22: Grilla de comunidades con contador de visitas
+
+**Estado:** aceptada
+
+**Contexto:** `/comunidades` listaba la actividad (últimos posts y comentarios) y el directorio en filas, con destacadas y recientes repetidas en el rail. La página no mostraba ninguna señal de "qué comunidad está viva" y las tarjetas no invitaban a unirse. No existía ninguna métrica de visitas.
+
+**Decisión:** La página pasa a una grilla de tarjetas (`.community-grid` / `.community-card`) con nombre, **visitas de la última semana**, descripción, botón de unirse y posts/miembros, con tres tabs: **todos** (alfabético), **popular** (visitas de los últimos 7 días) y **recomendadas** (último comentario, sin comunidades vacías). Se agrega `community_visits(community_id, day, visits)` como contador agregado: cada vista de `/c/{slug}` hace un UPSERT (`visits + 1`) del día, sin guardar quién visitó, sin cookies y sin JavaScript. La creación de comunidades pasa a un `details` de la cabecera. Las vistas actividad/directorio y los cards destacadas/recientes del rail desaparecen (ADR-20 queda reemplazado en esa parte).
+
+**Consecuencias:** Una sola página para descubrir comunidades y una señal simple de actividad, a costa de una escritura por vista de comunidad (UPSERT sobre la PK compuesta, índice `(day, community_id)` para la suma semanal) y de un contador que cuenta visitas, no visitantes únicos: recargar suma. Es un número de vanidad y así se documenta; si se quisiera deduplicar por sesión habría que sumar una cookie o una tabla por usuario, con más costo y más superficie de privacidad.
+
+## ADR-23: Sugerencias de búsqueda al tipear
+
+**Estado:** aceptada
+
+**Contexto:** El buscador del header solo navegaba a `/buscar`, así que había que ir a una página entera para saber si la query tenía resultados. El sitio ya tiene HTMX y una búsqueda por `LIKE` con escape de wildcards.
+
+**Decisión:** `GET /buscar/sugerencias?q=…` devuelve un partial con hasta 5 usuarios y 5 posts (con el filtro de ocultos del usuario) y un enlace a la búsqueda completa; con menos de 2 caracteres responde un cuerpo **vacío** para que el contenedor quede `:empty`. El input del header dispara `input changed delay:250ms` con `hx-target="#sugerencias"`, y el dropdown se muestra solo con CSS (`:focus-within` + `:not(:empty)`), con `aria-live="polite"`. Enter sigue enviando el formulario a `/buscar` (funciona sin JS) y la ruta suma un rate limit por IP (90/min) porque es la que más se dispara mientras se tipea.
+
+**Consecuencias:** Descubrimiento inmediato sin JavaScript propio, a costa de un endpoint extra golpeado por tecla (acotado por debounce y límite) y de un dropdown que no se puede recorrer con flechas: se elige con Tab o click y, si no hay resultados, el enlace a la búsqueda completa queda a mano. Si en el futuro se quiere navegación por teclado o resaltar coincidencias, hace falta JS propio y probablemente FTS5.
+
+## ADR-24: Notificaciones en las transacciones existentes
+
+**Estado:** aceptada
+
+**Contexto:** El sitio no avisaba nada: para enterarse de un voto, un comentario o un seguidor nuevo había que mirar el post a mano. Tampoco había tabla ni event bus, y el proyecto evita dependencias y trabajos en background.
+
+**Decisión:** Tabla `notifications(user_id, actor_id, kind, post_id, comment_id, created_at, read_at)` con dos índices (`(user_id, created_at DESC, id DESC)` para el listado y uno parcial `(user_id) WHERE read_at IS NULL` para el badge). Los avisos se insertan **dentro de las transacciones que ya existen**: voto a favor de post y de comentario (el negativo no avisa), comentario nuevo (al autor del post y, si es respuesta, también al autor del comentario padre) y follow (solo al crear, no al dejar de seguir). `notify()` descarta los avisos a uno mismo. `/notificaciones` lista 20 por página desde el rail del sitio y marca todo como leído al abrirse; el header muestra el contador de no leídas (1 `COUNT` por request con sesión).
+
+**Consecuencias:** Los avisos son consistentes con la acción que los genera (si la transacción falla, no queda aviso) y no hay background jobs. A cambio: el autor de un post recibe un aviso por cada comentario nuevo de su post, incluidas las respuestas (es su hilo, pero puede ser ruidoso); no hay agrupación ("3 personas votaron tu post"), ni correo, ni preferencias para silenciar tipos. `read_at` es por usuario y se marca al abrir la página, no por aviso.
+
+## ADR-25: Mensajes privados 1 a 1
+
+**Estado:** aceptada
+
+**Contexto:** No había forma de escribirle a otro usuario por fuera de los comentarios públicos. Se pidió un botón de mensajes en el header; el sitio no usa JavaScript propio ni notificaciones push, así que la bandeja tiene que ser server-side.
+
+**Decisión:** Tabla `messages(from_id, to_id, body, created_at, read_at)` con índices para la bandeja (`(to_id, created_at DESC, id DESC)`), la conversación (`(from_id, to_id, created_at DESC, id DESC)`) y los no leídos (parcial `(to_id) WHERE read_at IS NULL`). `/mensajes` arma la bandeja con `ROW_NUMBER()` (último mensaje por interlocutor, como `lastComments`) y los no leídos por remitente; `/mensajes/{username}` lista la conversación paginada de 20, se lee del más viejo al más nuevo y marca los entrantes al abrirse (mismo criterio que las notificaciones y que `last_seen`). No hay auto-mensajes, el cuerpo está acotado a 1.000 caracteres y el POST tiene rate limit por IP (20/hora). El composer responde 303 (PRG).
+
+**Consecuencias:** Mensajería directa sin WebSockets ni polling: se ve lo que está en la base al abrir la página, sin avisos en vivo ni "escribiendo…". La bandeja no pagina (lista las conversaciones por último mensaje, acotada al volumen del sitio); si creciera, el siguiente paso es paginar por cursor. Marcar como leído en un GET es una escritura en una lectura, aceptada por el precedente de `last_seen`.
+
+## ADR-26: La sesión vive en el rail, no en el header
+
+**Estado:** aceptada
+
+**Contexto:** El header tenía `[ajustes] [@usuario] [salir]` y, para anónimos, `[ingresar] [registrarse]`, mientras el rail del usuario mostraba la misma identidad (`@usuario`, rango, puntos) y un `[mi perfil]` que llevaba al mismo lugar que `@usuario`: dos accesos duplicados a la cuenta en la misma pantalla. Además el header se estaba llenando con los avisos.
+
+**Decisión:** El header queda para navegación y estado: logo, secciones, buscador y `[ajustes] [notificaciones] [mensajes]` (con badge). El acceso a la cuenta vive en el rail del usuario: tarjeta con avatar, `@usuario`, rango y puntos, más `[mi perfil] [salir]`. Los anónimos no ven botones de sesión en el header: la invitación "únete a cdc" del rail es el único acceso y, para que las páginas `documento` (que no tienen rail) no queden sin puerta, el layout agrega ese mismo card al pie de la columna cuando no hay sesión.
+
+**Consecuencias:** Un solo lugar para la cuenta y un header más corto, que en mobile deja de apilar botones de sesión. A cambio, un anónimo en mobile ve la invitación al final del contenido (el header ya no la ofrece) y las páginas de información dependen del card al pie para no ser un callejón sin salida. Si en el futuro se agrega un menú de cuenta desplegable, el lugar natural sigue siendo el rail.

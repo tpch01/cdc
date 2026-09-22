@@ -19,6 +19,14 @@ type Community struct {
 	CreatedAt   int64  `gorm:"not null"`
 }
 
+// CommunityVisit acumula visitas por comunidad y día: es un contador agregado
+// (no guarda quién visitó) para el "popular" de /comunidades.
+type CommunityVisit struct {
+	CommunityID uint   `gorm:"primaryKey"`
+	Day         string `gorm:"primaryKey;size:10"`
+	Visits      int64  `gorm:"not null;default:0"`
+}
+
 // PostKind distingue posts cortos (sin título) de largos (título + cuerpo).
 type PostKind string
 
@@ -79,6 +87,40 @@ type SavedPost struct {
 	UserID    uint  `gorm:"primaryKey"`
 	PostID    uint  `gorm:"primaryKey"`
 	CreatedAt int64 `gorm:"not null"`
+}
+
+// Message es un mensaje privado entre dos usuarios.
+type Message struct {
+	ID        uint   `gorm:"primaryKey"`
+	FromID    uint   `gorm:"not null"`
+	ToID      uint   `gorm:"not null"`
+	Body      string `gorm:"not null"`
+	CreatedAt int64  `gorm:"not null"`
+	ReadAt    *int64
+}
+
+// NotificationKind distingue el motivo del aviso.
+type NotificationKind string
+
+const (
+	NotifyPostVote    NotificationKind = "post_vote"
+	NotifyCommentVote NotificationKind = "comment_vote"
+	NotifyComment     NotificationKind = "comment"
+	NotifyReply       NotificationKind = "reply"
+	NotifyFollow      NotificationKind = "follow"
+)
+
+// Notification es un aviso para el autor de un post/comentario o para un
+// usuario seguido; nunca se genera para uno mismo.
+type Notification struct {
+	ID        uint             `gorm:"primaryKey"`
+	UserID    uint             `gorm:"not null"`
+	ActorID   uint             `gorm:"not null"`
+	Kind      NotificationKind `gorm:"not null;size:20"`
+	PostID    *uint
+	CommentID *uint
+	CreatedAt int64 `gorm:"not null"`
+	ReadAt    *int64
 }
 
 type HiddenPost struct {

@@ -108,11 +108,13 @@ Preferencias del usuario en cookies `cdc_tema` (paleta) y `cdc_theme` (modo), ed
 | `.row` | fila densa del feed: thumb, título, meta, puntos/comentarios |
 | `.community-post` | fila de comunidad: post + últimos comentarios |
 | `.catalog-grid` / `.catalog-item` | catálogo de portadas |
-| `.rank-row` | fila numerada de `/tops` |
+| `.community-grid` / `.community-card` | grilla de comunidades: nombre, visitas de la semana, descripción y seguir |
+| `.rank-row` | fila numerada de `/popular` |
 | `.pager` | `[« anterior] [1][2]…[N] [siguiente »]` |
-| `.tabs` / `.tab` / `.tab-active` | navegación por pestañas (feed, perfil, comunidad y período de tops), activa en azul |
+| `.tabs` / `.tab` / `.tab-active` | navegación por pestañas (feed, perfil, comunidad y popular), activa en azul |
 | `.link-btn` | acción chica con aspecto de link (guardar, ocultar, quitar, mostrar) |
 | `.sidebar-card` | bloque de rail; con `<details><summary>` se pliega solo (sin JS) |
+| `.suggestions` | dropdown del buscador: se muestra con `:focus-within` y el contenido que llena htmx |
 | `.field`, `.select`, `.btn` | formularios, selectores y botones |
 
 ### Layouts
@@ -121,8 +123,8 @@ Cada página elige uno de tres esqueletos (`Page.Layout`, aplicado en `base.html
 
 | Layout | Estructura | Páginas |
 |---|---|---|
-| `tablon` | rail tuyo + main + rail del sitio | feed, comunidad, post, `/comunidades`, `/tops`, perfil, buscar |
-| `documento` | columna centrada (`max-w-3xl`), sin rails | bienvenida, faq, reglas, soporte, acerca, legal, noticias, blog, ajustes |
+| `tablon` | rail tuyo + main + rail del sitio | feed, comunidad, post, `/comunidades`, `/popular`, perfil, buscar, notificaciones, mensajes |
+| `documento` | columna centrada (`max-w-3xl`), sin rails; para anónimos cierra con el card de la invitación | bienvenida, faq, reglas, soporte, acerca, legal, noticias, blog, ajustes |
 | `auth` | sin rails, con aside propio | login, registro, errores |
 
 El main tiene el mismo ancho en todas las vistas del tablón y los rails caen después del contenido en mobile. `TestPageLayouts` verifica que cada página siga en su layout.
@@ -139,7 +141,7 @@ El main tiene el mismo ancho en todas las vistas del tablón y los rails caen de
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│ cdc.  Posts Comunidades Tops   [buscar…________]     [ajustes] @yo     │ ← sticky
+│ cdc.  Posts Comunidades Popular  [buscar…___] [ajustes] [🔔 3] [✉ 1]   │ ← sticky
 ├──────────────────────────────────────────────────────────────────────┤
 │ …                                                                    │
 ├──────────────────────────────────────────────────────────────────────┤
@@ -155,7 +157,7 @@ El main tiene el mismo ancho en todas las vistas del tablón y los rails caen de
 │ ▣ @user           │  [recientes] destacados activos siguiendo    │ miembros/posts │
 │   Novato · 12 pts │  ─────────────────────────────────────────   ├ top usuarios ──┤
 │ [perfil]           │  ▣ Título del post        12 puntos · 3 com │ 1 @user  12pts │
-├ siguiendo ────────┤    @user · #comunidad · hace 2 h            │ … ver /tops    │
+├ siguiendo ────────┤    @user · #comunidad · hace 2 h            │ … ver popular  │
 │ @a @b …           │  ▣ Otro título                  4 puntos    ├ comunidades ───┤
 ├ mis comunidades ──┤    @otro · #comunidad · hace 4 h            │ #arte #humor   │
 │ #arte #humor      │  …                                         │ ver todas »    │
@@ -165,7 +167,7 @@ El main tiene el mismo ancho en todas las vistas del tablón y los rails caen de
                                                                   [1] [2] [3] … »
 ```
 
-- **Rail izquierdo = tú** (logueado): perfil, siguiendo, mis comunidades, sugerencias. Anónimo: tarjeta "únete a cdc".
+- **Rail izquierdo = tú** (logueado): tarjeta con perfil, **mi perfil** y **salir**, después siguiendo, mis comunidades y sugerencias. Anónimo: tarjeta "únete a cdc" (también al pie de las páginas documento).
 - **Rail derecho = el sitio**: estadísticas, top usuarios, comunidades (top 8 por actividad) y **último visitado** (cookie de los últimos 5 posts).
 - Tabs del feed: **recientes · destacados · activos** (+ siguiendo con sesión). `activos` ordena por último comentario (bump).
 - Bloques plegables con `<details open>`; listas capadas. En mobile los rails caen después del contenido (primero el del sitio, después el tuyo).
@@ -210,46 +212,82 @@ No.15  @autor  #comunidad  14/09/26(Sun)12:36:15   ▲12 ▼   [Responder]
   │   └ comentario anidado…
 ```
 
-### `/tops`
+### `/popular`
 
 ```
-TOPS                                  [día] [semana] [mes] [todo]   ┌ estadísticas ──┐
-─────────────────────────────────────────────────────────────      │ miembros/posts │
-posts más votados                                                  ├ top usuarios ──┤
- 1  Título del post    #comunidad  12 puntos                       │ 1 @user  12pts │
- 2  …                                                               ├ comunidades ───┤
-guardados                                                          │ #arte #humor   │
- 1  Título del post    #comunidad  ★ 4                              ├ último visitado│
- 2  …                                                               │ Título…        │
-comunidades                                                        └────────────────┘
- 1  #comunidad  12 posts
-usuarios
- 1  @user  Novato  12 puntos
+POPULAR                                       [recientes] [más puntos]    ┌ estadísticas ──┐
+──────────────────────────────────────────────────────────────           │ miembros/posts │
+ 1  Título del post              #comunidad    hace 2 h    12 puntos      ├ top usuarios ──┤
+ 2  …                           #comunidad    hace 5 h     8 puntos      │ 1 @user  12pts │
+ …                                                                       ├ comunidades ───┤
+                                                               [1] [2] » │ #arte #humor   │
+                                                                         ├ último visitado│
+                                                                         │ Título…        │
+                                                                         └────────────────┘
 ```
 
-Los cuatro rankings van **apilados** en el main (encabezado en caja + selector de período en tabs); a la derecha va el rail del sitio, igual que en el feed y el post. Cada ranking tiene 20 puestos: **posts más votados**, **guardados** (más guardados), **comunidades** (más posts) y **usuarios**. El selector de período aplica a todos: ventanas móviles de 24 h / 7 d / 30 d o histórico (`todo`, por defecto). En los rankings del período los números son lo ganado en la ventana (votos, guardados o posts), no el total histórico.
+Cuatro tabs que ordenan la misma lista de posts, con pager numerado de 20 y el rail del sitio a la derecha:
+
+- **recientes**: por fecha de creación.
+- **más puntos**: por `posts.points` (solo posts votados).
+- **destacados**: por puntos entre los posts creados en la última semana.
+- **mejores**: por cantidad de comentarios.
+
+El número de puesto sigue en la segunda página (21, 22, …). `/tops` redirige a `/popular`.
 
 ### `/comunidades`
 
 ```
-COMUNIDADES                   4 comunidades                          ┌ destacadas ────┐
-────────────────────────────────────────────────────────────        │ #arte  #humor  │
-[directorio] [actividad]                                            ├ recientes ─────┤
-crear comunidad                                                     │ #juegos #musica│
- nombre [__________] descripción [________________] [crear]          ├ estadísticas ──┤
-todas las comunidades                                               │ miembros/posts │
- #tecnologia  posts: 42 · 8  [seguir]                               ├ top usuarios ──┤
- #programacion  posts: 31 · 5                                       │ 1 @user  12pts │
-                                                                    ├ comunidades ───┤
-actividad → últimos posts      ▣ Título del post  @autor …           ├ último visitado│
-            últimos comentarios @autor en #comunidad: …             └────────────────┘
+COMUNIDADES                   4 comunidades                          ┌ estadísticas ──┐
+──────────────────────────────────────────────────────────           │ miembros/posts │
+[todos] [popular] [recomendadas]                        [crear ▾]    ├ top usuarios ──┤
+┌ #Arte          [+ unirse] ┐  ┌ #Música        [+ unirse] ┐          ├ comunidades ───┤
+│ 3 visitas esta semana     │  │ 0 visitas esta semana    │          │ #arte #humor   │
+│ Píxeles, pinceles y …     │  │ Discos, vinilos y ruido  │          ├ último visitado│
+│ posts: 1 · miembros: 1    │  │ posts: 1 · miembros: 3   │          │ Título…        │
+└───────────────────────────┘  └──────────────────────────┘          └────────────────┘
 ```
 
-- Dos vistas con tabs: **directorio** (default) y **actividad**.
-  - **directorio**: crear comunidad (solo con sesión; los anónimos ven la invitación) y todas las comunidades con posts, miembros y seguir. El slug se genera del nombre.
-  - **actividad**: últimos posts (10 posts recientes de todas las comunidades) y últimos comentarios (10 comentarios recientes con link al ancla del post).
-- Cada vista carga solo lo que muestra: la actividad no consulta el directorio, los contadores de miembros ni los follows.
-- El rail derecho apila lo contextual (**destacadas** = 5 por actividad reciente, **recientes** = 5 por fecha) y debajo el rail del sitio; no es sticky porque el conjunto supera el viewport.
+- Grilla de tarjetas con **nombre**, **visitas de la última semana**, descripción, botón **+ unirse** y una línea con posts/miembros.
+- Tres vistas con tabs: **todos** (alfabético), **popular** (más visitas de la semana) y **recomendadas** (último comentario; las comunidades sin posts quedan afuera).
+- **crear comunidad** vive en un `details` de la cabecera, que se abre solo con el form cuando hay un error de validación (solo con sesión; los anónimos entran desde el rail).
+- Las visitas son un contador agregado por día (`community_visits`), sin cookies ni datos de usuario: una vista de `/c/{slug}` suma una visita del día.
+
+### Notificaciones (`/notificaciones`)
+
+```
+NOTIFICACIONES                                        ┌ estadísticas ──┐
+────────────────────────────────────────────────      │ miembros/posts │
+ ▣ @tecla votó tu post  Índices y WAL: lo que aprendí ├ top usuarios ──┤
+ ▣ @gato comentó tu post  Dormí 18 horas…        hace 2 h            ├ comunidades ───┤
+ ▣ @retro te empezó a seguir                                        └────────────────┘
+```
+
+- Solo para sesión iniciada (un anónimo va a `/login`).
+- Los avisos se generan en las mismas transacciones que el voto a favor, el comentario nuevo (al autor del post y, si es respuesta, al autor del comentario) y el follow; nunca para uno mismo. Abrir la página los marca leídos y el badge del header (contador de no leídos) desaparece.
+
+### Mensajes (`/mensajes` y `/mensajes/{username}`)
+
+```
+MENSAJES                                              ┌ estadísticas ──┐
+────────────────────────────────────────────────      │ miembros/posts │
+ ▣ @beto  [2 sin leer]  che, mirá el post nuevo…      ├ top usuarios ──┤
+ ▣ @ana                 gracias por la data            └────────────────┘
+
+@beto · 12 puntos                                            [ver perfil]
+──────────────────────────────────────────────────────────────────────
+ vos · hace 5 min
+ che, mirá el post nuevo…
+
+ @beto · hace 2 min
+ ahí lo leí, está bueno
+
+ [ escribir mensaje…__________________________ ]              [enviar]
+```
+
+- Solo para sesión iniciada (un anónimo va a `/login`); no hay auto-mensajes.
+- La bandeja lista una fila por interlocutor con el último mensaje y los no leídos; abrir la conversación los marca leídos y el badge del header se actualiza.
+- La conversación pagina los mensajes (20) y se leen del más viejo al más nuevo; el composer acepta hasta 1.000 caracteres y tiene rate limit.
 
 ### Perfil (`/u/{username}`)
 
@@ -280,6 +318,7 @@ overview → posts:        ▣ fila de post…                     12 puntos · 
 | Publicar post | `POST /posts` (con `community_id` válido) | 303: cortos a `/c/{slug}`, largos a `/posts/{id}`; sin comunidad → 422 |
 | Comentar | `POST /posts/{id}/comments` (con `parent_id` y `csrf`) | 303 al post |
 | Cambiar paleta y modo | `POST /settings` (`tema=azul\|yotsuba\|verde\|morado\|burichan\|rojo\|rosa\|gris\|cafe\|naranja`, `theme=auto\|claro\|oscuro`) | 303 a `/settings` (cookies `cdc_tema`/`cdc_theme`) |
+| Buscar al tipear | `GET /buscar/sugerencias?q=…` (HTMX, debounce 250 ms) | partial `suggestions`: hasta 5 usuarios + 5 posts + "ver todos"; cuerpo vacío si la query tiene menos de 2 caracteres |
 | Paginar | `GET /?tab=…&pagina=N`, `GET /c/{slug}?pagina=N`, `GET /u/{u}?tab=…&pagina=N`, `GET /buscar?q=…&pagina=N` | página completa numerada |
 
 ## 6. Datos
@@ -289,7 +328,7 @@ overview → posts:        ▣ fila de post…                     12 puntos · 
 - `comments.parent_id` — árbol de comentarios; `comments.points` — puntos denormalizados; `idx_comments_author(author_id, created_at DESC, id DESC)` sirve la pestaña de comentarios del perfil y su conteo.
 - `comment_votes(comment_id, user_id, value)` — PK compuesta; cubre los votos por comentario sin índice extra (ADR-8).
 - Puntos de usuario = `SUM(posts.points)`; sin denormalizar.
-- `/tops` del período: los rankings salen de `votes.created_at` y `saved_posts.created_at` dentro de la ventana (24 h / 7 d / 30 d); `todo` usa `posts.points` y `SUM` históricos. Los guardados son un **agregado anónimo** (cuántas veces se guardó, nunca quién) — ADR-17.
+- `/popular` ordena los posts de cuatro formas: recientes (fecha), más puntos (`posts.points`, solo votados), destacados (puntos entre los creados en la última semana) y mejores (más comentarios) — ADR-21.
 - `communities.slug` se genera del nombre (minúsculas, sin acentos, `[a-z0-9-]`, ≤ 40) y los duplicados llevan sufijo `-2`, `-3`, …; solo se crean desde `POST /comunidades` con sesión, CSRF y rate limit — ADR-18.
 - Cookie `cdc_recent` — últimos 5 posts visitados (ADR-10), para el bloque "último visitado"; `HttpOnly`, 30 días, sin firmar (los IDs se validan contra la base).
 - `saved_posts` y `hidden_posts` — PK compuesta `(user_id, post_id)` y `created_at`; guardados/ocultos por usuario (ADR-11). Ocultar filtra feeds, comunidades y búsqueda.

@@ -1,0 +1,36 @@
+{{define "content"}}
+<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
+  <div class="order-1 min-w-0 space-y-3 lg:order-none">
+    <div class="page-head">
+      <div class="page-head-bar">
+        <h1 class="page-head-title">popular</h1>
+        <span class="meta">los posts que mueven la comunidad</span>
+      </div>
+      <nav class="tabs" aria-label="orden de popular">
+        {{range .Tabs}}<a href="{{.URL}}" {{if .Active}}aria-current="page"{{end}} class="tab {{if .Active}}tab-active{{end}}">{{.Label}}</a>{{end}}
+      </nav>
+    </div>
+    <section>
+      <div class="border border-borde bg-white">
+        {{range $i, $p := .Posts}}
+        <div class="rank-row">
+          <span class="rank-num">{{$.Pagination.Rank $i}}</span>
+          <a href="/posts/{{$p.ID}}" class="min-w-0 flex-1 font-bold">{{if eq $p.Kind "long"}}{{$p.Title}}{{else}}{{preview $p.Content 60}}{{end}}</a>
+          {{if $p.CommunitySlug}}<a href="/c/{{$p.CommunitySlug}}" class="tag">#{{$p.CommunityName}}</a>{{end}}
+          <span class="meta hidden sm:inline">{{relTime $p.CreatedAt}}</span>
+          {{if eq $.Tab "mejores"}}
+          <span class="pts">{{num $p.CommentCount}} {{plural $p.CommentCount "comentario" "comentarios"}}</span>
+          {{else}}
+          <span class="pts">{{num $p.Points}} {{plural $p.Points "punto" "puntos"}}</span>
+          {{end}}
+        </div>
+        {{else}}<p class="empty border-0">todavía no hay posts</p>{{end}}
+      </div>
+    </section>
+    {{template "pager" .}}
+  </div>
+  <aside class="order-2 space-y-3 lg:order-none lg:sticky lg:top-14 lg:self-start">
+    {{template "rail_site" .}}
+  </aside>
+</div>
+{{end}}

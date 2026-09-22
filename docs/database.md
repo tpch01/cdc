@@ -102,6 +102,33 @@ CREATE TABLE hidden_posts (
     created_at INTEGER NOT NULL,
     PRIMARY KEY (user_id, post_id)                -- oculto por usuario
 );
+
+CREATE TABLE messages (
+    id         INTEGER PRIMARY KEY,
+    from_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    to_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    body       TEXT    NOT NULL,
+    created_at INTEGER NOT NULL,
+    read_at    INTEGER
+);
+
+CREATE TABLE notifications (
+    id         INTEGER PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    actor_id   INTEGER NOT NULL,
+    kind       TEXT    NOT NULL,                  -- post_vote|comment_vote|comment|reply|follow
+    post_id    INTEGER,
+    comment_id INTEGER,
+    created_at INTEGER NOT NULL,
+    read_at    INTEGER
+);
+
+CREATE TABLE community_visits (
+    community_id INTEGER NOT NULL REFERENCES communities(id) ON DELETE CASCADE,
+    day          TEXT    NOT NULL,                -- YYYY-MM-DD (hora local)
+    visits       INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (community_id, day)               -- contador agregado, sin usuario
+);
 ```
 
 Notas:
@@ -110,24 +137,33 @@ Notas:
 - `votes` y `comment_votes` con PK compuesta: votar dos veces = toggle a nivel de lógica de negocio.
 - `users.last_seen` (no listado arriba por brevedad) guarda la última actividad; alimenta el contador de online con ventana de 5 minutos.
 - Los `ON DELETE CASCADE` hacen que borrar un usuario limpie sus posts/votos/follows/comentarios.
+- `messages` guarda los privados; `markConversationRead` marca los entrantes al abrir la conversación y `ROW_NUMBER()` arma la bandeja con el último mensaje por interlocutor.
+- `notifications` se crea en las transacciones de voto a favor, comentario y follow; `markNotificationsRead` marca todo al abrir la página y el badge del header cuenta las no leídas con el índice parcial.
+- `community_visits` es un contador por día: `registerCommunityVisit` hace un UPSERT (`visits + 1`) en cada vista de `/c/{slug}` y `communityWeeklyVisits` suma los últimos 7 días. Nunca guarda quién visitó (ADR-22).
 
 ## 3. Índices
 
 ```sql
 CREATE INDEX idx_posts_created ON posts(created_at DESC, id DESC);      -- feed "recientes", perfil
-CREATE INDEX idx_posts_popular ON posts(points DESC, id DESC);          -- feed "destacados" y /tops
+CREATE INDEX idx_posts_popular ON posts(points DESC, id DESC);          -- feed "destacados" y /popular
 CREATE INDEX idx_posts_bump    ON posts(last_comment_at DESC, id DESC); -- feed "activos" y comunidades
 CREATE INDEX idx_posts_author  ON posts(author_id, created_at DESC);    -- perfil de usuario
 CREATE INDEX idx_posts_comm    ON posts(community_id, created_at DESC); -- página de comunidad
 CREATE INDEX idx_posts_comm_bump ON posts(community_id, last_comment_at DESC, id DESC); -- comunidades (orden por bump)
 CREATE INDEX idx_votes_user    ON votes(user_id);                       -- "mis votos" / reversión
-CREATE INDEX idx_votes_created ON votes(created_at DESC, post_id, value); -- tops por período: votos de la ventana (ADR-17)
+CREATE INDEX idx_votes_created ON votes(created_at DESC, post_id, value); -- perfil: pestaña de votados (ADR-17)
 CREATE INDEX idx_follows_followee ON follows(followee_id);              -- contador de seguidores
 CREATE INDEX idx_comments_post ON comments(post_id, created_at);         -- árbol de comentarios
 CREATE INDEX idx_comments_author ON comments(author_id, created_at DESC, id DESC); -- comentarios del perfil y su conteo
 CREATE INDEX idx_saved_user ON saved_posts(user_id, created_at DESC);   -- pestaña guardados
-CREATE INDEX idx_saved_created ON saved_posts(created_at DESC, post_id); -- tops de guardados por período (ADR-17)
+CREATE INDEX idx_saved_created ON saved_posts(created_at DESC, post_id); -- perfil: pestaña de guardados (ADR-11)
 CREATE INDEX idx_hidden_user ON hidden_posts(user_id, created_at DESC); -- pestaña ocultos y filtros
+CREATE INDEX idx_community_visits_day ON community_visits(day, community_id); -- popular semanal de /comunidades
+CREATE INDEX idx_notifications_user ON notifications(user_id, created_at DESC, id DESC); -- listado de avisos
+CREATE INDEX idx_notifications_unread ON notifications(user_id) WHERE read_at IS NULL; -- badge de no leídos
+CREATE INDEX idx_messages_inbox ON messages(to_id, created_at DESC, id DESC); -- bandeja y no leídos
+CREATE INDEX idx_messages_from ON messages(from_id, to_id, created_at DESC, id DESC); -- conversación
+CREATE INDEX idx_messages_unread ON messages(to_id) WHERE read_at IS NULL; -- badge de no leídos
 ```
 
 **Decisión documentada (ADR-8):** NO hay `idx_follows_follower`: la PK compuesta `(follower_id, followee_id)` ya cubre las búsquedas por `follower_id` como covering index (verificado con EXPLAIN QUERY PLAN — el feed "siguiendo" usa `SEARCH follows USING COVERING INDEX sqlite_autoindex_follows_1`). Igual razonamiento aplica a `community_follows`: la PK `(user_id, community_id)` cubre "mis comunidades".

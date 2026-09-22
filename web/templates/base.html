@@ -25,22 +25,18 @@
     <nav class="flex items-center gap-1 font-mono text-xs">
       <a href="/" class="nav-link" {{if eq .Nav "posts"}}aria-current="page"{{end}}>Posts</a>
       <a href="/comunidades" class="nav-link" {{if eq .Nav "comunidades"}}aria-current="page"{{end}}>Comunidades</a>
-      <a href="/tops" class="nav-link" {{if eq .Nav "tops"}}aria-current="page"{{end}}>Tops</a>
+      <a href="/popular" class="nav-link" {{if eq .Nav "popular"}}aria-current="page"{{end}}>Popular</a>
     </nav>
-    <form method="get" action="/buscar" class="order-last w-full sm:order-none sm:w-auto sm:max-w-md sm:flex-1">
-      <input name="q" value="{{.Query}}" placeholder="buscar usuarios y posts…" aria-label="buscar usuarios y posts" class="field">
+    <form method="get" action="/buscar" class="search-form relative order-last w-full sm:order-none sm:w-auto sm:max-w-md sm:flex-1">
+      <input name="q" value="{{.Query}}" placeholder="buscar usuarios y posts…" aria-label="buscar usuarios y posts" class="field"
+        hx-get="/buscar/sugerencias" hx-trigger="input changed delay:250ms" hx-target="#sugerencias" hx-swap="innerHTML">
+      <div id="sugerencias" class="suggestions" aria-live="polite"></div>
     </form>
     <nav class="ml-auto flex shrink-0 items-center gap-1 font-mono text-xs">
       <a href="/settings" class="btn">ajustes</a>
       {{if .User}}
-      <a href="/u/{{.User.Username}}" class="btn">@{{.User.Username}}</a>
-      <form method="post" action="/logout" class="inline">
-        <input type="hidden" name="csrf" value="{{.CSRF}}">
-        <button class="btn">salir</button>
-      </form>
-      {{else}}
-      <a href="/login" class="btn">ingresar</a>
-      <a href="/register" class="btn btn-primary">registrarse</a>
+      <a href="/notificaciones" class="btn">notificaciones{{if .UnreadNotes}} <b>{{num .UnreadNotes}}</b>{{end}}</a>
+      <a href="/mensajes" class="btn">mensajes{{if .UnreadMessages}} <b>{{num .UnreadMessages}}</b>{{end}}</a>
       {{end}}
     </nav>
   </div>
@@ -58,6 +54,7 @@
   {{else if eq .Layout "documento"}}
   <div class="mx-auto max-w-3xl space-y-3">
     {{template "content" .}}
+    {{if not .User}}{{template "rail_user" .}}{{end}}
   </div>
   {{else}}
   {{template "content" .}}

@@ -10,6 +10,12 @@ import (
 	"cdc/internal/models"
 )
 
+// searchMinRunes es el mínimo para buscar (página y sugerencias).
+const searchMinRunes = 2
+
+// suggestLimit es cuántos usuarios y posts muestra el dropdown del header.
+const suggestLimit = 5
+
 func likeEscape(s string) string {
 	s = strings.ReplaceAll(s, `\`, `\\`)
 	s = strings.ReplaceAll(s, `%`, `\%`)
@@ -25,7 +31,7 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	if len([]rune(q)) < 2 {
+	if len([]rune(q)) < searchMinRunes {
 		data.TooShort = true
 		s.render(w, r, "search", data, http.StatusOK)
 		return
@@ -73,4 +79,44 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
 // espacios y & no rompan los links.
 func searchURL(q string) string {
 	return "/buscar?" + url.Values{"q": {q}}.Encode()
+}
+
+// handleSearchSuggestions alimenta el dropdown del buscador del header: hasta
+// suggestLimit usuarios y posts, o un cuerpo vacío si la query es muy corta
+// (así el contenedor queda :empty y el dropdown no se muestra).
+func (s *Server) handleSearchSuggestions(w http.ResponseWriter, r *http.Request) {
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	if len([]rune(q)) < searchMinRunes {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	esc := "%" + likeEscape(q) + "%"
+	out := SearchSuggestion{Query: q}
+	if err := s.db.Where("username LIKE ? ESCAPE '\\'", esc).
+		Order("username ASC").Limit(suggestLimit).Find(&out.Users).Error; err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	var rows []struct {
+		ID      uint
+		Title   string
+		Content string
+	}
+	pq := s.db.Model(&models.Post{}).
+		Select("id, title, content").
+		Where("content LIKE ? ESCAPE '\\' OR title LIKE ? ESCAPE '\\'", esc, esc).
+		Order("created_at DESC, id DESC").
+		Limit(suggestLimit)
+	if err := postsVisibleTo(pq, currentUserID(r)).Scan(&rows).Error; err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	for _, row := range rows {
+		title := row.Title
+		if title == "" {
+			title = preview(row.Content, 60)
+		}
+		out.Posts = append(out.Posts, SuggestPost{ID: row.ID, Title: title})
+	}
+	s.renderPartial(w, r, "suggestions", out, http.StatusOK)
 }

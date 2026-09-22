@@ -1,6 +1,7 @@
 package server
 
 import (
+	"log"
 	"net/http"
 
 	"gorm.io/gorm"
@@ -17,6 +18,10 @@ func (s *Server) renderCommunity(w http.ResponseWriter, r *http.Request, slug, v
 	if err := s.db.Where("slug = ?", slug).First(&com).Error; err != nil {
 		s.notFound(w, r)
 		return
+	}
+	// El contador de visitas no debe tumbar la página si falla.
+	if err := s.registerCommunityVisit(com.ID); err != nil {
+		log.Printf("visita comunidad %s: %v", com.Slug, err)
 	}
 	uid := currentUserID(r)
 	following := false
