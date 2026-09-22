@@ -74,7 +74,7 @@ func (s *Server) handleSettingsNotifications(w http.ResponseWriter, r *http.Requ
 	prefs.NotifyComment = r.FormValue("notify_comment") == prefSi
 	prefs.NotifyReply = r.FormValue("notify_reply") == prefSi
 	prefs.NotifyFollow = r.FormValue("notify_follow") == prefSi
-	if err := saveUserPrefs(s.db, &prefs); err != nil {
+	if err := saveUserPrefs(s.db, &prefs, prefColumnsNotifications); err != nil {
 		s.serverError(w, r, err)
 		return
 	}
@@ -96,7 +96,7 @@ func (s *Server) handleSettingsPrivacy(w http.ResponseWriter, r *http.Request) {
 		models.MsgTodos, models.MsgSeguidos, models.MsgNadie)
 	prefs.ProfileNoindex = r.FormValue("profile_noindex") == prefSi
 	prefs.HideOnline = r.FormValue("hide_online") == prefSi
-	if err := saveUserPrefs(s.db, &prefs); err != nil {
+	if err := saveUserPrefs(s.db, &prefs, prefColumnsPrivacy); err != nil {
 		s.serverError(w, r, err)
 		return
 	}
