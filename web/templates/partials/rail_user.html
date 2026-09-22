@@ -11,6 +11,10 @@
     </div>
     <div class="mt-2 flex gap-1">
       <a href="/u/{{.User.Username}}" class="btn">mi perfil</a>
+      <form method="post" action="/logout" class="inline">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button class="btn">salir</button>
+      </form>
     </div>
   </div>
   <details class="sidebar-card" open>
