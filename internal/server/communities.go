@@ -24,11 +24,6 @@ const (
 	communitiesTabRecomendadas = "recomendadas"
 )
 
-var communitiesTabAliases = map[string]string{
-	"directorio": communitiesTabTodos,
-	"actividad":  communitiesTabTodos,
-}
-
 func isCommunitiesTab(tab string) bool {
 	return tab == communitiesTabTodos || tab == communitiesTabPopular || tab == communitiesTabRecomendadas
 }
@@ -40,9 +35,6 @@ func (s *Server) handleCommunities(w http.ResponseWriter, r *http.Request) {
 func (s *Server) renderCommunities(w http.ResponseWriter, r *http.Request, data CommunitiesData, status int) {
 	uid := currentUserID(r)
 	tab := r.URL.Query().Get("tab")
-	if alias, ok := communitiesTabAliases[tab]; ok {
-		tab = alias
-	}
 	if !isCommunitiesTab(tab) {
 		tab = communitiesTabTodos
 	}
@@ -166,21 +158,6 @@ func withVisits(views []CommunityView, visits map[uint]int64) []CommunityView {
 		views[i].WeeklyVisits = visits[views[i].ID]
 	}
 	return views
-}
-
-func (s *Server) communitiesByID(ids []uint) (map[uint]models.Community, error) {
-	m := make(map[uint]models.Community, len(ids))
-	if len(ids) == 0 {
-		return m, nil
-	}
-	var cs []models.Community
-	if err := s.db.Where("id IN ?", ids).Find(&cs).Error; err != nil {
-		return nil, err
-	}
-	for _, c := range cs {
-		m[c.ID] = c
-	}
-	return m, nil
 }
 
 func (s *Server) countByCommunity(model any) (map[uint]int64, error) {
