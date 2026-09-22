@@ -3,12 +3,13 @@ package models
 import "time"
 
 type User struct {
-	ID           uint   `gorm:"primaryKey"`
-	Username     string `gorm:"uniqueIndex;not null;size:20"`
-	PasswordHash string `gorm:"not null"`
-	Bio          string `gorm:"not null;default:''"`
-	LastSeen     int64  `gorm:"not null;default:0"`
-	CreatedAt    int64  `gorm:"not null"`
+	ID             uint   `gorm:"primaryKey"`
+	Username       string `gorm:"uniqueIndex;not null;size:20"`
+	PasswordHash   string `gorm:"not null"`
+	Bio            string `gorm:"not null;default:''"`
+	SessionVersion int64  `gorm:"not null;default:0"`
+	LastSeen       int64  `gorm:"not null;default:0"`
+	CreatedAt      int64  `gorm:"not null"`
 }
 
 type Community struct {

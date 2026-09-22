@@ -23,6 +23,7 @@ type Server struct {
 	createLimit  *ipLimiter
 	searchLimit  *ipLimiter
 	messageLimit *ipLimiter
+	accountLimit *ipLimiter
 	trustProxy   bool
 	baseURL      string
 }
@@ -46,6 +47,7 @@ func NewServer(gdb *gorm.DB, secret []byte, opts Options) *Server {
 		createLimit:  newIPLimiter(createLimitMax, createLimitWindow),
 		searchLimit:  newIPLimiter(searchLimitMax, searchLimitWindow),
 		messageLimit: newIPLimiter(messageLimitMax, messageLimitWindow),
+		accountLimit: newIPLimiter(accountLimitMax, accountLimitWindow),
 		trustProxy:   opts.TrustProxy,
 		baseURL:      strings.TrimRight(opts.BaseURL, "/"),
 	}
@@ -72,6 +74,10 @@ func NewServer(gdb *gorm.DB, secret []byte, opts Options) *Server {
 	mux.HandleFunc("GET /settings", s.handleSettingsForm)
 	mux.HandleFunc("POST /settings", s.handleSettingsSave)
 	mux.HandleFunc("POST /settings/historial", s.handleSettingsHistoryClear)
+	mux.HandleFunc("POST /settings/perfil", s.handleSettingsProfile)
+	mux.HandleFunc("POST /settings/password", s.withAccountRateLimit(s.handleSettingsPassword))
+	mux.HandleFunc("POST /settings/cuenta", s.withAccountRateLimit(s.handleSettingsDelete))
+	mux.HandleFunc("GET /settings/datos", s.handleSettingsExport)
 	mux.HandleFunc("POST /posts", s.handlePostCreate)
 	mux.HandleFunc("GET /posts/{id}", s.handlePost)
 	mux.HandleFunc("POST /posts/{id}/vote", s.handlePostVote)

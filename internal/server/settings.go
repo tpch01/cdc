@@ -142,16 +142,7 @@ func (s *Server) setPrefCookie(w http.ResponseWriter, r *http.Request, name, val
 }
 
 func (s *Server) handleSettingsForm(w http.ResponseWriter, r *http.Request) {
-	p := s.page(r, "ajustes")
-	p.Layout = layoutDocumento
-	p.ThemeMode = modeOf(r)
-	p.Palette = paletteOf(r)
-	s.render(w, r, "settings", SettingsData{
-		Page:           p,
-		Palettes:       paletas,
-		PerPageOptions: perPageOptions,
-		FeedTabs:       feedTabs,
-	}, http.StatusOK)
+	s.render(w, r, "settings", s.settingsData(r), http.StatusOK)
 }
 
 func (s *Server) handleSettingsSave(w http.ResponseWriter, r *http.Request) {

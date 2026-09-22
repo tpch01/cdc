@@ -34,7 +34,7 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 
 **Decisión:** La cookie `cdc_session` contiene `{userID, expiración}` en base64, firmada con HMAC-SHA256 usando `CDC_SECRET`. Cookie `HttpOnly`, `SameSite=Lax`, TTL 30 días.
 
-**Consecuencias:** Cero almacenamiento de sesiones; invalidar una sesión requiere rotar el secreto (aceptable para v1). El usuario se resuelve en cada request con un `SELECT` por PK (cubierto por `PRAGMA` e índice de PK). Alternativa futura: sesiones en BD si se necesita revocación selectiva.
+**Consecuencias:** Cero almacenamiento de sesiones; invalidar todas las sesiones de un usuario requiere subir su `session_version` (ADR-28) y, sin eso, rotar el secreto. El usuario se resuelve en cada request con un `SELECT` por PK (cubierto por `PRAGMA` e índice de PK). Alternativa futura: sesiones en BD si se necesita revocación selectiva.
 
 ## ADR-4: Puntos denormalizados en `posts.points`
 
@@ -280,3 +280,13 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 - El panel `/settings` es **una sola página con secciones** y un `<form>` por acción (`/settings` presentación, `/settings/historial`, y con sesión `/settings/perfil`, `/settings/password`, `/settings/cuenta`). Los anónimos ven solo las secciones de presentación.
 
 **Consecuencias:** Cada preferencia vive donde corresponde: la presentación no ensucia la BD ni exige sesión, y la cuenta/avisos siguen al usuario entre dispositivos. A cambio, la presentación **no viaja** entre dispositivos (decisión deliberada, es del navegador), cada preferencia nueva paga validación server-side y su regla CSS, y el HTML suma unos pocos atributos. Los rails apagados también saltean sus queries (el rail del usuario no corre sus 4 consultas y el del sitio devuelve vacío).
+
+## ADR-28: Versionado de sesión para cerrar todas las sesiones
+
+**Estado:** aceptada
+
+**Contexto:** Las sesiones son cookies firmadas sin estado (ADR-3): cambiar la contraseña no cerraba las demás sesiones (la firma seguía siendo válida hasta expirar) y no había forma de revocarlas sin rotar `CDC_SECRET`, que cierra las de todo el mundo. Con cuenta y contraseña editables en `/settings` hacía falta una revocación real.
+
+**Decisión:** `users.session_version` (default 0) y `Session.Version` en el payload firmado; `withSession` solo acepta la cookie si `sess.Version` coincide con la fila del usuario. Cambiar la contraseña sube la versión y **re-firma la cookie actual**, así la sesión que hizo el cambio sigue viva y las demás quedan invalidadas al instante. Un usuario borrado tampoco puede volver a entrar (la fila no existe). No hay listado de sesiones ni revocación individual.
+
+**Consecuencias:** Revocación global barata sin tabla de sesiones y sin tocar `CDC_SECRET`. Las cookies emitidas antes de este cambio tienen `Version` 0 y siguen valiendo (el default de la columna es 0), así que el deploy no desloguea a nadie. A cambio, no se puede cerrar una sola sesión ajena ni ver cuántas hay; si eso hiciera falta, el paso siguiente es una tabla de sesiones (ver ADR-3).

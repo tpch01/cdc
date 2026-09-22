@@ -94,7 +94,7 @@ func (s *Server) withSession(next http.Handler) http.Handler {
 		if c, err := r.Cookie(auth.CookieName); err == nil {
 			if sess, ok := auth.VerifySession(s.secret, c.Value); ok {
 				var u models.User
-				if err := s.db.First(&u, sess.UserID).Error; err == nil {
+				if err := s.db.First(&u, sess.UserID).Error; err == nil && u.SessionVersion == sess.Version {
 					user = &u
 				}
 			}
