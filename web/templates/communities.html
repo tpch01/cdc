@@ -4,9 +4,18 @@
     <div class="page-head">
       <div class="page-head-bar">
         <h1 class="page-head-title">comunidades</h1>
-        <span class="meta">{{num (len .Communities)}} comunidades</span>
+        {{if eq .Tab "directorio"}}
+        <span class="meta">{{num (len .Communities)}} {{plural (len .Communities) "comunidad" "comunidades"}}</span>
+        {{else}}
+        <span class="meta">posts y comentarios recientes</span>
+        {{end}}
       </div>
+      <nav class="tabs" aria-label="vista de comunidades">
+        <a href="/comunidades" {{if eq .Tab "directorio"}}aria-current="page"{{end}} class="tab {{if eq .Tab "directorio"}}tab-active{{end}}">directorio</a>
+        <a href="/comunidades?tab=actividad" {{if eq .Tab "actividad"}}aria-current="page"{{end}} class="tab {{if eq .Tab "actividad"}}tab-active{{end}}">actividad</a>
+      </nav>
     </div>
+    {{if eq .Tab "directorio"}}
     <section class="post" id="crear">
       <h2 class="font-mono text-sm mb-1">crear comunidad</h2>
       {{if .User}}
@@ -21,6 +30,22 @@
       <p class="font-mono text-xs text-tinta/70"><a href="/login">entrá</a> para crear tu comunidad.</p>
       {{end}}
     </section>
+    <section>
+      <h2 class="font-mono text-sm mb-1">todas las comunidades</h2>
+      <div class="border border-borde bg-white">
+        {{range .Communities}}
+        <div class="community-post">
+          <div class="flex flex-wrap items-center gap-2">
+            <a href="/c/{{.Slug}}" class="font-bold no-underline">#{{.Name}}</a>
+            <span class="meta">posts: {{num .Posts}} · miembros: {{num .Members}}</span>
+            <span class="ml-auto">{{template "follow_community_button" dict "Slug" .Slug "Me" (not (eq $.User nil)) "Following" .Following "CSRF" $.CSRF}}</span>
+          </div>
+          {{if .Description}}<p class="text-xs mt-0.5">{{.Description}}</p>{{end}}
+        </div>
+        {{else}}<p class="empty border-0">todavía no hay comunidades</p>{{end}}
+      </div>
+    </section>
+    {{else}}
     <section>
       <h2 class="font-mono text-sm mb-1">últimos posts</h2>
       <div class="border border-borde bg-white">
@@ -43,21 +68,7 @@
         {{else}}<p class="empty border-0">todavía no hay comentarios</p>{{end}}
       </div>
     </section>
-    <section>
-      <h2 class="font-mono text-sm mb-1">todas las comunidades</h2>
-      <div class="border border-borde bg-white">
-        {{range .Communities}}
-        <div class="community-post">
-          <div class="flex flex-wrap items-center gap-2">
-            <a href="/c/{{.Slug}}" class="font-bold no-underline">#{{.Name}}</a>
-            <span class="meta">posts: {{num .Posts}} · miembros: {{num .Members}}</span>
-            <span class="ml-auto">{{template "follow_community_button" dict "Slug" .Slug "Me" (not (eq $.User nil)) "Following" .Following "CSRF" $.CSRF}}</span>
-          </div>
-          {{if .Description}}<p class="text-xs mt-0.5">{{.Description}}</p>{{end}}
-        </div>
-        {{else}}<p class="empty border-0">todavía no hay comunidades</p>{{end}}
-      </div>
-    </section>
+    {{end}}
   </div>
   <aside class="order-2 space-y-3 lg:order-none lg:self-start">
     {{if .Featured}}

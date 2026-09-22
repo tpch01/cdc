@@ -10,7 +10,7 @@ import (
 	"cdc/internal/models"
 )
 
-func TestCommunitiesPageShowsActivityPanels(t *testing.T) {
+func TestCommunitiesPageTabs(t *testing.T) {
 	s, gdb := newTestServer(t)
 	c, ts := newClient(t, s)
 	au := seedUser(t, gdb, "autor")
@@ -29,28 +29,35 @@ func TestCommunitiesPageShowsActivityPanels(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	res, err := c.Get(ts + "/comunidades")
-	if err != nil {
-		t.Fatal(err)
-	}
-	body, _ := io.ReadAll(res.Body)
-	res.Body.Close()
-	if res.StatusCode != stdhttp.StatusOK {
-		t.Fatalf("comunidades: status=%d", res.StatusCode)
-	}
-	html := string(body)
+	directorio := getBody(t, c, ts+"/comunidades")
 	for _, want := range []string{
-		"últimos posts", "hilo de juegos",
-		"últimos comentarios", "la primera respuesta",
-		"destacadas", "recientes", "crear comunidad",
-		"estadísticas", "top usuarios",
+		`aria-current="page" class="tab tab-active">directorio`,
+		"crear comunidad", "todas las comunidades", "Arcade y consolas.", "posts: 1",
+		"destacadas", "recientes", "estadísticas", "top usuarios",
 	} {
-		if !strings.Contains(html, want) {
-			t.Fatalf("comunidades debería mostrar %q; body: %.400s", want, html)
+		if !strings.Contains(directorio, want) {
+			t.Errorf("el directorio debería mostrar %q", want)
 		}
 	}
-	if !strings.Contains(html, `id="crear"`) || !strings.Contains(html, "entrá") {
+	if strings.Contains(directorio, "últimos posts") || strings.Contains(directorio, "la primera respuesta") {
+		t.Error("el directorio no debería listar la actividad")
+	}
+	if !strings.Contains(directorio, `id="crear"`) || !strings.Contains(directorio, "entrá") {
 		t.Fatal("el bloque de crear comunidad debería estar en el main, con invitación para anónimos")
+	}
+
+	actividad := getBody(t, c, ts+"/comunidades?tab=actividad")
+	for _, want := range []string{
+		`aria-current="page" class="tab tab-active">actividad`,
+		"últimos posts", "hilo de juegos", "últimos comentarios", "la primera respuesta",
+		"destacadas", "recientes", "estadísticas", "top usuarios",
+	} {
+		if !strings.Contains(actividad, want) {
+			t.Errorf("la actividad debería mostrar %q", want)
+		}
+	}
+	if strings.Contains(actividad, "todas las comunidades") || strings.Contains(actividad, `id="crear"`) {
+		t.Error("la actividad no debería mostrar el directorio ni el formulario de crear")
 	}
 }
 

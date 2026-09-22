@@ -132,6 +132,7 @@ type CommentView struct {
 
 type CommunitiesData struct {
 	Page
+	Tab               string
 	Communities       []CommunityView
 	Featured          []CommunityView
 	RecentCommunities []CommunityView

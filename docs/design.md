@@ -234,21 +234,22 @@ Los cuatro rankings van **apilados** en el main (encabezado en caja + selector d
 ```
 COMUNIDADES                   4 comunidades                          ┌ destacadas ────┐
 ────────────────────────────────────────────────────────────        │ #arte  #humor  │
-crear comunidad                                                     ├ recientes ─────┤
- nombre [__________] descripción [________________] [crear]          │ #juegos #musica│
-últimos posts                                                       ├ estadísticas ──┤
- ▣ Título del post  @autor #comunidad  3 com · hace 5 min            │ miembros/posts │
-últimos comentarios                                                 ├ top usuarios ──┤
- @autor en #comunidad: …                                             │ 1 @user  12pts │
-todas las comunidades                                               ├ comunidades ───┤
- #tecnologia  posts: 42 · 8  [seguir]                               ├ último visitado│
- #programacion  posts: 31 · 5                                       └────────────────┘
+[directorio] [actividad]                                            ├ recientes ─────┤
+crear comunidad                                                     │ #juegos #musica│
+ nombre [__________] descripción [________________] [crear]          ├ estadísticas ──┤
+todas las comunidades                                               │ miembros/posts │
+ #tecnologia  posts: 42 · 8  [seguir]                               ├ top usuarios ──┤
+ #programacion  posts: 31 · 5                                       │ 1 @user  12pts │
+                                                                    ├ comunidades ───┤
+actividad → últimos posts      ▣ Título del post  @autor …           ├ último visitado│
+            últimos comentarios @autor en #comunidad: …             └────────────────┘
 ```
 
-- **Crear comunidad** (solo con sesión) es una caja al tope del main, como el composer en una comunidad: nombre + descripción; el slug se genera del nombre. Los anónimos ven la invitación a entrar.
-- **Últimos posts** (10 posts recientes de todas las comunidades) y **últimos comentarios** (10 comentarios recientes con link al ancla del post).
+- Dos vistas con tabs: **directorio** (default) y **actividad**.
+  - **directorio**: crear comunidad (solo con sesión; los anónimos ven la invitación) y todas las comunidades con posts, miembros y seguir. El slug se genera del nombre.
+  - **actividad**: últimos posts (10 posts recientes de todas las comunidades) y últimos comentarios (10 comentarios recientes con link al ancla del post).
+- Cada vista carga solo lo que muestra: la actividad no consulta el directorio, los contadores de miembros ni los follows.
 - El rail derecho apila lo contextual (**destacadas** = 5 por actividad reciente, **recientes** = 5 por fecha) y debajo el rail del sitio; no es sticky porque el conjunto supera el viewport.
-- Debajo queda el directorio completo con posts, miembros y seguir.
 
 ### Perfil (`/u/{username}`)
 

@@ -63,7 +63,7 @@ make run     # build + servir
 - **Perfil estilo Reddit** con pestañas: overview (posts + comentarios), comentarios, posts, votados +/−, ocultos y guardados (las cuatro últimas solo visibles para el dueño)
 - **Guardar y ocultar** posts desde el detalle y desde cada fila; ocultar los saca de feeds, comunidades y búsqueda
 - **Comunidades** (`/c/{slug}`) con vista **Lista** (OP + últimos comentarios) y **Catálogo** de portadas
-- **/comunidades** con últimos posts, últimos comentarios, destacadas (por actividad), recientes y **creación de comunidades** (slug automático, rate limit)
+- **/comunidades** con dos vistas: **directorio** (crear + todas las comunidades) y **actividad** (últimos posts y últimos comentarios), destacadas y recientes en el rail, y **creación de comunidades** (slug automático, rate limit)
 - **Tops** (`/tops`): cuatro rankings de 20 (posts más votados, guardados, comunidades y usuarios) con selector de período **día · semana · mes · todo**; los guardados son un agregado anónimo (nunca se expone quién guardó)
 - **Puntos y rangos** (Novato → Leyenda) por usuario; rails estilo Reddit (izquierda: tu perfil, siguiendo, comunidades; derecha: estadísticas, top usuarios, comunidades y **último visitado**)
 - **Paletas y modo oscuro**: `azul`/`yotsuba`/`verde`/`morado`/`burichan`/`rojo`/`rosa`/`gris`/`cafe`/`naranja`, cada una con su modo `auto/claro/oscuro` propio, en `/settings` (cookies `cdc_tema`/`cdc_theme`)
