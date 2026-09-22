@@ -33,6 +33,7 @@ func newTemplates() (map[string]*template.Template, error) {
 		"dict":      dict,
 		"rank":      rankName,
 		"rankClass": rankClass,
+		"onoff":     onoff,
 		"body":      formatBody,
 		"bodyIn":    formatBodyIn,
 	}

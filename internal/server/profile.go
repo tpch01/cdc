@@ -58,6 +58,7 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	page := parsePage(r)
+	limit := limitOf(r)
 
 	data := ProfileData{Page: s.page(r, "@"+u.Username), Profile: &u, ActiveTab: tab, IsSelf: isSelf}
 	if u.Bio != "" {
@@ -109,23 +110,23 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 		}
 		data.Posts, data.Comments = posts, comments
 	case "submitted":
-		posts, total, err := s.profilePosts(u.ID, page, feedLimit, uid)
+		posts, total, err := s.profilePosts(u.ID, page, limit, uid)
 		if err != nil {
 			s.serverError(w, r, err)
 			return
 		}
 		data.Posts = posts
-		if !s.setPagination(w, r, &data, page, total, "/u/"+u.Username+"?tab=submitted") {
+		if !s.setPagination(w, r, &data, page, total, limit, "/u/"+u.Username+"?tab=submitted") {
 			return
 		}
 	case "comments":
-		comments, total, err := s.profileComments(u.ID, page, feedLimit)
+		comments, total, err := s.profileComments(u.ID, page, limit)
 		if err != nil {
 			s.serverError(w, r, err)
 			return
 		}
 		data.Comments = comments
-		if !s.setPagination(w, r, &data, page, total, "/u/"+u.Username+"?tab=comments") {
+		if !s.setPagination(w, r, &data, page, total, limit, "/u/"+u.Username+"?tab=comments") {
 			return
 		}
 	case "upvoted", "downvoted":
@@ -137,13 +138,13 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 			join:  "JOIN votes ON votes.post_id = posts.id AND votes.user_id = ? AND votes.value = ?",
 			args:  []any{u.ID, value},
 			order: "votes.created_at DESC, posts.id DESC",
-		}, page, uid)
+		}, page, uid, limit)
 		if err != nil {
 			s.serverError(w, r, err)
 			return
 		}
 		data.Posts = posts
-		if !s.setPagination(w, r, &data, page, total, "/u/"+u.Username+"?tab="+tab) {
+		if !s.setPagination(w, r, &data, page, total, limit, "/u/"+u.Username+"?tab="+tab) {
 			return
 		}
 	case "hidden":
@@ -151,13 +152,13 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 			join:  "JOIN hidden_posts ON hidden_posts.post_id = posts.id AND hidden_posts.user_id = ?",
 			args:  []any{u.ID},
 			order: "hidden_posts.created_at DESC, posts.id DESC",
-		}, page, uid)
+		}, page, uid, limit)
 		if err != nil {
 			s.serverError(w, r, err)
 			return
 		}
 		data.Posts = posts
-		if !s.setPagination(w, r, &data, page, total, "/u/"+u.Username+"?tab=hidden") {
+		if !s.setPagination(w, r, &data, page, total, limit, "/u/"+u.Username+"?tab=hidden") {
 			return
 		}
 	case "saved":
@@ -165,13 +166,13 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 			join:  "JOIN saved_posts ON saved_posts.post_id = posts.id AND saved_posts.user_id = ?",
 			args:  []any{u.ID},
 			order: "saved_posts.created_at DESC, posts.id DESC",
-		}, page, uid)
+		}, page, uid, limit)
 		if err != nil {
 			s.serverError(w, r, err)
 			return
 		}
 		data.Posts = posts
-		if !s.setPagination(w, r, &data, page, total, "/u/"+u.Username+"?tab=saved") {
+		if !s.setPagination(w, r, &data, page, total, limit, "/u/"+u.Username+"?tab=saved") {
 			return
 		}
 	}
@@ -189,9 +190,10 @@ func (s *Server) setPagination(
 	data *ProfileData,
 	page int,
 	total int64,
+	limit int,
 	baseURL string,
 ) bool {
-	data.Pagination = pagination(page, total, feedLimit, baseURL)
+	data.Pagination = pagination(page, total, limit, baseURL)
 	if page > data.Pagination.TotalPages {
 		s.notFound(w, r)
 		return false
@@ -275,14 +277,14 @@ type joinedQuery struct {
 	order string
 }
 
-func (s *Server) profileJoined(q joinedQuery, page int, viewer uint) ([]PostView, int64, error) {
+func (s *Server) profileJoined(q joinedQuery, page int, viewer uint, limit int) ([]PostView, int64, error) {
 	countBase := func() *gorm.DB {
 		return s.db.Model(&models.Post{}).Joins(q.join, q.args...)
 	}
 	pageBase := func() *gorm.DB {
 		return countBase().Select("posts.*").Order(q.order)
 	}
-	posts, total, err := paginate[models.Post](pageQuery{count: countBase, page: pageBase}, page, feedLimit)
+	posts, total, err := paginate[models.Post](pageQuery{count: countBase, page: pageBase}, page, limit)
 	if err != nil {
 		return nil, 0, err
 	}

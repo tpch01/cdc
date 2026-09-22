@@ -17,28 +17,40 @@ func isFeedTab(tab string) bool {
 	return slices.Contains(feedTabs, tab)
 }
 
+// feedTab resuelve el tab del feed: manda el de la URL y, sin él, el default
+// del dispositivo; la preferencia "siguiendo" cae a recientes sin sesión.
+func feedTab(r *http.Request, uid uint) string {
+	if tab := r.URL.Query().Get("tab"); isFeedTab(tab) {
+		return tab
+	}
+	tab := prefsOf(r).Tab
+	if !isFeedTab(tab) || (tab == "siguiendo" && uid == 0) {
+		return tabDefault
+	}
+	return tab
+}
+
 // handleFeed renderiza el feed general (feed.html) con la pestaña pedida.
 func (s *Server) handleFeed(w http.ResponseWriter, r *http.Request) {
-	tab := r.URL.Query().Get("tab")
-	if !isFeedTab(tab) {
-		tab = "recientes"
-	}
-	page := parsePage(r)
 	uid := currentUserID(r)
+	tab := feedTab(r, uid)
+	page := parsePage(r)
+	limit := limitOf(r)
 
 	var posts []models.Post
 	var total int64
 	if tab == "siguiendo" && uid == 0 {
+		// Un anónimo no tiene a quién seguir: la pestaña queda vacía.
 		posts, total = []models.Post{}, 0
 	} else {
 		var err error
-		posts, total, err = s.feedQuery(tab, page, uid)
+		posts, total, err = s.feedQuery(tab, page, uid, limit)
 		if err != nil {
 			s.serverError(w, r, err)
 			return
 		}
 	}
-	p := pagination(page, total, feedLimit, "/?tab="+tab)
+	p := pagination(page, total, limit, "/?tab="+tab)
 	if page > p.TotalPages {
 		s.notFound(w, r)
 		return
@@ -79,9 +91,9 @@ func (s *Server) feedBase(tab string, uid uint) *gorm.DB {
 }
 
 // feedQuery devuelve una página de posts y el total para el pager.
-func (s *Server) feedQuery(tab string, page int, uid uint) ([]models.Post, int64, error) {
+func (s *Server) feedQuery(tab string, page int, uid uint, limit int) ([]models.Post, int64, error) {
 	base := func() *gorm.DB { return s.feedBase(tab, uid) }
-	return paginate[models.Post](sameQuery(base), page, feedLimit)
+	return paginate[models.Post](sameQuery(base), page, limit)
 }
 
 // communityBase arma la consulta de la comunidad (orden por bump).
@@ -93,9 +105,9 @@ func (s *Server) communityBase(communityID, uid uint) *gorm.DB {
 	return q.Order("last_comment_at DESC, id DESC")
 }
 
-func (s *Server) communityPosts(communityID uint, page int, uid uint) ([]models.Post, int64, error) {
+func (s *Server) communityPosts(communityID uint, page int, uid uint, limit int) ([]models.Post, int64, error) {
 	base := func() *gorm.DB { return s.communityBase(communityID, uid) }
-	return paginate[models.Post](sameQuery(base), page, feedLimit)
+	return paginate[models.Post](sameQuery(base), page, limit)
 }
 
 // enrich agrega autor, puntos, comunidad, contador de comentarios y mi voto.

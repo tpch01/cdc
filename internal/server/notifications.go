@@ -48,12 +48,13 @@ func (s *Server) handleNotifications(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	page := parsePage(r)
-	items, total, err := s.notificationsPage(user.ID, page, feedLimit)
+	limit := limitOf(r)
+	items, total, err := s.notificationsPage(user.ID, page, limit)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	p := pagination(page, total, feedLimit, "/notificaciones")
+	p := pagination(page, total, limit, "/notificaciones")
 	if page > p.TotalPages {
 		s.notFound(w, r)
 		return

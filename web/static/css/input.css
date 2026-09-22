@@ -32,7 +32,8 @@
     line-height: 1.35;
   }
   a {
-    @apply text-link underline;
+    @apply text-link;
+    text-decoration-line: var(--link-deco, underline);
   }
   a:visited {
     color: var(--color-visitado);
@@ -719,4 +720,39 @@
 
 .dark .rank-colaborador {
   color: #60A5FA;
+}
+
+/* Preferencias de presentación y lectura (ADR-27): el servidor las baja a
+   atributos data-* en <html> desde las cookies. Estas reglas van sin capa
+   para ganarle a las utilidades de Tailwind; los componentes con estilo
+   propio (.btn, .link-btn, .no-underline) conservan su decoración. */
+[data-links="no"] {
+  --link-deco: none;
+}
+[data-ancho="fluido"] .contenedor {
+  max-width: none;
+}
+[data-fuente="12"] body {
+  font-size: 12px;
+}
+[data-fuente="15"] body {
+  font-size: 15px;
+}
+[data-densidad="compacta"] .post,
+[data-densidad="compacta"] .comment {
+  padding: 0.25rem;
+}
+[data-densidad="compacta"] .row,
+[data-densidad="compacta"] .community-post {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+[data-imagenes="no"] .thumb {
+  display: none;
+}
+[data-rails="no"] .rail {
+  display: none;
+}
+[data-rails="no"] .con-rail {
+  display: block;
 }

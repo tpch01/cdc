@@ -39,6 +39,7 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
 	esc := "%" + likeEscape(q) + "%"
 	uid := currentUserID(r)
 	page := parsePage(r)
+	limit := limitOf(r)
 
 	if err := s.db.Where("username LIKE ? ESCAPE '\\'", esc).
 		Order("username ASC").Limit(10).Find(&data.Users).Error; err != nil {
@@ -55,12 +56,12 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
 		}
 		return pq
 	}
-	posts, total, err := paginate[models.Post](sameQuery(base), page, feedLimit)
+	posts, total, err := paginate[models.Post](sameQuery(base), page, limit)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	data.Pagination = pagination(page, total, feedLimit, searchURL(q))
+	data.Pagination = pagination(page, total, limit, searchURL(q))
 	if page > data.Pagination.TotalPages {
 		s.notFound(w, r)
 		return

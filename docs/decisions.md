@@ -266,3 +266,17 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 **Decisión:** El header queda para navegación y estado: logo, secciones, buscador y `[ajustes] [notificaciones] [mensajes]` (con badge). El acceso a la cuenta vive en el rail del usuario: tarjeta con avatar, `@usuario`, rango y puntos, más `[mi perfil] [salir]`. Los anónimos no ven botones de sesión en el header: la invitación "únete a cdc" del rail es el único acceso y, para que las páginas `documento` (que no tienen rail) no queden sin puerta, el layout agrega ese mismo card al pie de la columna cuando no hay sesión.
 
 **Consecuencias:** Un solo lugar para la cuenta y un header más corto, que en mobile deja de apilar botones de sesión. A cambio, un anónimo en mobile ve la invitación al final del contenido (el header ya no la ofrece) y las páginas de información dependen del card al pie para no ser un callejón sin salida. Si en el futuro se agrega un menú de cuenta desplegable, el lugar natural sigue siendo el rail.
+
+## ADR-27: Preferencias de presentación en cookies y de cuenta en `user_prefs`
+
+**Estado:** aceptada
+
+**Contexto:** `/settings` solo ofrecía paleta y modo (cookies, ADR-12). El resto de la experiencia no era configurable y había decisiones nuevas por tomar: apariencia y lectura (densidad, ancho, tipografía, rails, tab inicial del feed, posts por página), cuenta (bio, contraseña, sesiones, borrado) y avisos/privacidad. Guardar todo en cookies ataría la cuenta al navegador; guardar todo en la BD obligaría a migrar hasta lo que hoy funciona anónimo.
+
+**Decisión:** Dos almacenamientos según el alcance.
+
+- **Presentación y lectura: cookies por dispositivo** (`cdc_densidad`, `cdc_ancho`, `cdc_fuente`, `cdc_links`, `cdc_imagenes`, `cdc_rails`, `cdc_historial`, `cdc_tab`, `cdc_cita`, `cdc_por_pagina`), con el mismo patrón que paleta y modo: allowlist en el servidor, default en código y `HttpOnly`/`Lax`/1 año. Funcionan sin sesión; el servidor las baja a atributos `data-*` de `<html>` y las resuelve el CSS (sin JS nuevo).
+- **Cuenta, avisos y privacidad: `user_prefs`** (una fila por usuario, PK `user_id`), con los defaults en código cuando la fila no existe (no se crea al registrarse).
+- El panel `/settings` es **una sola página con secciones** y un `<form>` por acción (`/settings` presentación, `/settings/historial`, y con sesión `/settings/perfil`, `/settings/password`, `/settings/cuenta`). Los anónimos ven solo las secciones de presentación.
+
+**Consecuencias:** Cada preferencia vive donde corresponde: la presentación no ensucia la BD ni exige sesión, y la cuenta/avisos siguen al usuario entre dispositivos. A cambio, la presentación **no viaja** entre dispositivos (decisión deliberada, es del navegador), cada preferencia nueva paga validación server-side y su regla CSS, y el HTML suma unos pocos atributos. Los rails apagados también saltean sus queries (el rail del usuario no corre sus 4 consultas y el del sitio devuelve vacío).

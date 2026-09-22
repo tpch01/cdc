@@ -158,6 +158,15 @@ func preview(s string, n int) string {
 	return string(runes[:n]) + "…"
 }
 
+// onoff traduce un booleano de preferencia al valor si/no que va en los
+// atributos data-* de <html> (los lee el CSS).
+func onoff(v bool) string {
+	if v {
+		return prefSi
+	}
+	return prefNo
+}
+
 func dict(values ...any) (map[string]any, error) {
 	if len(values)%2 != 0 {
 		return nil, errors.New("dict: cantidad impar de argumentos")

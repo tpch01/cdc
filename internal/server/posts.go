@@ -136,7 +136,11 @@ func (s *Server) handlePost(w http.ResponseWriter, r *http.Request) {
 	if v := r.URL.Query().Get("reply"); v != "" {
 		if n, err := strconv.ParseUint(v, 10, 64); err == nil && n > 0 {
 			data.ParentID = uint(n)
-			data.Quote = ">>" + v + "\n"
+			// La cita automática es una preferencia de lectura: sin ella el
+			// comentario sigue siendo respuesta al mismo comentario.
+			if data.Prefs.Cita {
+				data.Quote = ">>" + v + "\n"
+			}
 		}
 	}
 	data.Description = preview(fp.Content, 160)
