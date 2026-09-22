@@ -1,0 +1,29 @@
+{{define "content"}}
+<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
+  <div class="order-1 min-w-0 space-y-3 lg:order-none">
+    <div class="page-head">
+      <div class="page-head-bar">
+        <h1 class="page-head-title">mensajes</h1>
+        <span class="meta">conversaciones privadas</span>
+      </div>
+    </div>
+    <div class="border border-borde bg-white">
+      {{range .Items}}
+      <a href="/mensajes/{{.PeerUsername}}" class="row no-underline">
+        <img class="thumb" src="{{avatar .PeerUsername}}" width="32" height="32" alt="">
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="{{rankClass .PeerPoints}} font-bold">@{{.PeerUsername}}</span>
+            {{if .Unread}}<span class="tag">{{num .Unread}} sin leer</span>{{end}}
+          </div>
+          <div class="meta mt-0.5 truncate">{{preview .LastBody 80}}</div>
+        </div>
+      </a>
+      {{else}}<p class="empty border-0">todavía no hay mensajes</p>{{end}}
+    </div>
+  </div>
+  <aside class="order-2 space-y-3 lg:order-none lg:sticky lg:top-14 lg:self-start">
+    {{template "rail_site" .}}
+  </aside>
+</div>
+{{end}}

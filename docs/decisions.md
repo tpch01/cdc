@@ -246,3 +246,13 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 **Decisión:** Tabla `notifications(user_id, actor_id, kind, post_id, comment_id, created_at, read_at)` con dos índices (`(user_id, created_at DESC, id DESC)` para el listado y uno parcial `(user_id) WHERE read_at IS NULL` para el badge). Los avisos se insertan **dentro de las transacciones que ya existen**: voto a favor de post y de comentario (el negativo no avisa), comentario nuevo (al autor del post y, si es respuesta, también al autor del comentario padre) y follow (solo al crear, no al dejar de seguir). `notify()` descarta los avisos a uno mismo. `/notificaciones` lista 20 por página desde el rail del sitio y marca todo como leído al abrirse; el header muestra el contador de no leídas (1 `COUNT` por request con sesión).
 
 **Consecuencias:** Los avisos son consistentes con la acción que los genera (si la transacción falla, no queda aviso) y no hay background jobs. A cambio: el autor de un post recibe un aviso por cada comentario nuevo de su post, incluidas las respuestas (es su hilo, pero puede ser ruidoso); no hay agrupación ("3 personas votaron tu post"), ni correo, ni preferencias para silenciar tipos. `read_at` es por usuario y se marca al abrir la página, no por aviso.
+
+## ADR-25: Mensajes privados 1 a 1
+
+**Estado:** aceptada
+
+**Contexto:** No había forma de escribirle a otro usuario por fuera de los comentarios públicos. Se pidió un botón de mensajes en el header; el sitio no usa JavaScript propio ni notificaciones push, así que la bandeja tiene que ser server-side.
+
+**Decisión:** Tabla `messages(from_id, to_id, body, created_at, read_at)` con índices para la bandeja (`(to_id, created_at DESC, id DESC)`), la conversación (`(from_id, to_id, created_at DESC, id DESC)`) y los no leídos (parcial `(to_id) WHERE read_at IS NULL`). `/mensajes` arma la bandeja con `ROW_NUMBER()` (último mensaje por interlocutor, como `lastComments`) y los no leídos por remitente; `/mensajes/{username}` lista la conversación paginada de 20, se lee del más viejo al más nuevo y marca los entrantes al abrirse (mismo criterio que las notificaciones y que `last_seen`). No hay auto-mensajes, el cuerpo está acotado a 1.000 caracteres y el POST tiene rate limit por IP (20/hora). El composer responde 303 (PRG).
+
+**Consecuencias:** Mensajería directa sin WebSockets ni polling: se ve lo que está en la base al abrir la página, sin avisos en vivo ni "escribiendo…". La bandeja no pagina (lista las conversaciones por último mensaje, acotada al volumen del sitio); si creciera, el siguiente paso es paginar por cursor. Marcar como leído en un GET es una escritura en una lectura, aceptada por el precedente de `last_seen`.

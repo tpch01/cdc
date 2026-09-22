@@ -15,15 +15,16 @@ type ctxKey int
 const ctxKeyUser ctxKey = iota
 
 type Server struct {
-	db          *gorm.DB
-	tmpls       map[string]*template.Template
-	secret      []byte
-	handler     http.Handler
-	authLimit   *ipLimiter
-	createLimit *ipLimiter
-	searchLimit *ipLimiter
-	trustProxy  bool
-	baseURL     string
+	db           *gorm.DB
+	tmpls        map[string]*template.Template
+	secret       []byte
+	handler      http.Handler
+	authLimit    *ipLimiter
+	createLimit  *ipLimiter
+	searchLimit  *ipLimiter
+	messageLimit *ipLimiter
+	trustProxy   bool
+	baseURL      string
 }
 
 // Options ajusta el comportamiento del servidor según el deploy.
@@ -38,14 +39,15 @@ func NewServer(gdb *gorm.DB, secret []byte, opts Options) *Server {
 		panic(err)
 	}
 	s := &Server{
-		db:          gdb,
-		tmpls:       tmpls,
-		secret:      secret,
-		authLimit:   newIPLimiter(authLimitMax, authLimitWindow),
-		createLimit: newIPLimiter(createLimitMax, createLimitWindow),
-		searchLimit: newIPLimiter(searchLimitMax, searchLimitWindow),
-		trustProxy:  opts.TrustProxy,
-		baseURL:     strings.TrimRight(opts.BaseURL, "/"),
+		db:           gdb,
+		tmpls:        tmpls,
+		secret:       secret,
+		authLimit:    newIPLimiter(authLimitMax, authLimitWindow),
+		createLimit:  newIPLimiter(createLimitMax, createLimitWindow),
+		searchLimit:  newIPLimiter(searchLimitMax, searchLimitWindow),
+		messageLimit: newIPLimiter(messageLimitMax, messageLimitWindow),
+		trustProxy:   opts.TrustProxy,
+		baseURL:      strings.TrimRight(opts.BaseURL, "/"),
 	}
 	mux := http.NewServeMux()
 
@@ -64,6 +66,9 @@ func NewServer(gdb *gorm.DB, secret []byte, opts Options) *Server {
 	mux.HandleFunc("POST /register", s.withAuthRateLimit(s.handleRegister))
 	mux.HandleFunc("POST /logout", s.handleLogout)
 	mux.HandleFunc("GET /notificaciones", s.handleNotifications)
+	mux.HandleFunc("GET /mensajes", s.handleMessages)
+	mux.HandleFunc("GET /mensajes/{username}", s.handleConversation)
+	mux.HandleFunc("POST /mensajes/{username}", s.withMessageRateLimit(s.handleMessageSend))
 	mux.HandleFunc("GET /settings", s.handleSettingsForm)
 	mux.HandleFunc("POST /settings", s.handleSettingsSave)
 	mux.HandleFunc("POST /posts", s.handlePostCreate)

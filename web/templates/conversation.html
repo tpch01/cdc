@@ -1,0 +1,35 @@
+{{define "content"}}
+<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
+  <div class="order-1 min-w-0 space-y-3 lg:order-none">
+    <div class="page-head">
+      <div class="page-head-bar">
+        <h1 class="page-head-title">@{{.Peer}}</h1>
+        <span class="meta">{{num .PeerPoints}} {{plural .PeerPoints "punto" "puntos"}}</span>
+        <a href="/u/{{.Peer}}" class="btn ml-auto">ver perfil</a>
+      </div>
+    </div>
+    {{if .Pagination.PrevURL}}<p class="meta mb-0"><a href="{{.Pagination.PrevURL}}">« ver mensajes anteriores</a></p>{{end}}
+    <div class="space-y-2">
+      {{range .Items}}
+      <article class="comment{{if .FromMe}} ml-8{{end}}">
+        <div class="post-head">
+          <span class="meta">{{if .FromMe}}vos{{else}}@{{$.Peer}}{{end}} · {{relTime .CreatedAt}}</span>
+        </div>
+        <div class="whitespace-pre-wrap">{{.Body}}</div>
+      </article>
+      {{else}}<p class="empty">todavía no hay mensajes: escribí el primero</p>{{end}}
+    </div>
+    <form method="post" action="/mensajes/{{.Peer}}" class="post mt-3">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <textarea name="body" rows="3" maxlength="1000" placeholder="escribir mensaje…" class="field mb-1" required></textarea>
+      <div class="flex justify-between items-center font-mono text-xs">
+        <span>máximo 1.000 caracteres</span>
+        <button class="btn btn-primary">enviar</button>
+      </div>
+    </form>
+  </div>
+  <aside class="order-2 space-y-3 lg:order-none lg:sticky lg:top-14 lg:self-start">
+    {{template "rail_site" .}}
+  </aside>
+</div>
+{{end}}

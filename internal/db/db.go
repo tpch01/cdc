@@ -36,6 +36,10 @@ CREATE INDEX IF NOT EXISTS idx_hidden_user ON hidden_posts(user_id, created_at D
 -- notificaciones: listado por usuario y conteo de no leídas
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_notifications_unread ON notifications(user_id) WHERE read_at IS NULL;
+-- mensajes: bandeja, conversación y no leídos
+CREATE INDEX IF NOT EXISTS idx_messages_inbox ON messages(to_id, created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_messages_from ON messages(from_id, to_id, created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_messages_unread ON messages(to_id) WHERE read_at IS NULL;
 -- visitas por día de /comunidades: suma la ventana semanal por comunidad
 CREATE INDEX IF NOT EXISTS idx_community_visits_day ON community_visits(day, community_id);
 `
@@ -99,6 +103,7 @@ func Open(path string) (*gorm.DB, error) {
 		&models.HiddenPost{},
 		&models.CommunityVisit{},
 		&models.Notification{},
+		&models.Message{},
 	); err != nil {
 		return nil, fmt.Errorf("automigrate: %w", err)
 	}

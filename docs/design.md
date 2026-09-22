@@ -123,7 +123,7 @@ Cada página elige uno de tres esqueletos (`Page.Layout`, aplicado en `base.html
 
 | Layout | Estructura | Páginas |
 |---|---|---|
-| `tablon` | rail tuyo + main + rail del sitio | feed, comunidad, post, `/comunidades`, `/popular`, perfil, buscar, notificaciones |
+| `tablon` | rail tuyo + main + rail del sitio | feed, comunidad, post, `/comunidades`, `/popular`, perfil, buscar, notificaciones, mensajes |
 | `documento` | columna centrada (`max-w-3xl`), sin rails | bienvenida, faq, reglas, soporte, acerca, legal, noticias, blog, ajustes |
 | `auth` | sin rails, con aside propio | login, registro, errores |
 
@@ -141,7 +141,7 @@ El main tiene el mismo ancho en todas las vistas del tablón y los rails caen de
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│ cdc.  Posts Comunidades Popular  [buscar…_______] [ajustes] [🔔 3]       │ ← sticky
+│ cdc.  Posts Comunidades Popular  [buscar…___] [ajustes] [🔔 3] [✉ 1]   │ ← sticky
 ├──────────────────────────────────────────────────────────────────────┤
 │ …                                                                    │
 ├──────────────────────────────────────────────────────────────────────┤
@@ -265,6 +265,29 @@ NOTIFICACIONES                                        ┌ estadísticas ──�
 
 - Solo para sesión iniciada (un anónimo va a `/login`).
 - Los avisos se generan en las mismas transacciones que el voto a favor, el comentario nuevo (al autor del post y, si es respuesta, al autor del comentario) y el follow; nunca para uno mismo. Abrir la página los marca leídos y el badge del header (contador de no leídos) desaparece.
+
+### Mensajes (`/mensajes` y `/mensajes/{username}`)
+
+```
+MENSAJES                                              ┌ estadísticas ──┐
+────────────────────────────────────────────────      │ miembros/posts │
+ ▣ @beto  [2 sin leer]  che, mirá el post nuevo…      ├ top usuarios ──┤
+ ▣ @ana                 gracias por la data            └────────────────┘
+
+@beto · 12 puntos                                            [ver perfil]
+──────────────────────────────────────────────────────────────────────
+ vos · hace 5 min
+ che, mirá el post nuevo…
+
+ @beto · hace 2 min
+ ahí lo leí, está bueno
+
+ [ escribir mensaje…__________________________ ]              [enviar]
+```
+
+- Solo para sesión iniciada (un anónimo va a `/login`); no hay auto-mensajes.
+- La bandeja lista una fila por interlocutor con el último mensaje y los no leídos; abrir la conversación los marca leídos y el badge del header se actualiza.
+- La conversación pagina los mensajes (20) y se leen del más viejo al más nuevo; el composer acepta hasta 1.000 caracteres y tiene rate limit.
 
 ### Perfil (`/u/{username}`)
 
