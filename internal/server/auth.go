@@ -55,7 +55,10 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		s.renderLoginError(w, r)
 		return
 	}
-	s.setSession(w, r, u.ID, u.SessionVersion)
+	if err := s.setSession(w, r, u.ID, u.SessionVersion); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	http.Redirect(
 		w, r,
 		"/",
@@ -122,7 +125,10 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	log.Printf("usuario registrado: %s", username)
-	s.setSession(w, r, u.ID, u.SessionVersion)
+	if err := s.setSession(w, r, u.ID, u.SessionVersion); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	http.Redirect(
 		w, r,
 		"/",
@@ -147,11 +153,12 @@ func (s *Server) clearSession(w http.ResponseWriter) {
 	})
 }
 
-func (s *Server) setSession(w http.ResponseWriter, r *http.Request, userID uint, version int64) {
+// setSession firma y emite la cookie. Un error no puede pasar en silencio: el
+// usuario creería que entró y quedaría sin sesión.
+func (s *Server) setSession(w http.ResponseWriter, r *http.Request, userID uint, version int64) error {
 	token, err := auth.SignSession(s.secret, userID, version, auth.SessionTTL)
 	if err != nil {
-		log.Printf("error firmando sesión: %v", err)
-		return
+		return err
 	}
 	http.SetCookie(w, &http.Cookie{
 		Name: auth.CookieName, Value: token, Path: "/",
@@ -159,6 +166,7 @@ func (s *Server) setSession(w http.ResponseWriter, r *http.Request, userID uint,
 		Secure: s.isHTTPS(r),
 		MaxAge: int(auth.SessionTTL.Seconds()),
 	})
+	return nil
 }
 
 func validateRegister(username, password, password2 string, gdb *gorm.DB) (string, error) {

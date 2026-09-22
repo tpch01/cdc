@@ -191,7 +191,10 @@ func (s *Server) handleSettingsPassword(w http.ResponseWriter, r *http.Request) 
 	}
 	// La sesión actual se re-firma con la versión nueva; las demás quedan
 	// invalidadas al instante (ADR-28).
-	s.setSession(w, r, user.ID, version)
+	if err := s.setSession(w, r, user.ID, version); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	http.Redirect(w, r, "/settings?tab="+settingsTabCuenta, http.StatusSeeOther)
 }
 
