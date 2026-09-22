@@ -1,15 +1,83 @@
 {{define "content"}}
-<h1 class="font-mono text-lg mb-2">comunidades</h1>
-<div class="border border-borde bg-white">
-  {{range .Communities}}
-  <div class="thread-row">
-    <div class="flex flex-wrap items-center gap-2">
-      <a href="/c/{{.Slug}}" class="font-bold no-underline">#{{.Name}}</a>
-      <span class="meta">posts: {{num .Posts}} · miembros: {{num .Members}}</span>
-      <span class="ml-auto">{{template "follow_community_button" dict "Slug" .Slug "Me" (not (eq $.User nil)) "Following" .Following "CSRF" $.CSRF}}</span>
+<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
+  <div class="order-1 min-w-0 space-y-3 lg:order-none">
+    <div class="border border-borde bg-bloque p-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <h1 class="font-mono text-lg">comunidades</h1>
+        <span class="meta">{{num (len .Communities)}} comunidades</span>
+        {{if .User}}<a href="#crear" class="btn ml-auto">crear comunidad</a>{{end}}
+      </div>
     </div>
-    {{if .Description}}<p class="text-xs mt-0.5">{{.Description}}</p>{{end}}
+    <section class="post" id="crear">
+      <h2 class="font-mono text-sm mb-1">crear comunidad</h2>
+      {{if .User}}
+      <form method="post" action="/comunidades" class="flex flex-wrap items-center gap-1">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <input name="name" maxlength="60" value="{{.CreateName}}" placeholder="nombre" aria-label="nombre de la comunidad" class="field sm:max-w-48" required>
+        <input name="description" maxlength="200" value="{{.CreateDesc}}" placeholder="descripción (opcional)" aria-label="descripción de la comunidad" class="field min-w-40 flex-1">
+        <button class="btn btn-primary">crear</button>
+      </form>
+      {{if .CreateErr}}<p class="form-error mt-1 mb-0">{{.CreateErr}}</p>{{end}}
+      {{else}}
+      <p class="font-mono text-xs text-tinta/70"><a href="/login">entrá</a> para crear tu comunidad.</p>
+      {{end}}
+    </section>
+    <section>
+      <h2 class="font-mono text-sm mb-1">últimos temas</h2>
+      <div class="border border-borde bg-white">
+        {{range .LastTopics}}
+        <div class="thread-row">
+          <a href="/posts/{{.ID}}" class="font-bold no-underline">{{if eq .Kind "long"}}{{.Title}}{{else}}{{preview .Content 80}}{{end}}</a>
+          <div class="meta mt-0.5">@{{.AuthorUsername}}{{if .CommunitySlug}} · <a href="/c/{{.CommunitySlug}}" class="tag">#{{.CommunityName}}</a>{{end}} · {{num .CommentCount}} com · {{relTime .CreatedAt}}</div>
+        </div>
+        {{else}}<p class="empty border-0">todavía no hay temas</p>{{end}}
+      </div>
+    </section>
+    <section>
+      <h2 class="font-mono text-sm mb-1">últimas respuestas</h2>
+      <div class="border border-borde bg-white">
+        {{range .LastReplies}}
+        <div class="thread-row">
+          <a href="/posts/{{.PostID}}#c{{.ID}}" class="no-underline">{{preview .Content 90}}</a>
+          <div class="meta mt-0.5">@{{.AuthorUsername}}{{if .CommunitySlug}} en <a href="/c/{{.CommunitySlug}}" class="tag">#{{.CommunityName}}</a>{{end}} · <a href="/posts/{{.PostID}}" class="no-underline">{{.PostTitle}}</a> · {{relTime .CreatedAt}}</div>
+        </div>
+        {{else}}<p class="empty border-0">todavía no hay respuestas</p>{{end}}
+      </div>
+    </section>
+    <section>
+      <h2 class="font-mono text-sm mb-1">todas las comunidades</h2>
+      <div class="border border-borde bg-white">
+        {{range .Communities}}
+        <div class="thread-row">
+          <div class="flex flex-wrap items-center gap-2">
+            <a href="/c/{{.Slug}}" class="font-bold no-underline">#{{.Name}}</a>
+            <span class="meta">posts: {{num .Posts}} · miembros: {{num .Members}}</span>
+            <span class="ml-auto">{{template "follow_community_button" dict "Slug" .Slug "Me" (not (eq $.User nil)) "Following" .Following "CSRF" $.CSRF}}</span>
+          </div>
+          {{if .Description}}<p class="text-xs mt-0.5">{{.Description}}</p>{{end}}
+        </div>
+        {{else}}<p class="empty border-0">no hay comunidades todavía</p>{{end}}
+      </div>
+    </section>
   </div>
-  {{else}}<p class="empty border-0">no hay comunidades todavía</p>{{end}}
+  <aside class="order-2 space-y-3 lg:order-none lg:self-start">
+    {{if .Featured}}
+    <details class="sidebar-card" open>
+      <summary>destacadas</summary>
+      <ul class="mt-1 space-y-0.5 font-mono text-xs">
+        {{range .Featured}}<li class="flex justify-between gap-2"><a href="/c/{{.Slug}}" class="no-underline">#{{.Name}}</a><span class="text-tinta/50">{{num .Posts}}</span></li>{{end}}
+      </ul>
+    </details>
+    {{end}}
+    {{if .RecentCommunities}}
+    <details class="sidebar-card" open>
+      <summary>recientes</summary>
+      <ul class="mt-1 space-y-0.5 font-mono text-xs">
+        {{range .RecentCommunities}}<li class="flex justify-between gap-2"><a href="/c/{{.Slug}}" class="no-underline">#{{.Name}}</a><span class="text-tinta/50">{{relTime .CreatedAt}}</span></li>{{end}}
+      </ul>
+    </details>
+    {{end}}
+    {{template "rail_site" .}}
+  </aside>
 </div>
 {{end}}
