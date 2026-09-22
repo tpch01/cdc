@@ -25,9 +25,19 @@ func TestUserPrefsSections(t *testing.T) {
 
 	loginAs(t, c, ts, "temero", "clave12345")
 	html = getBody(t, c, ts+"/settings")
-	for _, want := range []string{"guardar avisos", "guardar privacidad", "solo a quienes sigo", "no indexar mi perfil", "no aparecer como online"} {
+	for _, tab := range []string{"cuenta", "avisos", "privacidad"} {
+		if !strings.Contains(html, ">"+tab+"<") {
+			t.Fatalf("con sesión /settings debería listar la tab %q", tab)
+		}
+	}
+	html = getBody(t, c, ts+"/settings?tab=avisos")
+	if !strings.Contains(html, "guardar avisos") {
+		t.Fatal("la tab de avisos debería traer el formulario de notificaciones")
+	}
+	html = getBody(t, c, ts+"/settings?tab=privacidad")
+	for _, want := range []string{"guardar privacidad", "solo a quienes sigo", "no indexar mi perfil", "no aparecer como online", "bloqueados"} {
 		if !strings.Contains(html, want) {
-			t.Fatalf("con sesión /settings debería mostrar %q", want)
+			t.Fatalf("la tab de privacidad debería mostrar %q", want)
 		}
 	}
 }

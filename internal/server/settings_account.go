@@ -14,20 +14,22 @@ import (
 
 const maxBioLen = 200
 
-// settingsData arma el panel de ajustes: layout documento, preferencias del
+// settingsData arma el panel de ajustes para una tab: preferencias del
 // dispositivo y, con sesión, la bio y las preferencias de cuenta.
-func (s *Server) settingsData(r *http.Request) (SettingsData, error) {
+func (s *Server) settingsData(r *http.Request, tab string) (SettingsData, error) {
+	u := ctxUser(r)
 	p := s.page(r, "ajustes")
-	p.Layout = layoutDocumento
 	p.ThemeMode = modeOf(r)
 	p.Palette = paletteOf(r)
 	d := SettingsData{
 		Page:           p,
+		Tab:            tab,
+		Tabs:           settingsTabsFor(u, tab),
 		Palettes:       paletas,
 		PerPageOptions: perPageOptions,
 		FeedTabs:       feedTabs,
 	}
-	if u := ctxUser(r); u != nil {
+	if u != nil {
 		d.Bio = u.Bio
 		prefs, err := userPrefs(s.db, u.ID)
 		if err != nil {
@@ -41,6 +43,18 @@ func (s *Server) settingsData(r *http.Request) (SettingsData, error) {
 		d.Blocked = blocked
 	}
 	return d, nil
+}
+
+// settingsPage arma el panel completo, con el rail del sitio (layout tablón).
+func (s *Server) settingsPage(r *http.Request, tab string) (SettingsData, error) {
+	data, err := s.settingsData(r, tab)
+	if err != nil {
+		return SettingsData{}, err
+	}
+	if err := s.siteSidebarData(r, &data.Page); err != nil {
+		return SettingsData{}, err
+	}
+	return data, nil
 }
 
 // handleSettingsNotifications guarda los avisos por tipo. Los checkboxes no
@@ -64,7 +78,7 @@ func (s *Server) handleSettingsNotifications(w http.ResponseWriter, r *http.Requ
 		s.serverError(w, r, err)
 		return
 	}
-	http.Redirect(w, r, "/settings", http.StatusSeeOther)
+	http.Redirect(w, r, "/settings?tab="+settingsTabAvisos, http.StatusSeeOther)
 }
 
 // handleSettingsPrivacy guarda quién puede escribirle y la visibilidad.
@@ -86,7 +100,7 @@ func (s *Server) handleSettingsPrivacy(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	http.Redirect(w, r, "/settings", http.StatusSeeOther)
+	http.Redirect(w, r, "/settings?tab="+settingsTabPrivacidad, http.StatusSeeOther)
 }
 
 // accountUser corta las acciones de cuenta sin sesión: vuelve al login.
@@ -106,7 +120,7 @@ func (s *Server) handleSettingsProfile(w http.ResponseWriter, r *http.Request) {
 	}
 	bio := strings.TrimSpace(r.FormValue("bio"))
 	if len([]rune(bio)) > maxBioLen {
-		data, err := s.settingsData(r)
+		data, err := s.settingsPage(r, settingsTabCuenta)
 		if err != nil {
 			s.serverError(w, r, err)
 			return
@@ -121,7 +135,7 @@ func (s *Server) handleSettingsProfile(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	http.Redirect(w, r, "/settings", http.StatusSeeOther)
+	http.Redirect(w, r, "/settings?tab="+settingsTabCuenta, http.StatusSeeOther)
 }
 
 func (s *Server) handleSettingsPassword(w http.ResponseWriter, r *http.Request) {
@@ -143,7 +157,7 @@ func (s *Server) handleSettingsPassword(w http.ResponseWriter, r *http.Request) 
 		perr = "las contraseñas nuevas no coinciden"
 	}
 	if perr != "" {
-		data, err := s.settingsData(r)
+		data, err := s.settingsPage(r, settingsTabCuenta)
 		if err != nil {
 			s.serverError(w, r, err)
 			return
@@ -167,7 +181,7 @@ func (s *Server) handleSettingsPassword(w http.ResponseWriter, r *http.Request) 
 	// La sesión actual se re-firma con la versión nueva; las demás quedan
 	// invalidadas al instante (ADR-28).
 	s.setSession(w, r, user.ID, version)
-	http.Redirect(w, r, "/settings", http.StatusSeeOther)
+	http.Redirect(w, r, "/settings?tab="+settingsTabCuenta, http.StatusSeeOther)
 }
 
 func (s *Server) handleSettingsDelete(w http.ResponseWriter, r *http.Request) {
@@ -176,7 +190,7 @@ func (s *Server) handleSettingsDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if strings.TrimSpace(r.FormValue("confirmar")) != user.Username {
-		data, err := s.settingsData(r)
+		data, err := s.settingsPage(r, settingsTabCuenta)
 		if err != nil {
 			s.serverError(w, r, err)
 			return

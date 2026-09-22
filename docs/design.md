@@ -125,8 +125,8 @@ Cada página elige uno de tres esqueletos (`Page.Layout`, aplicado en `base.html
 
 | Layout | Estructura | Páginas |
 |---|---|---|
-| `tablon` | rail tuyo + main + rail del sitio | feed, comunidad, post, `/comunidades`, `/popular`, perfil, buscar, notificaciones, mensajes |
-| `documento` | columna centrada (`max-w-3xl`), sin rails; para anónimos cierra con el card de la invitación | bienvenida, faq, reglas, soporte, acerca, legal, noticias, blog, ajustes |
+| `tablon` | rail tuyo + main + rail del sitio | feed, comunidad, post, `/comunidades`, `/popular`, perfil, buscar, notificaciones, mensajes, ajustes |
+| `documento` | columna centrada (`max-w-3xl`), sin rails; para anónimos cierra con el card de la invitación | bienvenida, faq, reglas, soporte, acerca, legal, noticias, blog |
 | `auth` | sin rails, con aside propio | login, registro, errores |
 
 El main tiene el mismo ancho en todas las vistas del tablón y los rails caen después del contenido en mobile. `TestPageLayouts` verifica que cada página siga en su layout.
@@ -295,51 +295,23 @@ MENSAJES                                              ┌ estadísticas ──�
 ### Ajustes (`/settings`)
 
 ```
-AJUSTES
-┌ apariencia ──────────────────────────────────────────────┐
-│ paleta:  [azul] [yotsuba] [verde] … (muestra de color)   │
-│ modo:    (•) automático  ( ) claro  ( ) oscuro            │
-│ densidad: (•) cómoda  ( ) compacta                        │
-│ ancho:    (•) fijo  ( ) fluido                            │
-│ texto:    ( ) 12  (•) 13 (base)  ( ) 15                   │
-│ links subrayados · portadas y avatares · rails            │
-├ lectura ─────────────────────────────────────────────────┤
-│ el feed abre en: recientes · destacados · activos · …     │
-│ posts por página: 20 · 30 · 50                            │
-│ cita >> al responder · "último visitado"                  │
-│ [guardar]                                                 │
-└──────────────────────────────────────────────────────────┘
-┌ historial ───────────────────────────────────────────────┐
-│ los últimos posts visitados viven en este navegador.      │
-│ [limpiar último visitado]                                 │
-└──────────────────────────────────────────────────────────┘
-┌ cuenta (solo con sesión) ────────────────────────────────┐
-│ @user · en cdc desde 14/09/2026                          │
-│ bio [______________________________________]             │
-│ [guardar bio]                                            │
-│ contraseña actual [______] nueva [______] repetir [___]  │
-│ [cambiar contraseña]  (cierra las demás sesiones)        │
-├ notificaciones ──────────────────────────────────────────┤
-│ ☑ votos a mis posts        ☑ comentarios en mis posts    │
-│ ☑ votos a mis comentarios  ☑ comentarios que responden   │
-│ ☑ seguidores nuevos            a los míos                │
-│ [guardar avisos]                                         │
-├ privacidad ──────────────────────────────────────────────┤
-│ quién puede mandarme mensajes: [todos ▾]                 │
-│ ☐ no indexar mi perfil (robots y sitemap)                │
-│ ☐ no aparecer como online                                │
-│ [guardar privacidad]                                     │
-├ bloqueados ──────────────────────────────────────────────┤
-│ @alguien                                     [desbloquear]│
-├ datos ───────────────────────────────────────────────────┤
-│ [descargar mis datos]                                    │
-│ borrar cuenta: escribí tu usuario [________] [borrar]    │
-└──────────────────────────────────────────────────────────┘
+AJUSTES                                                      ┌ estadísticas ──┐
+[apariencia] [lectura] [cuenta] [avisos] [privacidad]        │ miembros/posts │
+────────────────────────────────────────────────────────     ├ top usuarios ──┤
+ apariencia: paleta · modo · densidad · ancho · texto          ├ comunidades ───┤
+             links subrayados · imágenes · rails               ├ último visitado│
+ lectura:    tab inicial del feed · posts por página 20/30/50  └────────────────┘
+             cita >> al responder · "último visitado"
+             [guardar]  (+ limpiar último visitado)
+ cuenta:     bio · contraseña · descargar datos · borrar cuenta
+ avisos:     toggles por tipo (votos, comentarios, seguidores)
+ privacidad: quién puede mandarme mensajes · noindex · online · bloqueados
 ```
 
-- Layout `documento` para todos (con sesión o sin ella): las secciones de presentación funcionan anónimo y las de cuenta aparecen solo con sesión.
-- Cada sección es un `<form>` que responde 303 a `/settings` (o 422 con el error en la misma página); los valores se validan contra allowlist y caen al default si vienen manipulados.
-- Las preferencias de presentación son del dispositivo (cookies); la cuenta, avisos y privacidad viven en la base (ADR-27).
+- Layout `tablón` como el resto de las páginas: rail del usuario a la izquierda y rail del sitio a la derecha (si la preferencia de rails está apagada, no se consultan ni se muestran).
+- Las secciones viven en **tabs** (`?tab=apariencia|lectura|cuenta|avisos|privacidad`), con la activa en azul; una tab inexistente da 404 y las de cuenta piden sesión (un anónimo va a `/login`). Los anónimos solo ven `apariencia` y `lectura`.
+- Cada tab es un `<form>` (o varios) que responde 303 a `/settings?tab=…` (o 422 con el error en la misma página); los valores se validan contra allowlist y caen al default si vienen manipulados. **Lo que no viaja en el POST no se toca**: así cada tab guarda solo sus preferencias.
+- Las preferencias de presentación y lectura son del dispositivo (cookies); la cuenta, avisos y privacidad viven en la base (ADR-27).
 - **Cuenta**: la bio es el `users.bio` que ya se muestra en el perfil; cambiar la contraseña sube `session_version` y cierra las demás sesiones (ADR-28); borrar la cuenta pide escribir el usuario y elimina posts, comentarios, votos, follows, guardados, ocultos, avisos, mensajes y preferencias en una transacción, ajustando los puntos denormalizados; la descarga es un JSON con lo que escribió el usuario.
 - **Avisos y privacidad**: los toggles por tipo de aviso filtran en `notify()` (sin fila, todo activado); `who_can_message` acepta `todos`, `seguidos` (solo a quienes el usuario sigue) y `nadie`, y la conversación muestra el motivo en lugar del composer cuando no se puede escribir; `profile_noindex` saca el perfil del sitemap y agrega `meta robots`; `hide_online` lo excluye del contador de online.
 - **Bloqueados**: lista de las cuentas que bloqueé, con desbloquear; el bloqueo en sí se activa desde el perfil (ADR-29).
@@ -373,15 +345,15 @@ overview → posts:        ▣ fila de post…                     12 puntos · 
 | Crear comunidad | `POST /comunidades` (`name`, `description`) | 303 a `/c/{slug}`; 422 con el form en `/comunidades` |
 | Publicar post | `POST /posts` (con `community_id` válido) | 303: cortos a `/c/{slug}`, largos a `/posts/{id}`; sin comunidad → 422 |
 | Comentar | `POST /posts/{id}/comments` (con `parent_id` y `csrf`) | 303 al post |
-| Guardar preferencias | `POST /settings` (paleta, modo y preferencias de lectura; cada una con su allowlist) | 303 a `/settings` (cookies) — ADR-27 |
-| Limpiar historial | `POST /settings/historial` | 303 a `/settings`; borra `cdc_recent` |
-| Guardar bio | `POST /settings/perfil` (`bio` ≤ 200) | 303 a `/settings`; 422 con el error |
-| Cambiar contraseña | `POST /settings/password` (`actual`, `nueva`, `repetir`) | 303 a `/settings`; sube `session_version` (ADR-28) |
+| Guardar preferencias | `POST /settings` (paleta, modo y preferencias de lectura; cada una con su allowlist) | 303 a `/settings?tab=…` (cookies) — ADR-27 |
+| Limpiar historial | `POST /settings/historial` | 303 a `/settings?tab=lectura`; borra `cdc_recent` |
+| Guardar bio | `POST /settings/perfil` (`bio` ≤ 200) | 303 a `/settings?tab=cuenta`; 422 con el error |
+| Cambiar contraseña | `POST /settings/password` (`actual`, `nueva`, `repetir`) | 303 a `/settings?tab=cuenta`; sube `session_version` (ADR-28) |
 | Borrar cuenta | `POST /settings/cuenta` (`confirmar` = usuario) | 303 a `/`; cascada en transacción y sesión cerrada |
 | Descargar datos | `GET /settings/datos` | JSON como adjunto (`cdc-{usuario}.json`) |
-| Guardar avisos | `POST /settings/avisos` (checkboxes por tipo) | 303 a `/settings` (upsert en `user_prefs`) |
-| Guardar privacidad | `POST /settings/privacidad` (`who_can_message`, `profile_noindex`, `hide_online`) | 303 a `/settings` (upsert en `user_prefs`) |
-| Bloquear / desbloquear | `POST /u/{username}/block` (HTMX desde el perfil; formulario desde `/settings`) | partial `block_button` o 303 a `/settings#bloqueados` — ADR-29 |
+| Guardar avisos | `POST /settings/avisos` (checkboxes por tipo) | 303 a `/settings?tab=…` (upsert en `user_prefs`) |
+| Guardar privacidad | `POST /settings/privacidad` (`who_can_message`, `profile_noindex`, `hide_online`) | 303 a `/settings?tab=…` (upsert en `user_prefs`) |
+| Bloquear / desbloquear | `POST /u/{username}/block` (HTMX desde el perfil; formulario desde `/settings`) | partial `block_button` o 303 a `/settings?tab=privacidad#bloqueados` — ADR-29 |
 | Buscar al tipear | `GET /buscar/sugerencias?q=…` (HTMX, debounce 250 ms) | partial `suggestions`: hasta 5 usuarios + 5 posts + "ver todos"; cuerpo vacío si la query tiene menos de 2 caracteres |
 | Paginar | `GET /?tab=…&pagina=N`, `GET /c/{slug}?pagina=N`, `GET /u/{u}?tab=…&pagina=N`, `GET /buscar?q=…&pagina=N` | página completa numerada |
 

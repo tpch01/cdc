@@ -16,11 +16,26 @@ func TestSettingsAccountSectionsAnonymous(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
 	html := getBody(t, c, ts+"/settings")
-	if strings.Contains(html, "cambiar contraseña") || strings.Contains(html, "borrar mi cuenta") {
+	if strings.Contains(html, "cambiar contraseña") || strings.Contains(html, "borrar mi cuenta") || strings.Contains(html, "guardar avisos") {
 		t.Fatal("un anónimo no debería ver las secciones de cuenta")
 	}
+	for _, tab := range []string{"apariencia", "lectura"} {
+		if !strings.Contains(html, `tab=`) || !strings.Contains(html, ">"+tab+"<") {
+			t.Fatalf("un anónimo debería ver la tab %q", tab)
+		}
+	}
+	html = getBody(t, c, ts+"/settings?tab=lectura")
 	if !strings.Contains(html, "posts por página") {
-		t.Fatal("un anónimo debería ver las preferencias de presentación")
+		t.Fatal("un anónimo debería ver las preferencias de lectura")
+	}
+	// Las tabs de cuenta piden sesión.
+	res, err := c.Get(ts + "/settings?tab=cuenta")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusSeeOther || res.Header.Get("Location") != "/login" {
+		t.Fatalf("?tab=cuenta sin sesión debería ir al login, status=%d loc=%q", res.StatusCode, res.Header.Get("Location"))
 	}
 }
 
