@@ -49,7 +49,7 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
 	}
 
 	base := func() *gorm.DB {
-		return postsVisibleTo(s.db.Model(&models.Post{}).
+		return visiblePosts(s.db.Model(&models.Post{}).
 			Where("content LIKE ? ESCAPE '\\' OR title LIKE ? ESCAPE '\\'", esc, esc).
 			Order("created_at DESC, id DESC"), uid)
 	}
@@ -106,7 +106,7 @@ func (s *Server) handleSearchSuggestions(w http.ResponseWriter, r *http.Request)
 		Where("content LIKE ? ESCAPE '\\' OR title LIKE ? ESCAPE '\\'", esc, esc).
 		Order("created_at DESC, id DESC").
 		Limit(suggestLimit)
-	if err := postsVisibleTo(pq, currentUserID(r)).Scan(&rows).Error; err != nil {
+	if err := visiblePosts(pq, currentUserID(r)).Scan(&rows).Error; err != nil {
 		s.serverError(w, r, err)
 		return
 	}

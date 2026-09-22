@@ -77,17 +77,12 @@ func (s *Server) handlePopular(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, "popular", data, http.StatusOK)
 }
 
-// postsVisibleTo excluye los posts ocultos y los de usuarios bloqueados.
-func postsVisibleTo(q *gorm.DB, uid uint) *gorm.DB {
-	return visiblePosts(q, uid)
-}
-
 // popularTabQuery arma la página de una tab: recientes por fecha, "más puntos"
 // por los puntos denormalizados (solo posts votados), "destacados" por puntos
 // entre los creados en la última semana y "mejores" por cantidad de
 // comentarios. Lo usa el test de índices.
 func (s *Server) popularTabQuery(tab string, uid uint) *gorm.DB {
-	base := func() *gorm.DB { return postsVisibleTo(s.db.Model(&models.Post{}), uid) }
+	base := func() *gorm.DB { return visiblePosts(s.db.Model(&models.Post{}), uid) }
 	switch tab {
 	case "puntos":
 		return base().Where("posts.points > 0").Order("posts.points DESC, posts.id DESC")
@@ -107,7 +102,7 @@ func (s *Server) popularTabQuery(tab string, uid uint) *gorm.DB {
 // popularCountQuery es el COUNT de cada tab: comparte los filtros de la página
 // pero sin el ORDER BY ni el SELECT extra de "mejores".
 func (s *Server) popularCountQuery(tab string, uid uint) func() *gorm.DB {
-	base := func() *gorm.DB { return postsVisibleTo(s.db.Model(&models.Post{}), uid) }
+	base := func() *gorm.DB { return visiblePosts(s.db.Model(&models.Post{}), uid) }
 	switch tab {
 	case "puntos":
 		return func() *gorm.DB { return base().Where("posts.points > 0") }
