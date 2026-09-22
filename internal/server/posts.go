@@ -143,16 +143,27 @@ func (s *Server) renderPost(w http.ResponseWriter, r *http.Request, id uint, dra
 		}
 		fp.Hidden = hidden
 	}
-	tree, err := s.commentsForPost(id, uid)
+	tree, shown, err := s.commentsForPost(id, uid)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
+	// El contador del detalle cuenta solo lo visible: los comentarios de
+	// usuarios bloqueados no aparecen en el árbol ni en el total.
+	visibleCount := fp.CommentCount
+	if uid != 0 {
+		if err := visibleComments(s.db.Model(&models.Comment{}).Where("post_id = ?", id), uid).
+			Count(&visibleCount).Error; err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+	}
 	data := PostData{
-		Page:         s.page(r, postTitle(fp)),
-		Post:         fp,
-		CommentCount: fp.CommentCount,
-		Tree:         tree,
+		Page:          s.page(r, postTitle(fp)),
+		Post:          fp,
+		CommentCount:  visibleCount,
+		CommentsShown: shown,
+		Tree:          tree,
 	}
 	switch {
 	case draft.Err != "":

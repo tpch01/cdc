@@ -139,10 +139,13 @@ type PostData struct {
 	Page
 	Post         PostView
 	CommentCount int64
-	Tree         []*CommentNode
-	ParentID     uint
-	Quote        string
-	CommentErr   string
+	// CommentsShown es cuántos comentarios entraron en la ventana del detalle:
+	// si es menor que CommentCount, el hilo se recortó (ADR-30).
+	CommentsShown int64
+	Tree          []*CommentNode
+	ParentID      uint
+	Quote         string
+	CommentErr    string
 }
 
 type AuthData struct {
