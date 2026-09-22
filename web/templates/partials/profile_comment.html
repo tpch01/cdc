@@ -1,5 +1,5 @@
 {{define "profile_comment"}}
-<article class="reply mb-2" id="c{{.ID}}">
+<article class="comment mb-2" id="c{{.ID}}">
   <div class="post-head">
     <span class="meta">en
       {{if .CommunitySlug}}<a href="/c/{{.CommunitySlug}}" class="tag">#{{.CommunityName}}</a>{{end}}
@@ -7,7 +7,7 @@
     </span>
     <span class="meta">· {{relTime .CreatedAt}}</span>
     <span class="ml-auto flex items-center gap-1">
-      <span class="pts">{{num .Points}} pts</span>
+      <span class="pts">{{num .Points}} {{plural .Points "punto" "puntos"}}</span>
       <span class="text-tinta/40">·</span>
       <a href="/posts/{{.PostID}}#c{{.ID}}" class="no-underline">ver contexto</a>
     </span>

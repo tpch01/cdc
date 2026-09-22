@@ -1,6 +1,7 @@
 package server
 
 import (
+	"net/http"
 	"slices"
 
 	"gorm.io/gorm"
@@ -10,10 +11,52 @@ import (
 
 const feedLimit = 20
 
-var feedTabs = []string{"recientes", "destacados", "populares", "activos", "siguiendo"}
+var feedTabs = []string{"recientes", "destacados", "activos", "siguiendo"}
 
 func isFeedTab(tab string) bool {
 	return slices.Contains(feedTabs, tab)
+}
+
+// handleFeed renderiza el feed general (feed.html) con la pestaña pedida.
+func (s *Server) handleFeed(w http.ResponseWriter, r *http.Request) {
+	tab := r.URL.Query().Get("tab")
+	if !isFeedTab(tab) {
+		tab = "recientes"
+	}
+	page := parsePage(r)
+	uid := currentUserID(r)
+
+	var posts []models.Post
+	var total int64
+	if tab == "siguiendo" && uid == 0 {
+		posts, total = []models.Post{}, 0
+	} else {
+		var err error
+		posts, total, err = s.feedQuery(tab, page, uid)
+		if err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+	}
+	p := pagination(page, total, feedLimit, "/?tab="+tab)
+	if page > p.TotalPages {
+		s.notFound(w, r)
+		return
+	}
+	enriched, err := s.enrich(posts, uid)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+
+	data := FeedData{Tab: tab, Posts: enriched, Pagination: p}
+	data.Page = s.page(r, "posts")
+	data.Nav = "posts"
+	if err := s.siteSidebarData(r, &data.Page); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	s.render(w, r, "feed", data, http.StatusOK)
 }
 
 // feedBase arma la consulta del feed según el tab (filtros y orden).
@@ -23,7 +66,7 @@ func (s *Server) feedBase(tab string, uid uint) *gorm.DB {
 		q = q.Where("posts.id NOT IN (SELECT post_id FROM hidden_posts WHERE user_id = ?)", uid)
 	}
 	switch tab {
-	case "destacados", "populares":
+	case "destacados":
 		return q.Order("points DESC, id DESC")
 	case "activos":
 		return q.Order("last_comment_at DESC, id DESC")
@@ -41,7 +84,7 @@ func (s *Server) feedQuery(tab string, page int, uid uint) ([]models.Post, int64
 	return paginate[models.Post](sameQuery(base), page, feedLimit)
 }
 
-// communityBase arma la consulta del board (orden por bump).
+// communityBase arma la consulta de la comunidad (orden por bump).
 func (s *Server) communityBase(communityID, uid uint) *gorm.DB {
 	q := s.db.Model(&models.Post{}).Where("community_id = ?", communityID)
 	if uid != 0 {
@@ -55,9 +98,9 @@ func (s *Server) communityPosts(communityID uint, page int, uid uint) ([]models.
 	return paginate[models.Post](sameQuery(base), page, feedLimit)
 }
 
-// enrich agrega autor, karma, comunidad, contador de comentarios y mi voto.
-func (s *Server) enrich(posts []models.Post, uid uint) ([]FeedPost, error) {
-	out := make([]FeedPost, 0, len(posts))
+// enrich agrega autor, puntos, comunidad, contador de comentarios y mi voto.
+func (s *Server) enrich(posts []models.Post, uid uint) ([]PostView, error) {
+	out := make([]PostView, 0, len(posts))
 	if len(posts) == 0 {
 		return out, nil
 	}
@@ -75,7 +118,7 @@ func (s *Server) enrich(posts []models.Post, uid uint) ([]FeedPost, error) {
 	if err != nil {
 		return nil, err
 	}
-	karma, err := s.karmaByUser(authorIDs)
+	points, err := s.pointsByUser(authorIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -122,9 +165,9 @@ func (s *Server) enrich(posts []models.Post, uid uint) ([]FeedPost, error) {
 		}
 	}
 	for _, p := range posts {
-		fp := FeedPost{
+		fp := PostView{
 			Post: p, CommentCount: countByPost[p.ID], MyVote: voteByPost[p.ID],
-			AuthorKarma: karma[p.AuthorID], Saved: savedByPost[p.ID],
+			AuthorPoints: points[p.AuthorID], Saved: savedByPost[p.ID],
 		}
 		if a, ok := authorByID[p.AuthorID]; ok {
 			fp.AuthorUsername = a.Username
@@ -155,46 +198,46 @@ func (s *Server) authorsByID(ids []uint) (map[uint]models.User, error) {
 	return m, nil
 }
 
-func (s *Server) karmaByUser(ids []uint) (map[uint]int64, error) {
+func (s *Server) pointsByUser(ids []uint) (map[uint]int64, error) {
 	m := make(map[uint]int64, len(ids))
 	if len(ids) == 0 {
 		return m, nil
 	}
 	var rows []struct {
 		AuthorID uint
-		Karma    int64
+		Points   int64
 	}
 	if err := s.db.Model(&models.Post{}).
-		Select("author_id, COALESCE(SUM(points), 0) AS karma").
+		Select("author_id, COALESCE(SUM(points), 0) AS points").
 		Where("author_id IN ?", ids).
 		Group("author_id").
 		Scan(&rows).Error; err != nil {
 		return nil, err
 	}
 	for _, r := range rows {
-		m[r.AuthorID] = r.Karma
+		m[r.AuthorID] = r.Points
 	}
 	return m, nil
 }
 
-func (s *Server) userKarma(userID uint) (int64, error) {
-	var row struct{ Karma int64 }
+func (s *Server) userPoints(userID uint) (int64, error) {
+	var row struct{ Points int64 }
 	if err := s.db.Model(&models.Post{}).
-		Select("COALESCE(SUM(points), 0) AS karma").
+		Select("COALESCE(SUM(points), 0) AS points").
 		Where("author_id = ?", userID).
 		Scan(&row).Error; err != nil {
 		return 0, err
 	}
-	return row.Karma, nil
+	return row.Points, nil
 }
 
 func (s *Server) topUsers(limit int) ([]UserWithPoints, error) {
 	var out []UserWithPoints
 	err := s.db.Model(&models.User{}).
-		Select("users.*, COALESCE(SUM(posts.points), 0) AS karma").
+		Select("users.*, COALESCE(SUM(posts.points), 0) AS points").
 		Joins("LEFT JOIN posts ON posts.author_id = users.id").
 		Group("users.id").
-		Order("karma DESC, users.id ASC").
+		Order("points DESC, users.id ASC").
 		Limit(limit).
 		Scan(&out).Error
 	return out, err
@@ -211,8 +254,8 @@ func (s *Server) loadStats() (Stats, error) {
 	return st, err
 }
 
-// lastReplies trae hasta limitPer respuestas recientes por post (ventana SQL).
-func (s *Server) lastReplies(postIDs []uint, limitPer int) (map[uint][]CommentPreview, error) {
+// lastComments trae hasta limitPer comentarios recientes por post (ventana SQL).
+func (s *Server) lastComments(postIDs []uint, limitPer int) (map[uint][]CommentPreview, error) {
 	m := map[uint][]CommentPreview{}
 	if len(postIDs) == 0 {
 		return m, nil

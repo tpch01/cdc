@@ -1,5 +1,5 @@
 {{define "layout"}}<!doctype html>
-<html lang="es" data-tema="{{.Tema}}" data-theme="{{.Theme}}">
+<html lang="es" data-tema="{{.Palette}}" data-theme="{{.ThemeMode}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -46,9 +46,7 @@
   </div>
 </header>
 <main class="max-w-6xl xl:max-w-7xl mx-auto w-full flex-1 px-2 py-3 break-words">
-  {{if .HideSidebar}}
-  {{template "content" .}}
-  {{else}}
+  {{if eq .Layout "tablon"}}
   <div class="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
     <aside class="order-2 space-y-3 lg:order-none lg:sticky lg:top-14 lg:self-start">
       {{template "rail_user" .}}
@@ -57,12 +55,17 @@
       {{template "content" .}}
     </div>
   </div>
+  {{else if eq .Layout "documento"}}
+  <div class="mx-auto max-w-3xl space-y-3">
+    {{template "content" .}}
+  </div>
+  {{else}}
+  {{template "content" .}}
   {{end}}
 </main>
 <footer class="mt-2 border-t border-borde bg-fondo px-4 py-3">
   <div class="max-w-6xl xl:max-w-7xl mx-auto font-mono text-xs">
     <nav aria-label="principal" class="flex flex-wrap items-stretch justify-center">
-      <a href="/" class="border border-titulo bg-fondo px-2 py-0.5 font-bold text-titulo no-underline">inicio</a>
       <a href="/noticias" class="border border-titulo bg-fondo px-2 py-0.5 font-bold text-titulo no-underline">noticias</a>
       <a href="/blog" class="border border-titulo bg-fondo px-2 py-0.5 font-bold text-titulo no-underline">blog</a>
       <a href="/faq" class="border border-titulo bg-fondo px-2 py-0.5 font-bold text-titulo no-underline">faq</a>

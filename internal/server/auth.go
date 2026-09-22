@@ -25,7 +25,7 @@ func (s *Server) authData(r *http.Request, title string) (AuthData, error) {
 		return AuthData{}, err
 	}
 	p := s.page(r, title)
-	p.HideSidebar = true
+	p.Layout = layoutAuth
 	return AuthData{Page: p, Stats: stats}, nil
 }
 
@@ -52,7 +52,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		u.PasswordHash = dummyPasswordHash
 	}
 	if !auth.VerifyPassword(u.PasswordHash, password) {
-		s.renderInvalidLogin(w, r)
+		s.renderLoginError(w, r)
 		return
 	}
 	s.setSession(w, r, u.ID)
@@ -63,7 +63,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	)
 }
 
-func (s *Server) renderInvalidLogin(w http.ResponseWriter, r *http.Request) {
+func (s *Server) renderLoginError(w http.ResponseWriter, r *http.Request) {
 	data, err := s.authData(r, "ingresar")
 	if err != nil {
 		s.serverError(w, r, err)

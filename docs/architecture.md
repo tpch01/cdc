@@ -58,21 +58,23 @@ internal/server/recent.go     cookie de últimos visitados (ADR-10)
 internal/server/info.go       páginas de información (bienvenida, faq, reglas, soporte, acerca, legal)
 internal/server/viewmodels.go structs de vista (Page, FeedData, PostData, …)
 internal/server/format.go     funcs de template (relTime, absTime, num, rank, body, bodyIn, …)
-internal/server/feed.go       queries del feed, enrich anti N+1, karma y estadísticas
-internal/server/home.go       handler del feed + sidebar
+internal/server/feed.go       handler del feed, queries, enrich anti N+1 y estadísticas
+internal/server/sidebar.go    datos de los rails de usuario y del sitio
 internal/server/errors.go     páginas 404/500 y logging de errores
 internal/server/seo.go        robots.txt y sitemap.xml
-internal/server/              auth.go, posts.go, comments.go, votes.go, comment_votes.go,
+internal/server/              auth.go, posts.go, comments.go, post_votes.go, comment_votes.go,
                               follows.go, community.go, communities.go, tops.go, slug.go,
                               profile.go, search.go, avatar.go, covers.go, settings.go
 internal/identicon/identicon.go  generador de avatares SVG
 internal/cover/cover.go       generador de portadas SVG por ID
 web/embed.go                  go:embed de templates y estáticos (paquete cdc/web)
 web/templates/                base.html + 19 páginas + partials
-web/static/                   input.css (tema), style.css (generado), htmx.min.js, htmx-errors.js, theme.js
+web/static/                   input.css (paletas y componentes), style.css (generado), htmx.min.js, htmx-errors.js, theme.js
 ```
 
-**Templates:** `html/template` no soporta herencia ni invocación dinámica de bloques, así que al arrancar se parsean 19 sets (base + página + partials), uno por página. `render(w, r, "index"|"login"|...)` ejecuta el layout de ese set. Los partials (fila de post, hilo, comentario, votos, pager, composer, botones de seguir y rails de usuario/sitio/comunidad) están en todos los sets. Un test de consistencia verifica que cada template de página tenga su set y cada asset embebido su content-type. El diseño visual está especificado en `docs/design.md`.
+**Convenciones de nombres.** Un concepto, una palabra (glosario en `docs/design.md`): los handlers de página se llaman `handle<Page>` según el template que renderizan (`handleFeed` → `feed.html`, `handleCommunity` → `community.html`), las acciones `handle<Recurso><Acción>` (`handlePostCreate`, `handleCommentVote`, `handleUserFollow`) y los helpers internos verbo + sustantivo (`pointsByUser`, `lastComments`). Los identificadores van en inglés; la copia y las URLs, en español. Quedan prohibidos como sinónimos `board`, `categoría`, `tema` (como post), `respuesta`, `favorito`, `karma` e `hilo`.
+
+**Templates:** `html/template` no soporta herencia ni invocación dinámica de bloques, así que al arrancar se parsean 19 sets (base + página + partials), uno por página. `render(w, r, "feed"|"login"|...)` ejecuta el layout de ese set. Los partials (fila de post, fila de comunidad, comentario, votos, pager, composer, botones de seguir y rails de usuario/sitio/comunidad) están en todos los sets. Un test de consistencia verifica que cada template de página tenga su set y cada asset embebido su content-type. El diseño visual está especificado en `docs/design.md`.
 
 ## 4. Modelo de interacción HTMX
 
@@ -97,16 +99,16 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 - **Destacados:** `ORDER BY points DESC, id DESC` (`idx_posts_popular`).
 - **Activos (bump):** `ORDER BY last_comment_at DESC, id DESC` (`idx_posts_bump`).
 - **Siguiendo:** `JOIN follows` + orden por fecha.
-- **Boards:** `WHERE community_id = ? ORDER BY last_comment_at DESC, id DESC` (`idx_posts_comm_bump`).
+- **Comunidades:** `WHERE community_id = ? ORDER BY last_comment_at DESC, id DESC` (`idx_posts_comm_bump`).
 
 `pagination()` arma los links `[1][2][3]…[N]` (ventana de ±2 con extremos), `« anterior` y `siguiente »`; una página fuera de rango da 404. `TestFeedUsesIndexes` verifica los planes con EXPLAIN QUERY PLAN. El costo de OFFSET crece en páginas profundas, aceptado y documentado en el ADR.
 
 ## 6. Enriquecido de posts (anti N+1)
 
-`enrich(posts, uid)` agrega a cada post: username y karma del autor, slug/nombre de comunidad, contador de comentarios y mi voto. Se hace con 5 queries por lote (`WHERE id IN (…)`), no una por post:
+`enrich(posts, uid)` agrega a cada post: username y puntos del autor, slug/nombre de comunidad, contador de comentarios y mi voto. Se hace con 5 queries por lote (`WHERE id IN (…)`), no una por post:
 
 1. Autores (batch `users`)
-2. Karma por autor (`SUM(posts.points) GROUP BY author_id`)
+2. Puntos por autor (`SUM(posts.points) GROUP BY author_id`)
 3. Comunidades (batch, solo si hay `community_id`)
 4. Contadores de comentarios (`GROUP BY post_id`)
 5. Mis votos (`WHERE user_id = ? AND post_id IN (…)`)
@@ -136,7 +138,7 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 | Tops por período | ventanas con `idx_votes_created` / `idx_saved_created`; `TestTopsUsesIndexes` valida los planes |
 
 - gzip en todas las respuestas textuales (`Vary: Accept-Encoding`).
-- Rails: el rail del usuario son 4 queries (karma, siguiendo, comunidades y sugerencias) y el del sitio 5 (stats en 1 query, top, boards, comunidades y recientes), que usan el home, el post, `/tops` y `/comunidades`; las vistas sin sidebar no consultan ninguno.
+- Rails: el rail del usuario son 4 queries (puntos, siguiendo, comunidades y sugerencias) y el del sitio 5 (stats en 1 query, top usuarios, comunidades y último visitado), que usan el feed, el post, `/tops` y `/comunidades`; las páginas sin rail no consultan ninguno.
 - `MaxOpenConns(1)` en SQLite (evita contención de escritura; WAL permite lecturas concurrentes igual).
 - `last_seen` se escribe con throttle de 60 s por usuario (evita un write por request).
 - Binario único: templates y estáticos embebidos; `data/cdc.db` es el único archivo mutable.
@@ -147,7 +149,7 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 - **Build:** `make build` (genera CSS con Tailwind y compila el binario `./cdc`). Dev: `make dev` recompila y reinicia con `air` al cambiar código, templates o estáticos; tras tocar `web/static/css/input.css` hay que correr `make css` para regenerar el CSS. Docker: `Dockerfile` multi-stage con usuario no root y volumen `/data` para la BD.
 - **Shutdown:** SIGINT/SIGTERM drena requests (timeout 5 s), ejecuta `PRAGMA optimize` y cierra SQLite.
 - **CI:** GitHub Actions corre `go vet`, `go test -race` y `golangci-lint` (govet, staticcheck, ineffassign, unused).
-- **Seed:** solo con `CDC_DEV=1`, idempotente (6 usuarios, 4 comunidades, 15 posts, hilo anidado, votos de comentarios y guardados demo).
+- **Seed:** solo con `CDC_DEV=1`, idempotente (6 usuarios, 4 comunidades, 15 posts, comentarios anidados, votos de comentarios y guardados demo).
 - **Presencia:** online = `last_seen >= now-300`; alimenta el bloque de estadísticas.
 - **Backups:** `sqlite3 data/cdc.db "VACUUM INTO 'backup.db'"` — seguro en caliente con WAL.
 - **Logs:** access log (método, path, duración), errores internos, eventos de registro/seed.
@@ -157,10 +159,12 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 
 Especificado en `docs/design.md` ("tablón": Taringa + Reddit con piel retro 4chan). Tokens azules en `web/static/css/input.css` (`@theme`): fondo `#EFF6FF`, bloque `#DBEAFE`, borde `#93C5FD`, título `#2563EB`, link `#2563EB`, nombre `#117743`, greentext `#789922`, alerta `#AF0A0F`.
 
-Componentes (`@layer components`): `.post`, `.reply` (anidado con indentación), `.row` y `.thread-row` (listas densas), `.catalog-grid/.catalog-item`, `.rank-row`, `.pager` (`[1][2][3]…[N]`), `.vote-btn`, `.quote-link`, `.greentext`, `.thumb`, `.field`, `.select`, `.btn` con `.btn-primary/.btn-following`, `.kind-radio`, y las clases de rango `.rank-novato/.rank-colaborador/.rank-veterano/.rank-leyenda`.
+Componentes (`@layer components`): `.post`, `.comment` (anidado con indentación), `.row` y `.community-post` (listas densas), `.catalog-grid/.catalog-item`, `.rank-row`, `.pager` (`[1][2][3]…[N]`), `.vote-btn`, `.quote-link`, `.greentext`, `.thumb`, `.field`, `.select`, `.btn` con `.btn-primary/.btn-following`, `.kind-radio`, y las clases de rango `.rank-novato/.rank-colaborador/.rank-veterano/.rank-leyenda`.
 
 Reglas: sin sombras ni radius, bordes 1px, base 13px, meta en mono 11px, títulos en azul `#2563EB`. El greentext es decorativo (no cumple AA, documentado); el resto del texto en negro sobre fondos claros sí cumple.
 
+**Layouts:** `Page.Layout` elige el esqueleto (`tablon`, `documento` o `auth`); `base.html` renderiza los rails solo en el tablón y cada página del tablón suma el rail del sitio en su propio `<aside>`. `TestPageLayouts` lo verifica por página.
+
 ## 11. Fuera de alcance (v2)
 
-Imágenes subidas, búsqueda full-text (FTS5), notificaciones, edición/borrado de posts, rate limiting general (hoy solo login/registro), moderación, API JSON pública.
+Imágenes subidas, búsqueda full-text (FTS5), notificaciones, edición/borrado de posts, rate limiting general (hoy login/registro y creación de comunidades), moderación, API JSON pública.

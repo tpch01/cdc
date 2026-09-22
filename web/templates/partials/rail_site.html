@@ -3,10 +3,10 @@
   <details class="sidebar-card" open>
     <summary>estadísticas</summary>
     <ul class="mt-1 space-y-0.5 font-mono text-xs">
-      <li class="flex justify-between"><span>miembros</span><span>{{num .Stats.Members}}</span></li>
-      <li class="flex justify-between"><span>posts</span><span>{{num .Stats.Posts}}</span></li>
-      <li class="flex justify-between"><span>comentarios</span><span>{{num .Stats.Comments}}</span></li>
-      <li class="flex justify-between"><span>online</span><span>{{num .Stats.Online}}</span></li>
+      <li class="flex justify-between"><span>miembros</span><span>{{num .SiteStats.Members}}</span></li>
+      <li class="flex justify-between"><span>posts</span><span>{{num .SiteStats.Posts}}</span></li>
+      <li class="flex justify-between"><span>comentarios</span><span>{{num .SiteStats.Comments}}</span></li>
+      <li class="flex justify-between"><span>online</span><span>{{num .SiteStats.Online}}</span></li>
     </ul>
   </details>
   {{if .TopUsers}}
@@ -16,28 +16,28 @@
       {{range $i, $u := .TopUsers}}
       <li class="flex items-center gap-1">
         <span class="rank-num">{{add $i 1}}</span>
-        <a href="/u/{{$u.Username}}" class="no-underline {{rankClass $u.Karma}}">@{{$u.Username}}</a>
-        <span class="ml-auto">{{num $u.Karma}} pts</span>
+        <a href="/u/{{$u.Username}}" class="no-underline {{rankClass $u.Points}}">@{{$u.Username}}</a>
+        <span class="ml-auto">{{num $u.Points}} {{plural $u.Points "punto" "puntos"}}</span>
       </li>
       {{end}}
     </ol>
     <a href="/tops" class="meta mt-1 inline-block">ver todos »</a>
   </details>
   {{end}}
-  {{if .Boards}}
+  {{if .TopCommunities}}
   <details class="sidebar-card" open>
-    <summary>boards</summary>
+    <summary>comunidades</summary>
     <ul class="mt-1 space-y-0.5 font-mono text-xs">
-      {{range .Boards}}<li class="flex justify-between"><a href="/c/{{.Slug}}" class="no-underline">#{{.Name}}</a><span class="text-tinta/50">{{num .Posts}}</span></li>{{end}}
+      {{range .TopCommunities}}<li class="flex justify-between"><a href="/c/{{.Slug}}" class="no-underline">#{{.Name}}</a><span class="text-tinta/50">{{num .Posts}} {{plural .Posts "post" "posts"}}</span></li>{{end}}
     </ul>
     <a href="/comunidades" class="meta mt-1 inline-block">ver todas »</a>
   </details>
   {{end}}
-  {{if .Recent}}
+  {{if .LastVisited}}
   <details class="sidebar-card" open>
     <summary>último visitado</summary>
     <ul class="mt-1 space-y-0.5 font-mono text-xs">
-      {{range .Recent}}<li class="truncate"><a href="/posts/{{.ID}}" class="no-underline">{{.Title}}</a></li>{{end}}
+      {{range .LastVisited}}<li class="truncate"><a href="/posts/{{.ID}}" class="no-underline">{{.Title}}</a></li>{{end}}
     </ul>
   </details>
   {{end}}

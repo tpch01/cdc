@@ -84,7 +84,7 @@ func TestTopsUsesIndexes(t *testing.T) {
 	}{
 		{"posts todo", func(s *Server) *gorm.DB { return s.topsPostsQuery("todo", 0, 0) }, "idx_posts_popular"},
 		{"posts semana", func(s *Server) *gorm.DB { return s.topsPostsQuery("semana", 1, 0) }, "idx_votes_created"},
-		{"favoritos semana", func(s *Server) *gorm.DB { return s.topsFavoritesQuery("semana", 1, 0) }, "idx_saved_created"},
+		{"favoritos semana", func(s *Server) *gorm.DB { return s.topsSavedQuery("semana", 1, 0) }, "idx_saved_created"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

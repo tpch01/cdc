@@ -4,6 +4,8 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 
 ---
 
+> Los ADR conservan el vocabulario de su momento (board, karma, favorito); el glosario vigente está en `docs/design.md`.
+
 ## ADR-1: Go con net/http stdlib (sin chi/gin/echo)
 
 **Estado:** aceptada
@@ -184,3 +186,23 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 
 **Consecuencias:** Cualquiera con cuenta puede crear comunidades (el sitio es abierto, como los boards de 4chan), sin roles ni dueños: no hay edición, borrado ni moderación, que quedan para v2. El sufijo automático evita colisiones sin interrumpir al usuario, pero puede generar slugs "-2" difíciles de adivinar; si molesta, se puede pasar a un error de "nombre ya en uso" sin migración de datos.
 
+
+## ADR-19: Tres layouts, una cabecera y un vocabulario
+
+**Estado:** aceptada
+
+**Contexto:** Cada página definía su esqueleto (con o sin rail del sitio, con o sin rail del usuario) y su cabecera (título pelado, caja con borde o tarjeta), y la copia mezclaba board/comunidad/categoría, post/tema/hilo, comentario/respuesta, guardados/favoritos y puntos/karma. El ancho del main cambiaba al navegar, el rail del usuario aparecía junto a páginas de texto y `/c/{slug}` consultaba el rail del sitio para descartarlo en el render (queries muertas).
+
+**Decisión:** `Page.Layout` elige uno de tres esqueletos en `base.html`: `tablon` (rail del usuario + main + rail del sitio) para feed, comunidad, post, `/comunidades`, `/tops`, perfil y buscar; `documento` (columna centrada sin rails) para las páginas de información y ajustes; `auth` (sin rails, con aside propio) para login, registro y errores. La cabecera de las vistas del tablón es el componente `.page-head` (título, meta, acciones y tabs) y las vistas conmutables usan `.tabs` con `aria-current`. El vocabulario de la UI es comunidad/post/comentario/guardados/puntos; el código usa `handle<Page>` / `handle<Recurso><Acción>` con el glosario en `docs/design.md`, y `TestPageLayouts` + `TestUIVocabulary` cuidan layout y copia.
+
+**Consecuencias:** El main tiene el mismo ancho en todas las vistas del tablón y cada rail tiene un trabajo asignado (izquierda: tú; derecha: el sitio), a costa de que perfil y buscar paguen las queries del rail del sitio (stats, top usuarios, comunidades y último visitado). Las páginas de información dejan de mostrar el rail del usuario. Cambiar una página de layout es una línea (`p.Layout = …`) y el test avisa si se olvida. Los sinónimos prohibidos fallan en `TestUIVocabulary`, así que el vocabulario deja de derivar.
+
+## ADR-20: `/comunidades` partida en directorio y actividad
+
+**Estado:** aceptada
+
+**Contexto:** La página hacía de tres cosas a la vez: formulario de creación, últimos posts y últimos comentarios (10 filas cada uno) y el directorio completo. El directorio —que es la razón de ser de la página— quedaba enterrado abajo, y el rail repetía lo mismo (destacadas, recientes y otra vez comunidades). Además cada request cargaba las seis listas aunque el visitante solo mirara el directorio.
+
+**Decisión:** Dos vistas con tabs (`?tab=directorio` por defecto y `?tab=actividad`), con el mismo `.page-head` + `.tabs` que el feed, el perfil y `/tops`. El directorio trae crear comunidad y el listado completo con posts, miembros y seguir; la actividad trae últimos posts y últimos comentarios. `renderCommunities` carga solo lo de la vista: destacadas/recientes y el rail del sitio van en ambas, pero la actividad no consulta directorio, contadores de miembros ni follows, y el directorio no consulta actividad. El formulario de creación (y su re-render 422) siguen en el directorio.
+
+**Consecuencias:** El directorio pasa a ser lo primero que se ve y se ahorran queries por request en la vista de actividad. `?tab=` inválido cae en directorio, así que los enlaces viejos a `/comunidades` siguen funcionando. Si la actividad crece, el siguiente paso natural es paginarla o darle página propia; hoy está acotada a 10 + 10.

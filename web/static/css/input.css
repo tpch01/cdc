@@ -71,6 +71,21 @@
   .sidebar-card {
     @apply border border-borde bg-bloque p-2;
   }
+  /* Cabecera de página del tablón: caja con título, meta, acciones y tabs.
+     Todas las vistas de listado la usan para verse igual. */
+  .page-head {
+    @apply border border-borde bg-bloque;
+  }
+  .page-head-bar {
+    @apply flex flex-wrap items-center gap-2 px-2 py-1.5;
+  }
+  .page-head-title {
+    @apply font-mono text-lg font-bold text-titulo;
+  }
+  .page-head .tabs {
+    border: 0;
+    border-top: 1px solid var(--color-borde);
+  }
   .sidebar-card > summary {
     @apply cursor-pointer font-mono text-xs font-bold text-titulo;
     list-style: none;
@@ -172,15 +187,15 @@
   .post-body {
     @apply flex gap-2;
   }
-  .reply {
+  .comment {
     @apply mt-2 border border-borde bg-bloque p-2;
   }
-  .reply .reply {
+  .comment .comment {
     margin-left: min(1rem, 2.5vw);
     border-left: 3px solid var(--color-borde);
   }
-  .reply-depth-1,
-  .reply-depth-3 {
+  .comment-depth-1,
+  .comment-depth-3 {
     background-color: var(--color-white);
   }
   .quote-link {
@@ -190,7 +205,7 @@
      visitados de tarjetas y posts usan el tono hover; botones y tags quedan
      con su propio color. */
   .post a:link:not(.btn):not(.tag),
-  .reply a:link:not(.btn):not(.tag),
+  .comment a:link:not(.btn):not(.tag),
   .sidebar-card a:link:not(.btn):not(.tag),
   .empty a:link:not(.btn) {
     color: var(--color-link-hover);
@@ -247,16 +262,16 @@
   .row-title {
     @apply block font-bold line-clamp-2;
   }
-  .thread-row {
+  .community-post {
     @apply border-b border-borde px-2 py-2;
   }
-  .thread-row:last-child {
+  .community-post:last-child {
     border-bottom: 0;
   }
-  .thread-row:hover {
+  .community-post:hover {
     @apply bg-bloque-hover;
   }
-  .thread-replies {
+  .community-post-comments {
     @apply mt-1 space-y-0.5 font-mono text-[11px];
   }
   .catalog-grid {
@@ -306,10 +321,10 @@
   form:has(#k-long:checked) .kind-long-fields {
     display: block;
   }
-  .board-list {
+  .arrow-list {
     @apply list-none space-y-0.5;
   }
-  .board-list > li::before {
+  .arrow-list > li::before {
     content: "> ";
     color: var(--color-titulo);
     font-family: var(--font-mono);
@@ -318,7 +333,25 @@
 }
 
 /* Temas de paleta (claro): la clase .tema-{id} va en <html>. "azul" es el
-   default de @theme, así que no necesita regla propia. */
+   default de @theme; se repite explícito para que las muestras de /settings
+   puedan usar .tema-azul como cualquier otra paleta. */
+.tema-azul {
+  color-scheme: light;
+  --color-fondo: #EFF6FF;
+  --color-bloque: #DBEAFE;
+  --color-bloque-hover: #BFDBFE;
+  --color-borde: #93C5FD;
+  --color-titulo: #2563EB;
+  --color-link: #2563EB;
+  --color-link-hover: #1D4ED8;
+  --color-visitado: #6D28D9;
+  --color-nombre: #117743;
+  --color-greentext: #789922;
+  --color-alerta: #AF0A0F;
+  --color-exito: #117743;
+  --color-tinta: #000000;
+}
+
 .tema-yotsuba {
   color-scheme: light;
   --color-fondo: #FFFFEE;

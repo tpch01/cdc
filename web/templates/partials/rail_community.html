@@ -6,18 +6,18 @@
     <ul class="mt-2 space-y-0.5 font-mono text-xs">
       <li class="flex justify-between"><span>posts</span><span>{{num .Total}}</span></li>
       <li class="flex justify-between"><span>miembros</span><span>{{num .Members}}</span></li>
-      <li class="flex justify-between"><span>desde</span><span>{{absTime .Community.CreatedAt}}</span></li>
+      <li class="flex justify-between"><span>desde</span><span>{{dateOnly .Community.CreatedAt}}</span></li>
     </ul>
   </div>
   {{if .TopContributors}}
   <details class="sidebar-card" open>
-    <summary>top del board</summary>
+    <summary>top de la comunidad</summary>
     <ol class="mt-1 space-y-0.5 font-mono text-xs">
       {{range $i, $u := .TopContributors}}
       <li class="flex items-center gap-1">
         <span class="rank-num">{{add $i 1}}</span>
-        <a href="/u/{{$u.Username}}" class="no-underline {{rankClass $u.Karma}}">@{{$u.Username}}</a>
-        <span class="ml-auto">{{num $u.Karma}} pts</span>
+        <a href="/u/{{$u.Username}}" class="no-underline {{rankClass $u.Points}}">@{{$u.Username}}</a>
+        <span class="ml-auto">{{num $u.Points}} {{plural $u.Points "punto" "puntos"}}</span>
       </li>
       {{end}}
     </ol>

@@ -125,7 +125,7 @@ func TestSecurityHeadersOnEarlyRejection(t *testing.T) {
 	}
 }
 
-func TestNotFoundKeepsThemeFromCookie(t *testing.T) {
+func TestNotFoundKeepsAppearanceFromCookie(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
 
@@ -143,6 +143,6 @@ func TestNotFoundKeepsThemeFromCookie(t *testing.T) {
 	}
 	html := string(body)
 	if !strings.Contains(html, `data-tema="yotsuba"`) || !strings.Contains(html, `data-theme="oscuro"`) {
-		t.Fatalf("la 404 debería conservar el tema de las cookies; body: %.300s", html)
+		t.Fatalf("la 404 debería conservar la paleta y el modo de las cookies; body: %.300s", html)
 	}
 }

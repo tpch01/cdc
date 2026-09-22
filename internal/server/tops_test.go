@@ -2,6 +2,8 @@ package server_test
 
 import (
 	"io"
+	stdhttp "net/http"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -67,12 +69,12 @@ func TestTopsTodoKeepsHistoricalOrder(t *testing.T) {
 	if strings.Index(html, "el más puntudo") > strings.Index(html, "el menos puntudo") {
 		t.Fatal("tops debería ordenar por puntos desc")
 	}
-	if !strings.Contains(html, "50 pts") {
+	if !strings.Contains(html, "50 puntos") {
 		t.Fatal("tops debería mostrar los puntos del post")
 	}
 }
 
-func TestTopsFavoritesRanksBySavesInWindow(t *testing.T) {
+func TestTopsSavedRanksBySavesInWindow(t *testing.T) {
 	s, gdb := newTestServer(t)
 	c, ts := newClient(t, s)
 	au := seedUser(t, gdb, "autor")
@@ -115,7 +117,31 @@ func TestTopsFavoritesRanksBySavesInWindow(t *testing.T) {
 	}
 }
 
-func TestTopsCategoriesRankByPostsInWindow(t *testing.T) {
+// Los contadores con palabra se pluralizan: "1 punto", nunca "1 puntos".
+func TestTopsSingularCounts(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	au := seedUser(t, gdb, "unopunto")
+	com := models.Community{Slug: "solo", Name: "Solo", CreatedAt: models.Now()}
+	if err := gdb.Create(&com).Error; err != nil {
+		t.Fatal(err)
+	}
+	id := seedPost(t, gdb, au, "long", "único post", "contenido", 1, 1)
+	gdb.Model(&models.Post{}).Where("id = ?", id).Update("community_id", com.ID)
+
+	html := getBody(t, c, ts+"/tops")
+	if !regexp.MustCompile(`1 punto($|[^s])`).MatchString(html) {
+		t.Error("/tops debería decir 1 punto en singular")
+	}
+	if !regexp.MustCompile(`1 post($|[^s])`).MatchString(html) {
+		t.Error("/tops debería decir 1 post en singular")
+	}
+	if strings.Contains(html, "1 puntos") || strings.Contains(html, "1 posts") {
+		t.Error("/tops no debería decir 1 puntos ni 1 posts")
+	}
+}
+
+func TestTopsCommunitiesRankByPostsInWindow(t *testing.T) {
 	s, gdb := newTestServer(t)
 	c, ts := newClient(t, s)
 	au := seedUser(t, gdb, "autor")
@@ -151,5 +177,35 @@ func TestTopsCategoriesRankByPostsInWindow(t *testing.T) {
 	}
 	if strings.Index(html, "#Activa") > strings.Index(html, "#Tranquila") {
 		t.Fatal("categorías debería ordenar por cantidad de posts del período")
+	}
+}
+
+func TestTopsPage(t *testing.T) {
+	s, gdb := newTestServer(t)
+	au := seedUser(t, gdb, "topautor")
+	seedPost(t, gdb, au, "short", "", "el más puntudo", 1, 50)
+	seedPost(t, gdb, au, "short", "", "el menos puntudo", 2, 1)
+
+	c, ts := newClient(t, s)
+	res, err := c.Get(ts + "/tops")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusOK {
+		t.Fatalf("tops: status=%d", res.StatusCode)
+	}
+	html := string(body)
+	if !strings.Contains(html, "el más puntudo") || !strings.Contains(html, "@topautor") {
+		t.Fatal("tops debería listar posts y usuarios")
+	}
+	if strings.Index(html, "el más puntudo") > strings.Index(html, "el menos puntudo") {
+		t.Fatal("tops debería ordenar por puntos desc")
+	}
+	for _, want := range []string{`href="/tops?periodo=semana"`, "estadísticas", "top usuarios"} {
+		if !strings.Contains(html, want) {
+			t.Fatalf("tops debería mostrar %q (período + rail del sitio); body: %.300s", want, html)
+		}
 	}
 }

@@ -1,51 +1,58 @@
 {{define "content"}}
-<div class="post mb-3">
-  <div class="flex items-start gap-3">
-    <img class="thumb" src="{{avatar .Profile.Username}}" width="48" height="48" alt="">
-    <div class="min-w-0">
-      <h1 class="text-base {{rankClass .Karma}}">@{{.Profile.Username}} <span class="text-xs font-normal text-tinta/70">· {{rank .Karma}} · karma: {{num .Karma}}</span></h1>
-      {{if .Profile.Bio}}<p class="text-xs mt-1">{{.Profile.Bio}}</p>{{end}}
-      <p class="meta mt-1">posts: {{num .Stats.Posts}} · comentarios: {{num .Stats.Comments}} · seguidores: {{num .Stats.Followers}} · siguiendo: {{num .Stats.Following}} · en cdc desde {{absTime .Profile.CreatedAt}}</p>
+<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
+  <div class="order-1 min-w-0 space-y-3 lg:order-none">
+    <div class="page-head">
+      <div class="page-head-bar items-start gap-3">
+        <img class="thumb" src="{{avatar .Profile.Username}}" width="48" height="48" alt="">
+        <div class="min-w-0">
+          <h1 class="text-base {{rankClass .Points}}">@{{.Profile.Username}} <span class="text-xs font-normal text-tinta/70">· {{rank .Points}} · {{num .Points}} {{plural .Points "punto" "puntos"}}</span></h1>
+          {{if .Profile.Bio}}<p class="text-xs mt-1">{{.Profile.Bio}}</p>{{end}}
+          <p class="meta mt-1">posts: {{num .Stats.Posts}} · comentarios: {{num .Stats.Comments}} · seguidores: {{num .Stats.Followers}} · siguiendo: {{num .Stats.Following}} · en cdc desde {{dateOnly .Profile.CreatedAt}}</p>
+        </div>
+        <span class="ml-auto">{{template "follow_button" dict "Username" .Profile.Username "Me" (not (eq .User nil)) "IsSelf" .IsSelf "Following" .Following "CSRF" $.CSRF}}</span>
+      </div>
+      <nav class="tabs" aria-label="secciones del perfil">
+        {{range .Tabs}}<a href="{{.URL}}" class="tab {{if .Active}}tab-active{{end}}" {{if .Active}}aria-current="page"{{end}}>{{.Label}}</a>{{end}}
+      </nav>
     </div>
-    <span class="ml-auto">{{template "follow_button" dict "Username" .Profile.Username "Me" (not (eq .User nil)) "IsSelf" .IsSelf "Following" .Following "CSRF" $.CSRF}}</span>
+    {{if eq .ActiveTab "overview"}}
+    <section>
+      <div class="mb-1 flex items-baseline justify-between">
+        <h2 class="font-mono text-sm">posts</h2>
+        <a href="/u/{{.Profile.Username}}?tab=submitted" class="meta">ver todos »</a>
+      </div>
+      <div class="border border-borde bg-white">
+        {{range .Posts}}{{template "post_row" dict "Post" . "User" $.User "CSRF" $.CSRF "Ctx" "feed"}}
+        {{else}}<p class="empty border-0">todavía no publicó nada</p>{{end}}
+      </div>
+    </section>
+    <section>
+      <div class="mb-1 flex items-baseline justify-between">
+        <h2 class="font-mono text-sm">comentarios</h2>
+        <a href="/u/{{.Profile.Username}}?tab=comments" class="meta">ver todos »</a>
+      </div>
+      {{range .Comments}}{{template "profile_comment" .}}
+      {{else}}<p class="empty">todavía no comentó nada</p>{{end}}
+    </section>
+    {{else if eq .ActiveTab "comments"}}
+    <div>
+      {{range .Comments}}{{template "profile_comment" .}}
+      {{else}}<p class="empty">todavía no comentó nada</p>{{end}}
+    </div>
+    {{template "pager" .}}
+    {{else}}
+    {{$ctx := "feed"}}
+    {{if eq .ActiveTab "hidden"}}{{$ctx = "hidden"}}{{end}}
+    {{if eq .ActiveTab "saved"}}{{$ctx = "saved"}}{{end}}
+    <div class="border border-borde bg-white">
+      {{range .Posts}}{{template "post_row" dict "Post" . "User" $.User "CSRF" $.CSRF "Ctx" $ctx}}
+      {{else}}<p class="empty border-0">{{if eq $.ActiveTab "upvoted"}}todavía no votó a favor de nada{{else if eq $.ActiveTab "downvoted"}}todavía no votó en contra de nada{{else if eq $.ActiveTab "hidden"}}todavía no ocultó nada{{else if eq $.ActiveTab "saved"}}todavía no guardó nada{{else}}todavía no publicó nada{{end}}</p>{{end}}
+    </div>
+    {{template "pager" .}}
+    {{end}}
   </div>
+  <aside class="order-2 space-y-3 lg:order-none lg:sticky lg:top-14 lg:self-start">
+    {{template "rail_site" .}}
+  </aside>
 </div>
-<nav class="tabs mb-3" aria-label="secciones del perfil">
-  {{range .Tabs}}<a href="{{.URL}}" class="tab {{if .Active}}tab-active{{end}}" {{if .Active}}aria-current="page"{{end}}>{{.Label}}</a>{{end}}
-</nav>
-{{if eq .ActiveTab "overview"}}
-<section class="mb-3">
-  <div class="mb-1 flex items-baseline justify-between">
-    <h2 class="font-mono text-sm">posts</h2>
-    <a href="/u/{{.Profile.Username}}?tab=submitted" class="meta">ver todos »</a>
-  </div>
-  <div class="border border-borde bg-white">
-    {{range .Posts}}{{template "post_row" dict "Post" . "User" $.User "CSRF" $.CSRF "Ctx" "feed"}}
-    {{else}}<p class="empty border-0">no publicó nada todavía</p>{{end}}
-  </div>
-</section>
-<section>
-  <div class="mb-1 flex items-baseline justify-between">
-    <h2 class="font-mono text-sm">comentarios</h2>
-    <a href="/u/{{.Profile.Username}}?tab=comments" class="meta">ver todos »</a>
-  </div>
-  {{range .Comments}}{{template "profile_comment" .}}
-  {{else}}<p class="empty">no comentó nada todavía</p>{{end}}
-</section>
-{{else if eq .ActiveTab "comments"}}
-<div class="mb-3">
-  {{range .Comments}}{{template "profile_comment" .}}
-  {{else}}<p class="empty">no comentó nada todavía</p>{{end}}
-</div>
-{{template "pager" .}}
-{{else}}
-{{$ctx := "feed"}}
-{{if eq .ActiveTab "hidden"}}{{$ctx = "hidden"}}{{end}}
-{{if eq .ActiveTab "saved"}}{{$ctx = "saved"}}{{end}}
-<div class="border border-borde bg-white">
-  {{range .Posts}}{{template "post_row" dict "Post" . "User" $.User "CSRF" $.CSRF "Ctx" $ctx}}
-  {{else}}<p class="empty border-0">{{if eq $.ActiveTab "upvoted"}}no votó nada todavía{{else if eq $.ActiveTab "downvoted"}}no votó en contra de nada{{else if eq $.ActiveTab "hidden"}}no ocultó nada{{else if eq $.ActiveTab "saved"}}no guardó nada{{else}}no publicó nada todavía{{end}}</p>{{end}}
-</div>
-<div class="mt-3">{{template "pager" .}}</div>
-{{end}}
 {{end}}

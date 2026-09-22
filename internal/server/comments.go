@@ -12,7 +12,7 @@ import (
 
 const maxCommentLen = 1000
 
-func (s *Server) handleComment(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handleCommentCreate(w http.ResponseWriter, r *http.Request) {
 	user := ctxUser(r)
 	if user == nil {
 		http.Error(w, "inicia sesión", http.StatusUnauthorized)
@@ -70,14 +70,14 @@ func (s *Server) handleComment(w http.ResponseWriter, r *http.Request) {
 	)
 }
 
-// commentsForPost arma el árbol de respuestas con autor, karma y mi voto.
-func (s *Server) commentsForPost(postID uint, uid uint) ([]*CommentView, error) {
+// commentsForPost arma el árbol de comentarios con autor, puntos y mi voto.
+func (s *Server) commentsForPost(postID uint, uid uint) ([]*CommentNode, error) {
 	var comments []models.Comment
 	if err := s.db.Where("post_id = ?", postID).Order("created_at ASC, id ASC").Find(&comments).Error; err != nil {
 		return nil, err
 	}
 	if len(comments) == 0 {
-		return []*CommentView{}, nil
+		return []*CommentNode{}, nil
 	}
 	authorIDs := make([]uint, 0, len(comments))
 	commentIDs := make([]uint, 0, len(comments))
@@ -89,7 +89,7 @@ func (s *Server) commentsForPost(postID uint, uid uint) ([]*CommentView, error) 
 	if err != nil {
 		return nil, err
 	}
-	karma, err := s.karmaByUser(authorIDs)
+	points, err := s.pointsByUser(authorIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -103,17 +103,17 @@ func (s *Server) commentsForPost(postID uint, uid uint) ([]*CommentView, error) 
 			myVotes[v.CommentID] = v.Value
 		}
 	}
-	views := make(map[uint]*CommentView, len(comments))
+	views := make(map[uint]*CommentNode, len(comments))
 	for _, c := range comments {
-		views[c.ID] = &CommentView{
+		views[c.ID] = &CommentNode{
 			ID: c.ID, ParentID: c.ParentID,
 			Content: c.Content, Points: c.Points, CreatedAt: c.CreatedAt,
 			AuthorUsername: authors[c.AuthorID].Username,
-			AuthorKarma:    karma[c.AuthorID],
+			AuthorPoints:   points[c.AuthorID],
 			MyVote:         myVotes[c.ID],
 		}
 	}
-	roots := make([]*CommentView, 0)
+	roots := make([]*CommentNode, 0)
 	for _, c := range comments {
 		cv := views[c.ID]
 		if cv.ParentID != nil {

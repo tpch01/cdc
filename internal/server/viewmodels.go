@@ -2,6 +2,15 @@ package server
 
 import "cdc/internal/models"
 
+// Layouts de base.html. Toda página elige uno; el default de los handlers es
+// el tablón (rails + contenido), y los documentos y la autenticación se
+// marcan explícitamente.
+const (
+	layoutTablon    = "tablon"
+	layoutDocumento = "documento"
+	layoutAuth      = "auth"
+)
+
 type Page struct {
 	Title       string
 	User        *models.User
@@ -10,17 +19,20 @@ type Page struct {
 	Description string
 	OGType      string
 	Nav         string
-	Theme       string
-	Tema        string
-	Temas       []string
+	ThemeMode   string
+	Palette     string
+	Palettes    []string
+	// Layout elige el esqueleto de base.html: tablón (rail tuyo + contenido +
+	// rail del sitio), documento (columna centrada, sin rails) o auth (login,
+	// registro y errores, que traen su propio aside).
+	Layout string
 	Sidebar
-	HideSidebar bool
 }
 
-type FeedPost struct {
+type PostView struct {
 	models.Post
 	AuthorUsername string
-	AuthorKarma    int64
+	AuthorPoints   int64
 	CommunitySlug  string
 	CommunityName  string
 	CommentCount   int64
@@ -38,50 +50,50 @@ type Stats struct {
 
 type UserWithPoints struct {
 	models.User
-	Karma int64
+	Points int64
 }
 
-type RecentView struct {
+type VisitedPost struct {
 	ID    uint
 	Title string
 }
 
 type Sidebar struct {
-	MeKarma        int64
+	MePoints       int64
 	FollowingUsers []models.User
 	MyCommunities  []models.Community
 	Suggestions    []models.User
-	Stats          Stats
+	SiteStats      Stats
 	TopUsers       []UserWithPoints
-	Boards         []CommunityView
-	Recent         []RecentView
+	TopCommunities []CommunityView
+	LastVisited    []VisitedPost
 }
 
 type FeedData struct {
 	Page
 	Tab        string
-	Posts      []FeedPost
+	Posts      []PostView
 	Pagination Pagination
 }
 
-type CommentView struct {
+type CommentNode struct {
 	ID             uint
 	ParentID       *uint
 	Content        string
 	Points         int
 	CreatedAt      int64
 	AuthorUsername string
-	AuthorKarma    int64
+	AuthorPoints   int64
 	MyVote         int
-	Children       []*CommentView
+	Children       []*CommentNode
 }
 
 type PostData struct {
 	Page
-	Post         FeedPost
+	Post         PostView
 	CommentCount int64
-	Tree         []*CommentView
-	ReplyTo      uint
+	Tree         []*CommentNode
+	ParentID     uint
 	Quote        string
 }
 
@@ -95,7 +107,7 @@ type SearchData struct {
 	Page
 	TooShort   bool
 	Users      []models.User
-	Posts      []FeedPost
+	Posts      []PostView
 	Pagination Pagination
 }
 
@@ -106,27 +118,29 @@ type CommunityView struct {
 	Following bool
 }
 
-type ReplyView struct {
+type CommentView struct {
 	ID             uint
 	PostID         uint
 	PostTitle      string
 	CommunitySlug  string
 	CommunityName  string
 	AuthorUsername string
+	AuthorPoints   int64
 	Content        string
 	CreatedAt      int64
 }
 
 type CommunitiesData struct {
 	Page
+	Tab               string
 	Communities       []CommunityView
 	Featured          []CommunityView
 	RecentCommunities []CommunityView
-	LastTopics        []FeedPost
-	LastReplies       []ReplyView
-	CreateName        string
-	CreateDesc        string
-	CreateErr         string
+	LastPosts         []PostView
+	LastComments      []CommentView
+	FormName          string
+	FormDesc          string
+	FormErr           string
 }
 
 type CommentPreview struct {
@@ -135,9 +149,9 @@ type CommentPreview struct {
 	Content        string
 }
 
-type ThreadView struct {
-	FeedPost
-	LastReplies []CommentPreview
+type CommunityPost struct {
+	PostView
+	LastComments []CommentPreview
 }
 
 type CommunityData struct {
@@ -146,11 +160,11 @@ type CommunityData struct {
 	Total           int64
 	Members         int64
 	Following       bool
-	Vista           string
-	Threads         []ThreadView
+	View            string
+	Posts           []CommunityPost
 	Pagination      Pagination
 	TopContributors []UserWithPoints
-	PostErr         string
+	ComposerErr     string
 }
 
 type ProfileStats struct {
@@ -183,11 +197,11 @@ type ProfileComment struct {
 type ProfileData struct {
 	Page
 	Profile    *models.User
-	Karma      int64
+	Points     int64
 	Stats      ProfileStats
 	Tabs       []ProfileTab
 	ActiveTab  string
-	Posts      []FeedPost
+	Posts      []PostView
 	Comments   []ProfileComment
 	Pagination Pagination
 	IsSelf     bool
@@ -195,12 +209,12 @@ type ProfileData struct {
 }
 
 type TopsPost struct {
-	FeedPost
+	PostView
 	Score int64
 }
 
-type TopsFavorite struct {
-	FeedPost
+type TopsSaved struct {
+	PostView
 	Saves int64
 }
 
@@ -218,12 +232,12 @@ type PeriodTab struct {
 
 type TopsData struct {
 	Page
-	Periodo    string
-	Periodos   []PeriodTab
-	Posts      []TopsPost
-	Favorites  []TopsFavorite
-	Categories []CommunityRank
-	Users      []UserWithPoints
+	Period      string
+	Periods     []PeriodTab
+	Posts       []TopsPost
+	Saved       []TopsSaved
+	Communities []CommunityRank
+	Users       []UserWithPoints
 }
 
 type ErrorData struct {
@@ -261,12 +275,12 @@ type followCommunityData struct {
 	CSRF      string
 }
 
-type saveButtonData struct {
+type postSaveData struct {
 	PostID uint
 	Saved  bool
 }
 
-type hideButtonData struct {
+type postHideData struct {
 	PostID uint
 	Hidden bool
 }

@@ -1,14 +1,14 @@
 {{define "content"}}
 <h1 class="font-mono text-lg mb-2">ajustes</h1>
 <div class="post p-0">
-  <div class="post-titlebar">cdc. — apariencia</div>
   <form method="post" action="/settings" class="space-y-3 p-2">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <fieldset>
-      <legend class="meta mb-1">tema</legend>
-      {{range .Temas}}
+      <legend class="meta mb-1">paleta</legend>
+      {{range .Palettes}}
       <label class="flex items-center gap-2 font-mono text-xs">
-        <input type="radio" name="tema" value="{{.}}" {{if eq $.Tema .}}checked{{end}}>
+        <input type="radio" name="tema" value="{{.}}" {{if eq $.Palette .}}checked{{end}}>
+        <span class="tema-{{.}} inline-block h-3.5 w-6 shrink-0 border border-borde bg-fondo"></span>
         {{.}}
       </label>
       {{end}}
@@ -16,15 +16,15 @@
     <fieldset>
       <legend class="meta mb-1">modo</legend>
       <label class="flex items-center gap-2 font-mono text-xs">
-        <input type="radio" name="theme" value="auto" {{if eq .Theme "auto"}}checked{{end}}>
+        <input type="radio" name="theme" value="auto" {{if eq .ThemeMode "auto"}}checked{{end}}>
         automático (según el sistema)
       </label>
       <label class="flex items-center gap-2 font-mono text-xs">
-        <input type="radio" name="theme" value="claro" {{if eq .Theme "claro"}}checked{{end}}>
+        <input type="radio" name="theme" value="claro" {{if eq .ThemeMode "claro"}}checked{{end}}>
         claro
       </label>
       <label class="flex items-center gap-2 font-mono text-xs">
-        <input type="radio" name="theme" value="oscuro" {{if eq .Theme "oscuro"}}checked{{end}}>
+        <input type="radio" name="theme" value="oscuro" {{if eq .ThemeMode "oscuro"}}checked{{end}}>
         oscuro
       </label>
     </fieldset>

@@ -1,29 +1,40 @@
 {{define "content"}}
-<h1 class="font-mono text-lg mb-2">buscar{{if .Query}}: "{{.Query}}"{{end}}</h1>
-{{if .TooShort}}
-<p class="empty">ingresa al menos 2 caracteres para buscar</p>
-{{else}}
-<section class="border border-borde bg-bloque p-2 mb-3">
-  <h2 class="font-mono text-sm mb-1">usuarios</h2>
-  <ul class="space-y-0.5 font-mono text-xs">
-    {{range .Users}}
-    <li class="flex items-center gap-2">
-      <img class="thumb" src="{{avatar .Username}}" width="20" height="20" alt="">
-      <a href="/u/{{.Username}}" class="font-bold no-underline">@{{.Username}}</a>
-      {{if .Bio}}<span class="text-tinta/70 truncate">{{.Bio}}</span>{{end}}
-    </li>
+<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
+  <div class="order-1 min-w-0 space-y-3 lg:order-none">
+    <div class="page-head">
+      <div class="page-head-bar">
+        <h1 class="page-head-title">buscar{{if .Query}}: «{{.Query}}»{{end}}</h1>
+      </div>
+    </div>
+    {{if .TooShort}}
+    <p class="empty">ingresá al menos 2 caracteres para buscar</p>
     {{else}}
-    <li class="text-tinta/70">sin resultados</li>
+    <section class="border border-borde bg-bloque p-2">
+      <h2 class="font-mono text-sm mb-1">usuarios</h2>
+      <ul class="space-y-0.5 font-mono text-xs">
+        {{range .Users}}
+        <li class="flex items-center gap-2">
+          <img class="thumb" src="{{avatar .Username}}" width="20" height="20" alt="">
+          <a href="/u/{{.Username}}" class="font-bold no-underline">@{{.Username}}</a>
+          {{if .Bio}}<span class="text-tinta/70 truncate">{{.Bio}}</span>{{end}}
+        </li>
+        {{else}}
+        <li class="text-tinta/70">sin resultados</li>
+        {{end}}
+      </ul>
+    </section>
+    <section>
+      <h2 class="font-mono text-sm mb-1">posts</h2>
+      <div class="border border-borde bg-white">
+        {{range .Posts}}{{template "post_row" dict "Post" . "User" $.User "CSRF" $.CSRF "Ctx" "feed"}}
+        {{else}}<p class="empty border-0">sin resultados</p>{{end}}
+      </div>
+    </section>
+    {{template "pager" .}}
     {{end}}
-  </ul>
-</section>
-<section class="mb-3">
-  <h2 class="font-mono text-sm mb-1">posts</h2>
-  <div class="border border-borde bg-white">
-    {{range .Posts}}{{template "post_row" dict "Post" . "User" $.User "CSRF" $.CSRF "Ctx" "feed"}}
-    {{else}}<p class="empty border-0">sin resultados</p>{{end}}
   </div>
-</section>
-{{template "pager" .}}
-{{end}}
+  <aside class="order-2 space-y-3 lg:order-none lg:sticky lg:top-14 lg:self-start">
+    {{template "rail_site" .}}
+  </aside>
+</div>
 {{end}}

@@ -44,7 +44,7 @@ CREATE TABLE posts (
     content         TEXT NOT NULL,
     community_id    INTEGER REFERENCES communities(id) ON DELETE SET NULL,
     points          INTEGER NOT NULL DEFAULT 0,      -- denormalizado (ADR-4)
-    last_comment_at INTEGER NOT NULL DEFAULT 0,      -- bump del tab "activos" y boards
+    last_comment_at INTEGER NOT NULL DEFAULT 0,      -- bump del tab "activos" y comunidades
     created_at      INTEGER NOT NULL
 );
 
@@ -75,7 +75,7 @@ CREATE TABLE comments (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     post_id    INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
     author_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    parent_id  INTEGER REFERENCES comments(id) ON DELETE CASCADE,  -- árbol de respuestas
+    parent_id  INTEGER REFERENCES comments(id) ON DELETE CASCADE,  -- árbol de comentarios
     content    TEXT NOT NULL CHECK (length(content) <= 1000),
     points     INTEGER NOT NULL DEFAULT 0,        -- denormalizado (votos de comentario)
     created_at INTEGER NOT NULL
@@ -116,17 +116,17 @@ Notas:
 ```sql
 CREATE INDEX idx_posts_created ON posts(created_at DESC, id DESC);      -- feed "recientes", perfil
 CREATE INDEX idx_posts_popular ON posts(points DESC, id DESC);          -- feed "destacados" y /tops
-CREATE INDEX idx_posts_bump    ON posts(last_comment_at DESC, id DESC); -- feed "activos" y boards
+CREATE INDEX idx_posts_bump    ON posts(last_comment_at DESC, id DESC); -- feed "activos" y comunidades
 CREATE INDEX idx_posts_author  ON posts(author_id, created_at DESC);    -- perfil de usuario
 CREATE INDEX idx_posts_comm    ON posts(community_id, created_at DESC); -- página de comunidad
-CREATE INDEX idx_posts_comm_bump ON posts(community_id, last_comment_at DESC, id DESC); -- boards (orden por bump)
+CREATE INDEX idx_posts_comm_bump ON posts(community_id, last_comment_at DESC, id DESC); -- comunidades (orden por bump)
 CREATE INDEX idx_votes_user    ON votes(user_id);                       -- "mis votos" / reversión
 CREATE INDEX idx_votes_created ON votes(created_at DESC, post_id, value); -- tops por período: votos de la ventana (ADR-17)
 CREATE INDEX idx_follows_followee ON follows(followee_id);              -- contador de seguidores
-CREATE INDEX idx_comments_post ON comments(post_id, created_at);         -- hilo de respuestas
+CREATE INDEX idx_comments_post ON comments(post_id, created_at);         -- árbol de comentarios
 CREATE INDEX idx_comments_author ON comments(author_id, created_at DESC, id DESC); -- comentarios del perfil y su conteo
 CREATE INDEX idx_saved_user ON saved_posts(user_id, created_at DESC);   -- pestaña guardados
-CREATE INDEX idx_saved_created ON saved_posts(created_at DESC, post_id); -- tops de favoritos por período (ADR-17)
+CREATE INDEX idx_saved_created ON saved_posts(created_at DESC, post_id); -- tops de guardados por período (ADR-17)
 CREATE INDEX idx_hidden_user ON hidden_posts(user_id, created_at DESC); -- pestaña ocultos y filtros
 ```
 
@@ -150,11 +150,11 @@ En todos los casos: `UPDATE posts/comments SET points = points + delta WHERE id 
 
 ## 4b. Guardados y ocultos
 
-`handleSave` y `handleHide` (internal/server/saves.go) también usan transacciones con `toggleRow`: crean o borran la fila en `saved_posts`/`hidden_posts` (el create usa `ON CONFLICT DO NOTHING`, idempotente ante requests simultáneos). Ocultar además excluye el post de feeds, boards y búsqueda mediante `posts.id NOT IN (SELECT post_id FROM hidden_posts WHERE user_id = ?)`. El estado se resuelve por lote en `enrich`.
+`handlePostSave` y `handlePostHide` (internal/server/saves.go) también usan transacciones con `toggleRow`: crean o borran la fila en `saved_posts`/`hidden_posts` (el create usa `ON CONFLICT DO NOTHING`, idempotente ante requests simultáneos). Ocultar además excluye el post de feeds, comunidades y búsqueda mediante `posts.id NOT IN (SELECT post_id FROM hidden_posts WHERE user_id = ?)`. El estado se resuelve por lote en `enrich`.
 
 ## 5. Paginación numerada
 
-Decisión en **ADR-9**. `feedQuery` usa `LIMIT 20 OFFSET (pagina-1)*20` + `COUNT(*)` por tab; los boards hacen lo mismo filtrando por `community_id` y ordenando por `last_comment_at DESC`.
+Decisión en **ADR-9**. `feedQuery` usa `LIMIT 20 OFFSET (pagina-1)*20` + `COUNT(*)` por tab; las comunidades hacen lo mismo filtrando por `community_id` y ordenando por `last_comment_at DESC`.
 
 - **Recientes:** `ORDER BY created_at DESC, id DESC`.
 - **Destacados:** `ORDER BY points DESC, id DESC`.
@@ -182,4 +182,4 @@ Para v2 (cuando haya datos reales en producción):
 
 ## 8. Seed
 
-`db.Seed` solo corre con `CDC_DEV=1` (ADR-14) y es idempotente (no-op si ya hay usuarios): 6 usuarios demo (contraseña `demo1234`, con `last_seen` reciente), 4 comunidades, 15 posts mixtos, 14 votos, 4 follows, 5 comentarios (incluye una respuesta anidada con quotelink) y 4 votos de comentarios. Al final **recalcula** `posts.points`, `comments.points` y `posts.last_comment_at` para garantizar consistencia de los datos denormalizados.
+`db.Seed` solo corre con `CDC_DEV=1` (ADR-14) y es idempotente (no-op si ya hay usuarios): 6 usuarios demo (contraseña `demo1234`, con `last_seen` reciente), 4 comunidades, 15 posts mixtos, 14 votos, 4 follows, 5 comentarios (incluye uno anidado con quotelink) y 4 votos de comentarios. Al final **recalcula** `posts.points`, `comments.points` y `posts.last_comment_at` para garantizar consistencia de los datos denormalizados.
