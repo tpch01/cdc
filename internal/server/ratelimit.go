@@ -20,7 +20,20 @@ const (
 	// tope es holgado para una persona y corta el martilleo automatizado.
 	searchLimitWindow = time.Minute
 	searchLimitMax    = 90
+
+	messageLimitWindow = time.Hour
+	messageLimitMax    = 20
 )
+
+func (s *Server) withMessageRateLimit(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !s.messageLimit.allow(s.clientIP(r), time.Now()) {
+			http.Error(w, "demasiados mensajes seguidos, esperá un momento", http.StatusTooManyRequests)
+			return
+		}
+		next(w, r)
+	}
+}
 
 func (s *Server) withSearchRateLimit(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {

@@ -1,0 +1,126 @@
+package server_test
+
+import (
+	stdhttp "net/http"
+	"net/url"
+	"strings"
+	"testing"
+
+	"cdc/internal/models"
+)
+
+// sendMessage manda un mensaje y devuelve el status.
+func sendMessage(t *testing.T, c *stdhttp.Client, ts, token, to, body string) int {
+	t.Helper()
+	res, err := c.PostForm(ts+"/mensajes/"+to, url.Values{"body": {body}, "csrf": {token}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	return res.StatusCode
+}
+
+func TestMessagesSendAndConversation(t *testing.T) {
+	s, gdb := newTestServer(t)
+	cA, ts, tokA, _ := loginUser(t, s, gdb, "ana")
+	cB, _, _, _ := loginUser(t, s, gdb, "beto")
+
+	if st := sendMessage(t, cA, ts, tokA, "beto", "hola beto"); st != stdhttp.StatusSeeOther {
+		t.Fatalf("enviar: status=%d", st)
+	}
+
+	// Beto ve el mensaje como no leído en su bandeja y en el badge.
+	home := getBody(t, cB, ts+"/")
+	if !strings.Contains(home, "mensajes <b>1</b>") {
+		t.Fatalf("el header de beto debería mostrar 1 mensaje sin leer; body: %.300s", home)
+	}
+	inbox := getBody(t, cB, ts+"/mensajes")
+	if !strings.Contains(inbox, "@ana") || !strings.Contains(inbox, "1 sin leer") || !strings.Contains(inbox, "hola beto") {
+		t.Fatalf("la bandeja debería listar la conversación; body: %.400s", inbox)
+	}
+
+	// Abrir la conversación la marca leída.
+	conv := getBody(t, cB, ts+"/mensajes/ana")
+	if !strings.Contains(conv, "hola beto") || !strings.Contains(conv, `action="/mensajes/ana"`) {
+		t.Fatalf("la conversación debería mostrar el mensaje y el composer; body: %.400s", conv)
+	}
+	after := getBody(t, cB, ts+"/")
+	if strings.Contains(after, "mensajes <b>") {
+		t.Fatal("al abrir la conversación los mensajes deberían quedar leídos")
+	}
+}
+
+func TestConversationShowsBothSides(t *testing.T) {
+	s, gdb := newTestServer(t)
+	cA, ts, tokA, _ := loginUser(t, s, gdb, "ana")
+	_, _, tokB, _ := loginUser(t, s, gdb, "beto")
+	cB, tsB := newClient(t, s)
+	loginAs(t, cB, tsB, "beto", "clave12345")
+
+	if st := sendMessage(t, cA, ts, tokA, "beto", "mensaje de ana"); st != stdhttp.StatusSeeOther {
+		t.Fatalf("ana: status=%d", st)
+	}
+	if st := sendMessage(t, cB, tsB, tokB, "ana", "respuesta de beto"); st != stdhttp.StatusSeeOther {
+		t.Fatalf("beto: status=%d", st)
+	}
+	conv := getBody(t, cA, ts+"/mensajes/beto")
+	if !strings.Contains(conv, "mensaje de ana") || !strings.Contains(conv, "respuesta de beto") {
+		t.Fatalf("la conversación debería mostrar los dos mensajes; body: %.400s", conv)
+	}
+	if strings.Index(conv, "mensaje de ana") > strings.Index(conv, "respuesta de beto") {
+		t.Error("los mensajes deberían leerse del más viejo al más nuevo")
+	}
+}
+
+func TestMessagesReject(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts, token, _ := loginUser(t, s, gdb, "ana")
+	loginUser(t, s, gdb, "beto")
+
+	// Vacío y demasiado largo (el tope son 1.000 caracteres).
+	if st := sendMessage(t, c, ts, token, "beto", "   "); st != stdhttp.StatusUnprocessableEntity {
+		t.Fatalf("mensaje vacío: status=%d", st)
+	}
+	if st := sendMessage(t, c, ts, token, "beto", strings.Repeat("x", 1001)); st != stdhttp.StatusUnprocessableEntity {
+		t.Fatalf("mensaje largo: status=%d", st)
+	}
+	// A uno mismo y a un usuario inexistente.
+	if st := sendMessage(t, c, ts, token, "ana", "hola yo"); st != stdhttp.StatusBadRequest {
+		t.Fatalf("auto-mensaje: status=%d", st)
+	}
+	var n int64
+	gdb.Model(&models.Message{}).Count(&n)
+	if n != 0 {
+		t.Fatalf("no debería haberse guardado ningún mensaje, hay %d", n)
+	}
+}
+
+func TestMessagesRequireLogin(t *testing.T) {
+	s, _ := newTestServer(t)
+	c, ts := newClient(t, s)
+	for _, path := range []string{"/mensajes", "/mensajes/ana"} {
+		res, err := c.Get(ts + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if res.StatusCode != stdhttp.StatusSeeOther || res.Header.Get("Location") != "/login" {
+			t.Fatalf("%s: anónimo debería ir a /login (status=%d loc=%q)", path, res.StatusCode, res.Header.Get("Location"))
+		}
+	}
+}
+
+func TestMessagesRateLimit(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts, token, _ := loginUser(t, s, gdb, "ana")
+	loginUser(t, s, gdb, "beto")
+
+	// El limitador permite 20 por hora: el 21 debería dar 429.
+	var last int
+	for i := 0; i < 21; i++ {
+		last = sendMessage(t, c, ts, token, "beto", "hola")
+	}
+	if last != stdhttp.StatusTooManyRequests {
+		t.Fatalf("el mensaje 21 debería dar 429, dio %d", last)
+	}
+}

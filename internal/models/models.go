@@ -89,6 +89,16 @@ type SavedPost struct {
 	CreatedAt int64 `gorm:"not null"`
 }
 
+// Message es un mensaje privado entre dos usuarios.
+type Message struct {
+	ID        uint   `gorm:"primaryKey"`
+	FromID    uint   `gorm:"not null"`
+	ToID      uint   `gorm:"not null"`
+	Body      string `gorm:"not null"`
+	CreatedAt int64  `gorm:"not null"`
+	ReadAt    *int64
+}
+
 // NotificationKind distingue el motivo del aviso.
 type NotificationKind string
 

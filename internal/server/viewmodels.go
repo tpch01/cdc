@@ -218,6 +218,33 @@ type NotificationView struct {
 	CreatedAt     int64
 }
 
+type ConversationView struct {
+	PeerUsername string
+	PeerPoints   int64
+	LastBody     string
+	Unread       int64
+}
+
+type MessagesData struct {
+	Page
+	Items []ConversationView
+}
+
+type MessageView struct {
+	ID        uint
+	FromMe    bool
+	Body      string
+	CreatedAt int64
+}
+
+type ConversationData struct {
+	Page
+	Peer       string
+	PeerPoints int64
+	Items      []MessageView
+	Pagination Pagination
+}
+
 type NotificationsData struct {
 	Page
 	Items      []NotificationView
