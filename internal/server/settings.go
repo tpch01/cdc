@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+
+	"cdc/internal/models"
 )
 
 const (
@@ -52,6 +54,86 @@ var paletas = []string{
 // perPageOptions son los tamaños de página ofrecidos en /settings; el default
 // sigue siendo feedLimit.
 var perPageOptions = []int{feedLimit, 30, 50}
+
+// Tabs de /settings, como en el resto del tablón: las tres últimas piden
+// sesión (cuenta, avisos y privacidad).
+const (
+	settingsTabApariencia = "apariencia"
+	settingsTabLectura    = "lectura"
+	settingsTabCuenta     = "cuenta"
+	settingsTabAvisos     = "avisos"
+	settingsTabPrivacidad = "privacidad"
+)
+
+var settingsTabs = []struct{ Key, Label string }{
+	{settingsTabApariencia, "apariencia"},
+	{settingsTabLectura, "lectura"},
+	{settingsTabCuenta, "cuenta"},
+	{settingsTabAvisos, "avisos"},
+	{settingsTabPrivacidad, "privacidad"},
+}
+
+func isSettingsTab(key string) bool {
+	for _, t := range settingsTabs {
+		if t.Key == key {
+			return true
+		}
+	}
+	return false
+}
+
+// settingsTabNeedsLogin indica si la tab es de cuenta (solo con sesión).
+func settingsTabNeedsLogin(key string) bool {
+	switch key {
+	case settingsTabCuenta, settingsTabAvisos, settingsTabPrivacidad:
+		return true
+	}
+	return false
+}
+
+// settingsTabsFor arma las tabs visibles para el usuario (las de cuenta solo
+// con sesión), marcando la activa.
+func settingsTabsFor(u *models.User, active string) []TabLink {
+	tabs := make([]TabLink, 0, len(settingsTabs))
+	for _, t := range settingsTabs {
+		if settingsTabNeedsLogin(t.Key) && u == nil {
+			continue
+		}
+		tabs = append(tabs, TabLink{
+			Key:    t.Key,
+			Label:  t.Label,
+			URL:    "/settings?tab=" + t.Key,
+			Active: t.Key == active,
+		})
+	}
+	return tabs
+}
+
+// presentationPref describe una preferencia del dispositivo: el campo del
+// formulario, la cookie donde vive, su default y los valores válidos.
+type presentationPref struct {
+	field  string
+	cookie string
+	def    string
+	valid  []string
+}
+
+// presentationPrefs es la tabla de preferencias del dispositivo. El formulario
+// de /settings envía solo las de su tab: lo que no llega, no se toca.
+var presentationPrefs = []presentationPref{
+	{"tema", paletteCookie, paletteDefault, paletas},
+	{"theme", modeCookie, modeAuto, []string{modeAuto, modeLight, modeDark}},
+	{"densidad", densityCookie, densidadComoda, []string{densidadComoda, densidadCompacta}},
+	{"ancho", widthCookie, anchoFijo, []string{anchoFijo, anchoFluido}},
+	{"fuente", fontCookie, fuenteBase, []string{fuenteChica, fuenteBase, fuenteGrande}},
+	{"links", linksCookie, prefSi, []string{prefSi, prefNo}},
+	{"imagenes", imagesCookie, prefSi, []string{prefSi, prefNo}},
+	{"rails", railsCookie, prefSi, []string{prefSi, prefNo}},
+	{"historial", historyCookie, prefSi, []string{prefSi, prefNo}},
+	{"cita", quoteCookie, prefSi, []string{prefSi, prefNo}},
+	{"tab", tabCookie, tabDefault, feedTabs},
+	{"por_pagina", perPageCookie, strconv.Itoa(feedLimit), perPageValues()},
+}
 
 // validMode devuelve true si el valor es un modo (claro/oscuro) soportado.
 func validMode(v string) bool {
@@ -141,8 +223,23 @@ func (s *Server) setPrefCookie(w http.ResponseWriter, r *http.Request, name, val
 	})
 }
 
+// handleSettingsForm resuelve la tab pedida y renderiza el panel (layout
+// tablón, con rails). Las tabs de cuenta piden sesión; una tab inexistente es
+// 404, como en el perfil.
 func (s *Server) handleSettingsForm(w http.ResponseWriter, r *http.Request) {
-	data, err := s.settingsData(r)
+	tab := r.URL.Query().Get("tab")
+	if tab == "" {
+		tab = settingsTabApariencia
+	}
+	if !isSettingsTab(tab) {
+		s.notFound(w, r)
+		return
+	}
+	if settingsTabNeedsLogin(tab) && ctxUser(r) == nil {
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		return
+	}
+	data, err := s.settingsPage(r, tab)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -150,21 +247,24 @@ func (s *Server) handleSettingsForm(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, "settings", data, http.StatusOK)
 }
 
+// handleSettingsSave guarda las preferencias de presentación que llegaron en
+// el POST (una tab completa) y vuelve a esa misma tab.
 func (s *Server) handleSettingsSave(w http.ResponseWriter, r *http.Request) {
-	set := func(name, value string) { s.setPrefCookie(w, r, name, value) }
-	set(modeCookie, formChoice(r, "theme", modeDefault, modeAuto, modeLight, modeDark))
-	set(paletteCookie, formChoice(r, "tema", paletteDefault, paletas...))
-	set(densityCookie, formChoice(r, "densidad", densidadComoda, densidadComoda, densidadCompacta))
-	set(widthCookie, formChoice(r, "ancho", anchoFijo, anchoFijo, anchoFluido))
-	set(fontCookie, formChoice(r, "fuente", fuenteBase, fuenteChica, fuenteBase, fuenteGrande))
-	set(linksCookie, formChoice(r, "links", prefSi, prefSi, prefNo))
-	set(imagesCookie, formChoice(r, "imagenes", prefSi, prefSi, prefNo))
-	set(railsCookie, formChoice(r, "rails", prefSi, prefSi, prefNo))
-	set(historyCookie, formChoice(r, "historial", prefSi, prefSi, prefNo))
-	set(quoteCookie, formChoice(r, "cita", prefSi, prefSi, prefNo))
-	set(tabCookie, formChoice(r, "tab", tabDefault, feedTabs...))
-	set(perPageCookie, formChoice(r, "por_pagina", strconv.Itoa(feedLimit), perPageValues()...))
-	http.Redirect(w, r, "/settings", http.StatusSeeOther)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "formulario inválido", http.StatusBadRequest)
+		return
+	}
+	for _, p := range presentationPrefs {
+		if _, ok := r.PostForm[p.field]; !ok {
+			continue
+		}
+		s.setPrefCookie(w, r, p.cookie, formChoice(r, p.field, p.def, p.valid...))
+	}
+	tab := r.URL.Query().Get("tab")
+	if !isSettingsTab(tab) {
+		tab = settingsTabApariencia
+	}
+	http.Redirect(w, r, "/settings?tab="+tab, http.StatusSeeOther)
 }
 
 // handleSettingsHistoryClear borra la cookie de últimos visitados.
@@ -178,7 +278,7 @@ func (s *Server) handleSettingsHistoryClear(w http.ResponseWriter, r *http.Reque
 		Secure:   isHTTPS(r),
 		MaxAge:   -1,
 	})
-	http.Redirect(w, r, "/settings", http.StatusSeeOther)
+	http.Redirect(w, r, "/settings?tab="+settingsTabLectura, http.StatusSeeOther)
 }
 
 // formChoice valida el campo del formulario contra la allowlist: un valor
