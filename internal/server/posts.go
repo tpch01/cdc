@@ -53,7 +53,12 @@ func (s *Server) handlePostCreate(w http.ResponseWriter, r *http.Request) {
 		perr = "tipo de post inválido"
 	}
 	if perr != "" {
-		s.renderCommunity(w, r, com.Slug, "lista", 1, perr, http.StatusUnprocessableEntity)
+		s.renderCommunity(w, r, com.Slug, "lista", 1, composerDraft{
+			Err:     perr,
+			Kind:    kind,
+			Title:   title,
+			Content: content,
+		}, http.StatusUnprocessableEntity)
 		return
 	}
 	// El título es solo de los largos: en los cortos se descarta aunque el
@@ -102,8 +107,15 @@ func (s *Server) handlePost(w http.ResponseWriter, r *http.Request) {
 		s.notFound(w, r)
 		return
 	}
+	s.renderPost(w, r, uint(id), commentDraft{}, http.StatusOK)
+}
+
+// renderPost arma y renderiza el detalle. Con un borrador (comentario
+// rechazado) el formulario vuelve con el error y lo tipeado; en el alta normal
+// resuelve la cita de ?reply= y registra el post en "último visitado".
+func (s *Server) renderPost(w http.ResponseWriter, r *http.Request, id uint, draft commentDraft, status int) {
 	var post models.Post
-	if err := s.db.First(&post, uint(id)).Error; err != nil {
+	if err := s.db.First(&post, id).Error; err != nil {
 		s.notFound(w, r)
 		return
 	}
@@ -124,31 +136,49 @@ func (s *Server) handlePost(w http.ResponseWriter, r *http.Request) {
 	}
 	fp := enriched[0]
 	if uid != 0 {
-		hidden, err := s.hiddenForUser(uid, uint(id))
+		hidden, err := s.hiddenForUser(uid, id)
 		if err != nil {
 			s.serverError(w, r, err)
 			return
 		}
 		fp.Hidden = hidden
 	}
-	tree, err := s.commentsForPost(uint(id), uid)
+	tree, shown, err := s.commentsForPost(id, uid)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	data := PostData{
-		Page:         s.page(r, postTitle(fp)),
-		Post:         fp,
-		CommentCount: fp.CommentCount,
-		Tree:         tree,
+	// El contador del detalle cuenta solo lo visible: los comentarios de
+	// usuarios bloqueados no aparecen en el árbol ni en el total.
+	visibleCount := fp.CommentCount
+	if uid != 0 {
+		if err := visibleComments(s.db.Model(&models.Comment{}).Where("post_id = ?", id), uid).
+			Count(&visibleCount).Error; err != nil {
+			s.serverError(w, r, err)
+			return
+		}
 	}
-	if v := r.URL.Query().Get("reply"); v != "" {
-		if n, err := strconv.ParseUint(v, 10, 64); err == nil && n > 0 {
-			data.ParentID = uint(n)
-			// La cita automática es una preferencia de lectura: sin ella el
-			// comentario sigue siendo respuesta al mismo comentario.
-			if data.Prefs.Cita {
-				data.Quote = ">>" + v + "\n"
+	data := PostData{
+		Page:          s.page(r, postTitle(fp)),
+		Post:          fp,
+		CommentCount:  visibleCount,
+		CommentsShown: shown,
+		Tree:          tree,
+	}
+	switch {
+	case draft.Err != "":
+		data.CommentErr = draft.Err
+		data.ParentID = draft.ParentID
+		data.Quote = draft.Content
+	default:
+		if v := r.URL.Query().Get("reply"); v != "" {
+			if n, err := strconv.ParseUint(v, 10, 64); err == nil && n > 0 {
+				data.ParentID = uint(n)
+				// La cita automática es una preferencia de lectura: sin ella el
+				// comentario sigue siendo respuesta al mismo comentario.
+				if data.Prefs.Cita {
+					data.Quote = ">>" + v + "\n"
+				}
 			}
 		}
 	}
@@ -158,8 +188,12 @@ func (s *Server) handlePost(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	pushRecent(w, r, uint(id))
-	s.render(w, r, "post", data, http.StatusOK)
+	// El post visitado se recuerda solo en el alta normal: un 422 no es una
+	// visita nueva.
+	if status == http.StatusOK {
+		s.pushRecent(w, r, id)
+	}
+	s.render(w, r, "post", data, status)
 }
 
 func postTitle(p PostView) string {

@@ -218,7 +218,7 @@ func (s *Server) setPrefCookie(w http.ResponseWriter, r *http.Request, name, val
 		Path:     "/",
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
-		Secure:   isHTTPS(r),
+		Secure:   s.isHTTPS(r),
 		MaxAge:   prefMaxAge,
 	})
 }
@@ -275,7 +275,7 @@ func (s *Server) handleSettingsHistoryClear(w http.ResponseWriter, r *http.Reque
 		Path:     "/",
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
-		Secure:   isHTTPS(r),
+		Secure:   s.isHTTPS(r),
 		MaxAge:   -1,
 	})
 	http.Redirect(w, r, "/settings?tab="+settingsTabLectura, http.StatusSeeOther)

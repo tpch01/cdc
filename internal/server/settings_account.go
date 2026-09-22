@@ -74,7 +74,7 @@ func (s *Server) handleSettingsNotifications(w http.ResponseWriter, r *http.Requ
 	prefs.NotifyComment = r.FormValue("notify_comment") == prefSi
 	prefs.NotifyReply = r.FormValue("notify_reply") == prefSi
 	prefs.NotifyFollow = r.FormValue("notify_follow") == prefSi
-	if err := saveUserPrefs(s.db, &prefs); err != nil {
+	if err := saveUserPrefs(s.db, &prefs, prefColumnsNotifications); err != nil {
 		s.serverError(w, r, err)
 		return
 	}
@@ -96,7 +96,7 @@ func (s *Server) handleSettingsPrivacy(w http.ResponseWriter, r *http.Request) {
 		models.MsgTodos, models.MsgSeguidos, models.MsgNadie)
 	prefs.ProfileNoindex = r.FormValue("profile_noindex") == prefSi
 	prefs.HideOnline = r.FormValue("hide_online") == prefSi
-	if err := saveUserPrefs(s.db, &prefs); err != nil {
+	if err := saveUserPrefs(s.db, &prefs, prefColumnsPrivacy); err != nil {
 		s.serverError(w, r, err)
 		return
 	}
@@ -172,15 +172,29 @@ func (s *Server) handleSettingsPassword(w http.ResponseWriter, r *http.Request) 
 		s.serverError(w, r, err)
 		return
 	}
-	version := user.SessionVersion + 1
+	// La versión sube de forma atómica en el UPDATE y se relee para firmar la
+	// cookie: dos cambios concurrentes no pueden escribir el mismo número y
+	// dejar viva una sesión que debía invalidarse (ADR-28).
 	if err := s.db.Model(&models.User{}).Where("id = ?", user.ID).
-		Updates(map[string]any{"password_hash": hash, "session_version": version}).Error; err != nil {
+		Updates(map[string]any{
+			"password_hash":   hash,
+			"session_version": gorm.Expr("session_version + 1"),
+		}).Error; err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	var version int64
+	if err := s.db.Model(&models.User{}).Where("id = ?", user.ID).
+		Pluck("session_version", &version).Error; err != nil {
 		s.serverError(w, r, err)
 		return
 	}
 	// La sesión actual se re-firma con la versión nueva; las demás quedan
 	// invalidadas al instante (ADR-28).
-	s.setSession(w, r, user.ID, version)
+	if err := s.setSession(w, r, user.ID, version); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	http.Redirect(w, r, "/settings?tab="+settingsTabCuenta, http.StatusSeeOther)
 }
 

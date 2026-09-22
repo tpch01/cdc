@@ -243,7 +243,7 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 
 **Contexto:** El sitio no avisaba nada: para enterarse de un voto, un comentario o un seguidor nuevo había que mirar el post a mano. Tampoco había tabla ni event bus, y el proyecto evita dependencias y trabajos en background.
 
-**Decisión:** Tabla `notifications(user_id, actor_id, kind, post_id, comment_id, created_at, read_at)` con dos índices (`(user_id, created_at DESC, id DESC)` para el listado y uno parcial `(user_id) WHERE read_at IS NULL` para el badge). Los avisos se insertan **dentro de las transacciones que ya existen**: voto a favor de post y de comentario (el negativo no avisa), comentario nuevo (al autor del post y, si es respuesta, también al autor del comentario padre) y follow (solo al crear, no al dejar de seguir). `notify()` descarta los avisos a uno mismo. `/notificaciones` lista 20 por página desde el rail del sitio y marca todo como leído al abrirse; el header muestra el contador de no leídas (1 `COUNT` por request con sesión).
+**Decisión:** Tabla `notifications(user_id, actor_id, kind, post_id, comment_id, created_at, read_at)` con dos índices (`(user_id, created_at DESC, id DESC)` para el listado y uno parcial `(user_id) WHERE read_at IS NULL` para el badge). Los avisos se insertan **dentro de las transacciones que ya existen**: voto a favor de post y de comentario (el negativo no avisa; alternar el voto no duplica el aviso y deshacerlo lo retira), comentario nuevo (al autor del post y, si es respuesta, también al autor del comentario padre) y follow (solo al crear, no al dejar de seguir). `notify()` descarta los avisos a uno mismo. `/notificaciones` lista 20 por página desde el rail del sitio y marca todo como leído al abrirse; el header muestra el contador de no leídas (1 `COUNT` por request con sesión).
 
 **Consecuencias:** Los avisos son consistentes con la acción que los genera (si la transacción falla, no queda aviso) y no hay background jobs. A cambio: el autor de un post recibe un aviso por cada comentario nuevo de su post, incluidas las respuestas (es su hilo, pero puede ser ruidoso); no hay agrupación ("3 personas votaron tu post") ni correo. Los toggles por tipo y el silencio llegaron con ADR-27 (`user_prefs`). `read_at` es por usuario y se marca al abrir la página, no por aviso.
 
@@ -306,3 +306,27 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 Además: perfil y detalle de post de un bloqueado dan 404; seguir, votar, guardar, ocultar, comentar y responder validan el bloqueo antes de ejecutar; `notify()` descarta avisos entre bloqueados; y al crear el bloqueo se borran en la transacción los follows y los avisos entre ambos (sin ellos, lo ya escrito seguiría apareciendo en el rail o en los avisos). El bloqueo se activa desde el perfil (`POST /u/{username}/block`, partial `block_button` con HTMX) y se deshace desde la sección "bloqueados" de `/settings`.
 
 **Consecuencias:** El bloqueo es inmediato y completo sin tocar cada handler de contenido: alcanza con que las consultas pasen por los helpers. A cambio, cada consulta de listado paga dos subconsultas más (cubiertas por los índices de `blocks`, verificado con los tests de EXPLAIN) y los comentarios de un bloqueado desaparecen del árbol aunque tengan respuestas de terceros: las respuestas quedan huérfanas y se muestran como raíz del árbol, que es preferible a dejar el hueco visible. No hay lista de "quién me bloqueó" (a propósito) ni bloqueo parcial (silenciar sin cortar el perfil); si se necesitara, sería una fila más con otro tipo.
+
+---
+
+## ADR-30: Topes del árbol de comentarios en el detalle
+
+**Estado:** aceptada
+
+**Contexto:** El detalle cargaba y renderizaba **todos** los comentarios del post, con recursión de template y sin profundidad máxima: un hilo con miles de comentarios o una cadena muy profunda castigaba la memoria, el HTML y el navegador.
+
+**Decisión:** `commentsForPost` carga como máximo los **últimos 500** comentarios (`maxCommentsPerPost`, `ORDER BY created_at DESC LIMIT 500` y luego se invierte para mostrar el hilo del más viejo al más nuevo) y el detalle avisa "mostrando los últimos N de M" cuando recorta; M sale de un COUNT con el mismo filtro de visibilidad que el árbol, así el aviso no se dispara por comentarios de bloqueados. La profundidad se acota en el armado del árbol (`maxCommentDepth = 8`): las respuestas más profundas se cuelgan del **mismo nivel** que su padre en el tope, de modo que no se pierde contenido y la indentación no crece sin límite. Los comentarios fuera de la ventana siguen accesibles por ancla (`#c{id}`) y los huérfanos (padre fuera de la ventana, padre de otro post o autor bloqueado) se muestran como raíz, como ya hacía ADR-29.
+
+**Consecuencias:** El costo del detalle queda acotado por post y la indentación por 8 niveles. A cambio, un hilo viejo puede no mostrar sus primeros comentarios (el enlace `>>N` a un comentario fuera de la ventana sigue linkificado pero no resuelve a un ancla presente) y el árbol se arma en memoria con los nodos cargados. Si un hilo necesitara todo su historial, el paso siguiente es paginar el hilo o cargar por ramas; si la profundidad real importara más que el costo visual, alcanza con subir `maxCommentDepth`.
+
+---
+
+## ADR-31: CSRF también en login y registro (token anónimo)
+
+**Estado:** aceptada
+
+**Contexto:** El middleware validaba el token solo en POSTs con sesión, así que `POST /login` y `POST /register` quedaban abiertos: un sitio externo podía loguear a la víctima en la cuenta del atacante (login CSRF) y, desde ahí, hacer que lo que publique, vote o guarde caiga en la cuenta ajena.
+
+**Decisión:** `withCSRF` valida el token en **todo** POST. Para los anónimos el token es `HMAC(secret, 0)` —el mismo esquema con el userID en 0—, que los formularios de login y registro incluyen como campo oculto y que el `<meta name="csrf">` de todas las páginas expone. Ningún userID real es 0, así que el token anónimo no vale para acciones autenticadas ni al revés.
+
+**Consecuencias:** Login y registro dejan de ser CSRF-eables sin sumar estado ni cookies nuevas, y cualquier ruta POST futura queda cubierta por defecto (también las anónimas). A cambio, un formulario POST que no incluya el token recibe 403, y el token anónimo es estático hasta rotar `CDC_SECRET`: filtrarlo solo permite enviar esos dos formularios desde fuera, que es exactamente lo que la víctima ya puede hacer.

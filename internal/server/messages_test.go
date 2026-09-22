@@ -1,6 +1,8 @@
 package server_test
 
 import (
+	"fmt"
+	"io"
 	stdhttp "net/http"
 	"net/url"
 	"strings"
@@ -50,6 +52,29 @@ func TestMessagesSendAndConversation(t *testing.T) {
 	}
 }
 
+// La bandeja debe listar al interlocutor de la conversación aunque el último
+// mensaje lo haya mandado el propio usuario.
+func TestMessagesInboxUsesPeerWhenLastMessageIsMine(t *testing.T) {
+	s, gdb := newTestServer(t)
+	cA, ts, tokA, _ := loginUser(t, s, gdb, "ana")
+	cB, tsB, tokB, _ := loginUser(t, s, gdb, "beto")
+
+	if st := sendMessage(t, cA, ts, tokA, "beto", "hola beto"); st != stdhttp.StatusSeeOther {
+		t.Fatalf("ana: status=%d", st)
+	}
+	if st := sendMessage(t, cB, tsB, tokB, "ana", "hola ana"); st != stdhttp.StatusSeeOther {
+		t.Fatalf("beto: status=%d", st)
+	}
+
+	inbox := getBody(t, cB, tsB+"/mensajes")
+	if !strings.Contains(inbox, `href="/mensajes/ana"`) {
+		t.Fatalf("la bandeja de beto debería enlazar a /mensajes/ana; body: %.400s", inbox)
+	}
+	if strings.Contains(inbox, `href="/mensajes/beto"`) {
+		t.Fatalf("la bandeja no debería enlazar al propio usuario; body: %.400s", inbox)
+	}
+}
+
 func TestConversationShowsBothSides(t *testing.T) {
 	s, gdb := newTestServer(t)
 	cA, ts, tokA, _ := loginUser(t, s, gdb, "ana")
@@ -69,6 +94,42 @@ func TestConversationShowsBothSides(t *testing.T) {
 	}
 	if strings.Index(conv, "mensaje de ana") > strings.Index(conv, "respuesta de beto") {
 		t.Error("los mensajes deberían leerse del más viejo al más nuevo")
+	}
+}
+
+// El listado va del más nuevo al más viejo: la página 1 es la más reciente y
+// el link "ver mensajes anteriores" debe apuntar a la página siguiente.
+func TestConversationLinksToOlderMessages(t *testing.T) {
+	s, gdb := newTestServer(t)
+	cA, ts, _, anaID := loginUser(t, s, gdb, "ana")
+	_, _, _, betoID := loginUser(t, s, gdb, "beto")
+
+	for i := 1; i <= 21; i++ {
+		m := models.Message{
+			FromID: anaID, ToID: betoID,
+			Body: fmt.Sprintf("mensaje %02d", i), CreatedAt: int64(i),
+		}
+		if err := gdb.Create(&m).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	page1 := getBody(t, cA, ts+"/mensajes/beto")
+	if !strings.Contains(page1, `href="/mensajes/beto?pagina=2"`) ||
+		!strings.Contains(page1, "ver mensajes anteriores") {
+		t.Fatalf("la página 1 debería enlazar a los mensajes anteriores; body: %.500s", page1)
+	}
+	if !strings.Contains(page1, "mensaje 21") || strings.Contains(page1, "mensaje 01") {
+		t.Fatalf("la página 1 debería traer solo los mensajes nuevos; body: %.500s", page1)
+	}
+
+	page2 := getBody(t, cA, ts+"/mensajes/beto?pagina=2")
+	if !strings.Contains(page2, `href="/mensajes/beto?pagina=1"`) ||
+		!strings.Contains(page2, "ver mensajes más nuevos") {
+		t.Fatalf("la página 2 debería enlazar a los mensajes nuevos; body: %.500s", page2)
+	}
+	if !strings.Contains(page2, "mensaje 01") {
+		t.Fatalf("la página 2 debería traer el mensaje más viejo; body: %.500s", page2)
 	}
 }
 
@@ -107,6 +168,31 @@ func TestMessagesRequireLogin(t *testing.T) {
 		if res.StatusCode != stdhttp.StatusSeeOther || res.Header.Get("Location") != "/login" {
 			t.Fatalf("%s: anónimo debería ir a /login (status=%d loc=%q)", path, res.StatusCode, res.Header.Get("Location"))
 		}
+	}
+}
+
+// Un envío rechazado vuelve a la conversación con el error y el borrador.
+func TestMessageErrorKeepsDraft(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts, token, _ := loginUser(t, s, gdb, "ana")
+	loginUser(t, s, gdb, "beto")
+
+	long := strings.Repeat("x", 1001)
+	res, err := c.PostForm(ts+"/mensajes/beto", url.Values{"body": {long}, "csrf": {token}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusUnprocessableEntity {
+		t.Fatalf("mensaje largo debería dar 422, status=%d", res.StatusCode)
+	}
+	html := string(body)
+	if !strings.Contains(html, "supera los 1.000") {
+		t.Errorf("el 422 debería explicar el motivo; body: %.300s", html)
+	}
+	if !strings.Contains(html, long) {
+		t.Error("el 422 debería conservar el borrador")
 	}
 }
 

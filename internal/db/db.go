@@ -68,6 +68,9 @@ func Open(path string) (*gorm.DB, error) {
 	}
 	gdb, err := gorm.Open(sqlite.Open(sqliteDSN(path)), &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Warn),
+		// Traduce los errores del driver: los UNIQUE llegan como
+		// gorm.ErrDuplicatedKey en vez de depender del texto del error.
+		TranslateError: true,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("abrir sqlite: %w", err)

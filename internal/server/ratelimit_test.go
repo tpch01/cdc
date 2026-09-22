@@ -3,12 +3,15 @@ package server
 import (
 	stdhttp "net/http"
 	"net/http/httptest"
+	"net/url"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"cdc/internal/auth"
 	"cdc/internal/dbtest"
+	"cdc/internal/models"
 )
 
 func TestIPLimiterWindow(t *testing.T) {
@@ -80,9 +83,13 @@ func TestClientIP(t *testing.T) {
 }
 
 // loginStatus hace un POST /login con la XFF indicada y devuelve el status.
+// Estos tests usan el secreto fijo de testSecret, así que el token anónimo se
+// calcula directo: sin él el POST daría 403 antes del rate limit.
 func loginStatus(t *testing.T, c *stdhttp.Client, baseURL, xff string) int {
 	t.Helper()
-	req, _ := stdhttp.NewRequest("POST", baseURL+"/login", strings.NewReader("username=noexiste&password=x"))
+	token := auth.CSRFToken([]byte("test-secret"), 0)
+	body := url.Values{"username": {"noexiste"}, "password": {"x"}, "csrf": {token}}.Encode()
+	req, _ := stdhttp.NewRequest("POST", baseURL+"/login", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("X-Forwarded-For", xff)
 	res, err := c.Do(req)
@@ -91,6 +98,66 @@ func loginStatus(t *testing.T, c *stdhttp.Client, baseURL, xff string) int {
 	}
 	res.Body.Close()
 	return res.StatusCode
+}
+
+// Publicar/comentar y las acciones sobre contenido usan limitadores distintos.
+func TestContentRateLimited(t *testing.T) {
+	gdb := dbtest.OpenTest(t)
+	secret := []byte("test-secret")
+	s := NewServer(gdb, secret, Options{})
+	ts := httptest.NewServer(s)
+	defer ts.Close()
+	c := &stdhttp.Client{CheckRedirect: func(*stdhttp.Request, []*stdhttp.Request) error {
+		return stdhttp.ErrUseLastResponse
+	}}
+
+	u := models.User{Username: "autor", PasswordHash: "x", CreatedAt: models.Now()}
+	if err := gdb.Create(&u).Error; err != nil {
+		t.Fatal(err)
+	}
+	p := models.Post{AuthorID: u.ID, Kind: "short", Content: "post", CreatedAt: models.Now()}
+	if err := gdb.Create(&p).Error; err != nil {
+		t.Fatal(err)
+	}
+	session, err := auth.SignSession(secret, u.ID, 0, time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	csrf := auth.CSRFToken(secret, u.ID)
+	postURL := ts.URL + "/posts/" + strconv.FormatUint(uint64(p.ID), 10)
+
+	do := func(path string, vals url.Values, htmx bool) int {
+		t.Helper()
+		req, _ := stdhttp.NewRequest("POST", path, strings.NewReader(vals.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		if htmx {
+			req.Header.Set("HX-Request", "true")
+		}
+		req.AddCookie(&stdhttp.Cookie{Name: auth.CookieName, Value: session})
+		res, err := c.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res.StatusCode
+	}
+
+	for i := 0; i < contentLimitMax; i++ {
+		vals := url.Values{"content": {"comentario"}, "csrf": {csrf}}
+		if st := do(postURL+"/comments", vals, false); st != stdhttp.StatusSeeOther {
+			t.Fatalf("comentario %d: status=%d", i+1, st)
+		}
+	}
+	vals := url.Values{"content": {"uno más"}, "csrf": {csrf}}
+	if st := do(postURL+"/comments", vals, false); st != stdhttp.StatusTooManyRequests {
+		t.Fatalf("pasado el tope de publicaciones debería dar 429, status=%d", st)
+	}
+
+	// Votar no comparte el tope de publicaciones.
+	vals = url.Values{"csrf": {csrf}}
+	if st := do(postURL+"/vote?dir=up", vals, true); st != stdhttp.StatusOK {
+		t.Fatalf("votar debería seguir permitido, status=%d", st)
+	}
 }
 
 func TestLoginRateLimited(t *testing.T) {

@@ -1,6 +1,7 @@
 package server_test
 
 import (
+	"fmt"
 	"io"
 	stdhttp "net/http"
 	"net/url"
@@ -65,6 +66,66 @@ func TestCommentNestedAndQuotelink(t *testing.T) {
 	}
 	if !strings.Contains(html, `class="comment"`) {
 		t.Fatal("los comentarios deberían usar el bloque comment")
+	}
+}
+
+// El detalle carga los últimos 500 comentarios y avisa cuando recorta.
+func TestCommentTreeWindowNotice(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	au := seedUser(t, gdb, "autor")
+	id := seedPost(t, gdb, au, "short", "", "post lleno", 1, 0)
+
+	for i := 0; i < 501; i++ {
+		cm := models.Comment{
+			PostID: id, AuthorID: au, Content: fmt.Sprintf("comentario %03d", i),
+			CreatedAt: int64(i + 1),
+		}
+		if err := gdb.Create(&cm).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	html := getBody(t, c, ts+"/posts/"+itoa(id))
+	if !strings.Contains(html, "mostrando los últimos 500 de 501") {
+		t.Fatalf("debería avisar el recorte; body: %.400s", html)
+	}
+	if strings.Contains(html, "comentario 000") {
+		t.Fatal("el comentario más viejo queda fuera de la ventana")
+	}
+	if !strings.Contains(html, "comentario 500") {
+		t.Fatal("el último comentario debería estar")
+	}
+}
+
+// La indentación se acota en 8 niveles y las respuestas más profundas no se
+// pierden: se muestran al mismo nivel.
+func TestCommentDepthCapped(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	au := seedUser(t, gdb, "autor")
+	id := seedPost(t, gdb, au, "short", "", "post profundo", 1, 0)
+
+	var parent *uint
+	for i := 0; i < 12; i++ {
+		cm := models.Comment{
+			PostID: id, AuthorID: au, ParentID: parent,
+			Content: fmt.Sprintf("nivel %d", i), CreatedAt: int64(i + 1),
+		}
+		if err := gdb.Create(&cm).Error; err != nil {
+			t.Fatal(err)
+		}
+		p := cm.ID
+		parent = &p
+	}
+	html := getBody(t, c, ts+"/posts/"+itoa(id))
+	if strings.Contains(html, "comment-depth-9") {
+		t.Fatal("la indentación no debería pasar de 8 niveles")
+	}
+	if !strings.Contains(html, "comment-depth-8") {
+		t.Fatal("debería llegar al nivel tope")
+	}
+	if !strings.Contains(html, "nivel 11") {
+		t.Fatal("las respuestas profundas no deberían perderse")
 	}
 }
 

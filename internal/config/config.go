@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"log"
+	"net/url"
 	"os"
 	"strconv"
 )
@@ -38,6 +39,10 @@ func Load() Config {
 // devSecretFallback es un secreto público, forjable: solo debe usarse con CDC_DEV=1.
 const devSecretFallback = "dev-only-secret-cambiar-en-produccion"
 
+// minSecretLen es el mínimo de CDC_SECRET: con menos, la firma de sesiones y
+// CSRF es forzable por fuerza bruta.
+const minSecretLen = 16
+
 func (c Config) Validate() error {
 	port, err := strconv.Atoi(c.Port)
 	if err != nil || port < 1 || port > 65535 {
@@ -46,8 +51,14 @@ func (c Config) Validate() error {
 	if c.DBPath == "" {
 		return fmt.Errorf("CDC_DB_PATH no puede estar vacío")
 	}
-	if len(c.Secret) == 0 {
-		return fmt.Errorf("CDC_SECRET no puede estar vacío")
+	if len(c.Secret) < minSecretLen {
+		return fmt.Errorf("CDC_SECRET debe tener al menos %d caracteres", minSecretLen)
+	}
+	if c.BaseURL != "" {
+		u, err := url.Parse(c.BaseURL)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return fmt.Errorf("CDC_BASE_URL inválida: %q (se espera http(s)://host)", c.BaseURL)
+		}
 	}
 	return nil
 }

@@ -362,6 +362,7 @@ overview → posts:        ▣ fila de post…                     12 puntos · 
 - `users.last_seen` — presencia; online = `last_seen >= now-300`; se actualiza con throttle de 60 s.
 - `posts.last_comment_at` — bump; índice `idx_posts_bump(last_comment_at DESC, id DESC)`.
 - `comments.parent_id` — árbol de comentarios; `comments.points` — puntos denormalizados; `idx_comments_author(author_id, created_at DESC, id DESC)` sirve la pestaña de comentarios del perfil y su conteo.
+- El detalle carga hasta 500 comentarios (los últimos) y avisa "mostrando los últimos N de M" si recortó; la indentación se acota a 8 niveles y las respuestas más profundas se muestran al mismo nivel (ADR-30).
 - `comment_votes(comment_id, user_id, value)` — PK compuesta; cubre los votos por comentario sin índice extra (ADR-8).
 - Puntos de usuario = `SUM(posts.points)`; sin denormalizar.
 - `/popular` ordena los posts de cuatro formas: recientes (fecha), más puntos (`posts.points`, solo votados), destacados (puntos entre los creados en la última semana) y mejores (más comentarios) — ADR-21.

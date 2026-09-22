@@ -22,7 +22,7 @@
           <button class="link-btn">mostrar</button>
         </form>
         {{else}}
-        <form class="inline">
+        <form class="inline" method="post" action="/posts/{{.Post.ID}}/save">
           <input type="hidden" name="csrf" value="{{.CSRF}}">
           {{template "save_button" dict "PostID" .Post.ID "Saved" .Post.Saved}}
         </form>

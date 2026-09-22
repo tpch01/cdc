@@ -37,7 +37,7 @@ func readRecentIDs(r *http.Request) []uint {
 }
 
 // pushRecent agrega el post visto al frente de la cookie, sin duplicados ni overflow.
-func pushRecent(w http.ResponseWriter, r *http.Request, postID uint) {
+func (s *Server) pushRecent(w http.ResponseWriter, r *http.Request, postID uint) {
 	ids := []uint{postID}
 	for _, id := range readRecentIDs(r) {
 		if id == postID {
@@ -58,7 +58,7 @@ func pushRecent(w http.ResponseWriter, r *http.Request, postID uint) {
 		Path:     "/",
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
-		Secure:   isHTTPS(r),
+		Secure:   s.isHTTPS(r),
 		MaxAge:   30 * 24 * 3600,
 	})
 }

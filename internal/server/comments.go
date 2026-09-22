@@ -36,10 +36,6 @@ func (s *Server) handleCommentCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	content := strings.TrimSpace(r.FormValue("content"))
-	if content == "" || len([]rune(content)) > maxCommentLen {
-		http.Error(w, "comentario inválido", http.StatusUnprocessableEntity)
-		return
-	}
 	var (
 		parentID *uint
 		parent   models.Comment
@@ -47,11 +43,15 @@ func (s *Server) handleCommentCreate(w http.ResponseWriter, r *http.Request) {
 	if pid := r.FormValue("parent_id"); pid != "" {
 		v, err := strconv.ParseUint(pid, 10, 64)
 		if err != nil {
-			http.Error(w, "respuesta inválida", http.StatusUnprocessableEntity)
+			s.renderPost(w, r, uint(id), commentDraft{
+				Err: "la respuesta apunta a un comentario inexistente", Content: content,
+			}, http.StatusUnprocessableEntity)
 			return
 		}
 		if err := s.db.Where("id = ? AND post_id = ?", v, id).First(&parent).Error; err != nil {
-			http.Error(w, "respuesta inválida", http.StatusUnprocessableEntity)
+			s.renderPost(w, r, uint(id), commentDraft{
+				Err: "la respuesta apunta a un comentario inexistente", Content: content,
+			}, http.StatusUnprocessableEntity)
 			return
 		}
 		if blocked, err := blockedBetween(s.db, user.ID, parent.AuthorID); err != nil {
@@ -63,6 +63,20 @@ func (s *Server) handleCommentCreate(w http.ResponseWriter, r *http.Request) {
 		}
 		p := uint(v)
 		parentID = &p
+	}
+	// El error vuelve a la página del post con el formulario completo, no como
+	// texto plano: el usuario no pierde el hilo ni lo tipeado.
+	if content == "" {
+		s.renderPost(w, r, uint(id), commentDraft{
+			Err: "el comentario no puede estar vacío", ParentID: uintOf(parentID), Content: content,
+		}, http.StatusUnprocessableEntity)
+		return
+	}
+	if len([]rune(content)) > maxCommentLen {
+		s.renderPost(w, r, uint(id), commentDraft{
+			Err: "el comentario supera los 1.000 caracteres", ParentID: uintOf(parentID), Content: content,
+		}, http.StatusUnprocessableEntity)
+		return
 	}
 	cm := models.Comment{
 		PostID: uint(id), AuthorID: user.ID, ParentID: parentID,
@@ -95,16 +109,33 @@ func (s *Server) handleCommentCreate(w http.ResponseWriter, r *http.Request) {
 	)
 }
 
+const (
+	// maxCommentsPerPost acota los comentarios que carga el detalle: se
+	// muestran los últimos N y el resto sigue accesible por ancla.
+	maxCommentsPerPost = 500
+	// maxCommentDepth es la profundidad máxima que se indenta; las respuestas
+	// más profundas se cuelgan del mismo nivel que su padre en el tope, así no
+	// se pierde contenido.
+	maxCommentDepth = 8
+)
+
 // commentsForPost arma el árbol de comentarios con autor, puntos y mi voto,
-// sin los comentarios de usuarios bloqueados.
-func (s *Server) commentsForPost(postID uint, uid uint) ([]*CommentNode, error) {
+// sin los comentarios de usuarios bloqueados. Devuelve además cuántos
+// comentarios se cargaron (el detalle avisa si recortó el hilo).
+func (s *Server) commentsForPost(postID uint, uid uint) ([]*CommentNode, int64, error) {
 	var comments []models.Comment
 	if err := visibleComments(s.db.Where("post_id = ?", postID), uid).
-		Order("created_at ASC, id ASC").Find(&comments).Error; err != nil {
-		return nil, err
+		Order("created_at DESC, id DESC").
+		Limit(maxCommentsPerPost).Find(&comments).Error; err != nil {
+		return nil, 0, err
 	}
 	if len(comments) == 0 {
-		return []*CommentNode{}, nil
+		return []*CommentNode{}, 0, nil
+	}
+	// La ventana trae los últimos N; se invierte para armar y mostrar el hilo
+	// del más viejo al más nuevo.
+	for i, j := 0, len(comments)-1; i < j; i, j = i+1, j-1 {
+		comments[i], comments[j] = comments[j], comments[i]
 	}
 	authorIDs := make([]uint, 0, len(comments))
 	commentIDs := make([]uint, 0, len(comments))
@@ -114,17 +145,17 @@ func (s *Server) commentsForPost(postID uint, uid uint) ([]*CommentNode, error) 
 	}
 	authors, err := s.authorsByID(authorIDs)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	points, err := s.pointsByUser(authorIDs)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	myVotes := map[uint]int{}
 	if uid != 0 {
 		var votes []models.CommentVote
 		if err := s.db.Where("user_id = ? AND comment_id IN ?", uid, commentIDs).Find(&votes).Error; err != nil {
-			return nil, err
+			return nil, 0, err
 		}
 		for _, v := range votes {
 			myVotes[v.CommentID] = v.Value
@@ -140,16 +171,31 @@ func (s *Server) commentsForPost(postID uint, uid uint) ([]*CommentNode, error) 
 			MyVote:         myVotes[c.ID],
 		}
 	}
+	// Profundidad de cada nodo y padre efectivo: en el tope, las respuestas se
+	// cuelgan del mismo nivel para no indentar sin límite.
+	depth := make(map[uint]int, len(comments))
+	parent := make(map[uint]*uint, len(comments))
 	roots := make([]*CommentNode, 0)
 	for _, c := range comments {
 		cv := views[c.ID]
+		var ep *uint
 		if cv.ParentID != nil {
-			if parent, ok := views[*cv.ParentID]; ok {
-				parent.Children = append(parent.Children, cv)
-				continue
+			if _, ok := views[*cv.ParentID]; ok {
+				if depth[*cv.ParentID] < maxCommentDepth {
+					ep = cv.ParentID
+					depth[c.ID] = depth[*cv.ParentID] + 1
+				} else {
+					ep = parent[*cv.ParentID]
+					depth[c.ID] = maxCommentDepth
+				}
 			}
+		}
+		parent[c.ID] = ep
+		if ep != nil {
+			views[*ep].Children = append(views[*ep].Children, cv)
+			continue
 		}
 		roots = append(roots, cv)
 	}
-	return roots, nil
+	return roots, int64(len(comments)), nil
 }
