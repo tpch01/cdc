@@ -1,5 +1,5 @@
 {{define "content"}}
-<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
+<div class="con-rail grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
   <div class="order-1 min-w-0 space-y-3 lg:order-none">
     <div class="page-head">
       <div class="page-head-bar">
@@ -19,6 +19,7 @@
       </article>
       {{else}}<p class="empty">todavía no hay mensajes: escribí el primero</p>{{end}}
     </div>
+    {{if .CanSend}}
     <form method="post" action="/mensajes/{{.Peer}}" class="post mt-3">
       <input type="hidden" name="csrf" value="{{.CSRF}}">
       <textarea name="body" rows="3" maxlength="1000" placeholder="escribir mensaje…" class="field mb-1" required></textarea>
@@ -27,8 +28,11 @@
         <button class="btn btn-primary">enviar</button>
       </div>
     </form>
+    {{else}}
+    <p class="empty mt-3">@{{.Peer}} {{.SendNote}}.</p>
+    {{end}}
   </div>
-  <aside class="order-2 space-y-3 lg:order-none lg:sticky lg:top-14 lg:self-start">
+  <aside class="rail order-2 space-y-3 lg:order-none lg:sticky lg:top-14 lg:self-start">
     {{template "rail_site" .}}
   </aside>
 </div>

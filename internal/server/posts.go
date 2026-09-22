@@ -108,6 +108,15 @@ func (s *Server) handlePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	uid := currentUserID(r)
+	if uid != 0 {
+		if blocked, err := blockedBetween(s.db, uid, post.AuthorID); err != nil {
+			s.serverError(w, r, err)
+			return
+		} else if blocked {
+			s.notFound(w, r)
+			return
+		}
+	}
 	enriched, err := s.enrich([]models.Post{post}, uid)
 	if err != nil {
 		s.serverError(w, r, err)
@@ -136,7 +145,11 @@ func (s *Server) handlePost(w http.ResponseWriter, r *http.Request) {
 	if v := r.URL.Query().Get("reply"); v != "" {
 		if n, err := strconv.ParseUint(v, 10, 64); err == nil && n > 0 {
 			data.ParentID = uint(n)
-			data.Quote = ">>" + v + "\n"
+			// La cita automática es una preferencia de lectura: sin ella el
+			// comentario sigue siendo respuesta al mismo comentario.
+			if data.Prefs.Cita {
+				data.Quote = ">>" + v + "\n"
+			}
 		}
 	}
 	data.Description = preview(fp.Content, 160)

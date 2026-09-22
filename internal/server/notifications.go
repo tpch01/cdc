@@ -10,9 +10,25 @@ import (
 )
 
 // notify crea un aviso para userID por una acción de actorID. Los avisos a
-// uno mismo se descartan, así el resto de los handlers no repite el chequeo.
+// uno mismo y los de usuarios bloqueados en cualquier dirección se descartan,
+// igual que los tipos silenciados en user_prefs: así el resto de los handlers
+// no repite los chequeos.
 func notify(tx *gorm.DB, userID, actorID uint, kind models.NotificationKind, postID, commentID *uint) error {
 	if userID == 0 || userID == actorID {
+		return nil
+	}
+	blocked, err := blockedBetween(tx, userID, actorID)
+	if err != nil {
+		return err
+	}
+	if blocked {
+		return nil
+	}
+	prefs, err := userPrefs(tx, userID)
+	if err != nil {
+		return err
+	}
+	if !prefs.Notifies(kind) {
 		return nil
 	}
 	return tx.Create(&models.Notification{
@@ -48,12 +64,13 @@ func (s *Server) handleNotifications(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	page := parsePage(r)
-	items, total, err := s.notificationsPage(user.ID, page, feedLimit)
+	limit := limitOf(r)
+	items, total, err := s.notificationsPage(user.ID, page, limit)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	p := pagination(page, total, feedLimit, "/notificaciones")
+	p := pagination(page, total, limit, "/notificaciones")
 	if page > p.TotalPages {
 		s.notFound(w, r)
 		return

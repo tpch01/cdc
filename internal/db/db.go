@@ -33,6 +33,9 @@ CREATE INDEX IF NOT EXISTS idx_comments_author ON comments(author_id, created_at
 CREATE INDEX IF NOT EXISTS idx_saved_user ON saved_posts(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_saved_created ON saved_posts(created_at DESC, post_id);
 CREATE INDEX IF NOT EXISTS idx_hidden_user ON hidden_posts(user_id, created_at DESC);
+-- bloqueos: la PK (blocker_id, blocked_id) cubre "a quién bloqueé"; este índice
+-- cubre "quién me bloqueó" (filtros de visibilidad) y el listado inverso.
+CREATE INDEX IF NOT EXISTS idx_blocks_blocked ON blocks(blocked_id, created_at DESC);
 -- notificaciones: listado por usuario y conteo de no leídas
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_notifications_unread ON notifications(user_id) WHERE read_at IS NULL;
@@ -92,6 +95,7 @@ func Open(path string) (*gorm.DB, error) {
 	}
 	if err := gdb.AutoMigrate(
 		&models.User{},
+		&models.UserPrefs{},
 		&models.Community{},
 		&models.Post{},
 		&models.Vote{},
@@ -101,6 +105,7 @@ func Open(path string) (*gorm.DB, error) {
 		&models.CommentVote{},
 		&models.SavedPost{},
 		&models.HiddenPost{},
+		&models.Block{},
 		&models.CommunityVisit{},
 		&models.Notification{},
 		&models.Message{},

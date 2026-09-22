@@ -24,6 +24,7 @@ func (s *Server) renderCommunity(w http.ResponseWriter, r *http.Request, slug, v
 		log.Printf("visita comunidad %s: %v", com.Slug, err)
 	}
 	uid := currentUserID(r)
+	limit := limitOf(r)
 	following := false
 	if uid != 0 {
 		var n int64
@@ -34,7 +35,7 @@ func (s *Server) renderCommunity(w http.ResponseWriter, r *http.Request, slug, v
 		}
 		following = n > 0
 	}
-	posts, total, err := s.communityPosts(com.ID, page, uid)
+	posts, total, err := s.communityPosts(com.ID, page, uid, limit)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -42,7 +43,7 @@ func (s *Server) renderCommunity(w http.ResponseWriter, r *http.Request, slug, v
 	if view != "catalogo" {
 		view = "lista"
 	}
-	p := pagination(page, total, feedLimit, communityURL(slug, view))
+	p := pagination(page, total, limit, communityURL(slug, view))
 	if page > p.TotalPages {
 		s.notFound(w, r)
 		return

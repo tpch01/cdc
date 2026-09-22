@@ -23,7 +23,22 @@ const (
 
 	messageLimitWindow = time.Hour
 	messageLimitMax    = 20
+
+	// Cambiar la contraseña o borrar la cuenta son acciones sensibles: pocos
+	// intentos por hora alcanzan para una persona.
+	accountLimitWindow = time.Hour
+	accountLimitMax    = 10
 )
+
+func (s *Server) withAccountRateLimit(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !s.accountLimit.allow(s.clientIP(r), time.Now()) {
+			http.Error(w, "demasiados intentos sobre la cuenta, esperá un momento", http.StatusTooManyRequests)
+			return
+		}
+		next(w, r)
+	}
+}
 
 func (s *Server) withMessageRateLimit(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {

@@ -3,12 +3,13 @@ package models
 import "time"
 
 type User struct {
-	ID           uint   `gorm:"primaryKey"`
-	Username     string `gorm:"uniqueIndex;not null;size:20"`
-	PasswordHash string `gorm:"not null"`
-	Bio          string `gorm:"not null;default:''"`
-	LastSeen     int64  `gorm:"not null;default:0"`
-	CreatedAt    int64  `gorm:"not null"`
+	ID             uint   `gorm:"primaryKey"`
+	Username       string `gorm:"uniqueIndex;not null;size:20"`
+	PasswordHash   string `gorm:"not null"`
+	Bio            string `gorm:"not null;default:''"`
+	SessionVersion int64  `gorm:"not null;default:0"`
+	LastSeen       int64  `gorm:"not null;default:0"`
+	CreatedAt      int64  `gorm:"not null"`
 }
 
 type Community struct {
@@ -127,6 +128,55 @@ type HiddenPost struct {
 	UserID    uint  `gorm:"primaryKey"`
 	PostID    uint  `gorm:"primaryKey"`
 	CreatedAt int64 `gorm:"not null"`
+}
+
+// Block es un bloqueo entre usuarios (ADR-29). Es dirigido en la fila pero de
+// efecto mutuo: ni el que bloquea ve al bloqueado ni al revés. La PK cubre las
+// consultas "a quién bloqueé"; idx_blocks_blocked cubre "quién me bloqueó".
+type Block struct {
+	BlockerID uint  `gorm:"primaryKey;check:block_self_chk,blocker_id <> blocked_id"`
+	BlockedID uint  `gorm:"primaryKey"`
+	CreatedAt int64 `gorm:"not null"`
+}
+
+// WhoCanMessage limita quién puede iniciar una conversación con el usuario.
+const (
+	MsgTodos    = "todos"    // cualquiera con sesión
+	MsgSeguidos = "seguidos" // solo a quienes el usuario sigue
+	MsgNadie    = "nadie"
+)
+
+// UserPrefs son las preferencias de cuenta que siguen al usuario (ADR-27):
+// avisos por tipo, quién puede mandarle mensajes y privacidad. No se crea fila
+// al registrarse: sin fila rigen los defaults de la aplicación
+// (defaultUserPrefs), por eso las columnas no llevan DEFAULT en el esquema.
+type UserPrefs struct {
+	UserID            uint   `gorm:"primaryKey"`
+	NotifyPostVote    bool   `gorm:"not null"`
+	NotifyCommentVote bool   `gorm:"not null"`
+	NotifyComment     bool   `gorm:"not null"`
+	NotifyReply       bool   `gorm:"not null"`
+	NotifyFollow      bool   `gorm:"not null"`
+	WhoCanMessage     string `gorm:"not null;size:10;check:who_can_message_chk,who_can_message IN ('todos','seguidos','nadie')"`
+	ProfileNoindex    bool   `gorm:"not null"`
+	HideOnline        bool   `gorm:"not null"`
+}
+
+// Notifies dice si el usuario quiere recibir este tipo de aviso.
+func (p UserPrefs) Notifies(kind NotificationKind) bool {
+	switch kind {
+	case NotifyPostVote:
+		return p.NotifyPostVote
+	case NotifyCommentVote:
+		return p.NotifyCommentVote
+	case NotifyComment:
+		return p.NotifyComment
+	case NotifyReply:
+		return p.NotifyReply
+	case NotifyFollow:
+		return p.NotifyFollow
+	}
+	return true
 }
 
 func Now() int64 { return time.Now().Unix() }

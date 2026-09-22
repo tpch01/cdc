@@ -21,11 +21,12 @@ Generado por GORM AutoMigrate + CHECK constraints declaradas en los modelos + í
 
 ```sql
 CREATE TABLE users (
-    id            INTEGER PRIMARY KEY AUTOINCREMENT,
-    username      TEXT NOT NULL UNIQUE,          -- normalizado a minúsculas en app
-    password_hash TEXT NOT NULL,                 -- argon2id$m=…,t=…,p=…$salt$hash
-    bio           TEXT NOT NULL DEFAULT '',
-    created_at    INTEGER NOT NULL
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    username        TEXT NOT NULL UNIQUE,        -- normalizado a minúsculas en app
+    password_hash   TEXT NOT NULL,               -- argon2id$m=…,t=…,p=…$salt$hash
+    bio             TEXT NOT NULL DEFAULT '',
+    session_version INTEGER NOT NULL DEFAULT 0,  -- cerrar todas las sesiones al cambiarla (ADR-28)
+    created_at      INTEGER NOT NULL
 );
 
 CREATE TABLE communities (
@@ -103,6 +104,14 @@ CREATE TABLE hidden_posts (
     PRIMARY KEY (user_id, post_id)                -- oculto por usuario
 );
 
+CREATE TABLE blocks (
+    blocker_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    blocked_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (blocker_id, blocked_id),         -- dirigido en la fila...
+    CHECK (blocker_id <> blocked_id)              -- ...mutuo en el efecto (ADR-29)
+);
+
 CREATE TABLE messages (
     id         INTEGER PRIMARY KEY,
     from_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -129,6 +138,18 @@ CREATE TABLE community_visits (
     visits       INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (community_id, day)               -- contador agregado, sin usuario
 );
+
+CREATE TABLE user_prefs (
+    user_id             INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    notify_post_vote    INTEGER NOT NULL,         -- 0/1: avisos por tipo (ADR-27)
+    notify_comment_vote INTEGER NOT NULL,
+    notify_comment      INTEGER NOT NULL,
+    notify_reply        INTEGER NOT NULL,
+    notify_follow       INTEGER NOT NULL,
+    who_can_message     TEXT NOT NULL CHECK (who_can_message IN ('todos','seguidos','nadie')),
+    profile_noindex     INTEGER NOT NULL,         -- fuera del sitemap + meta robots
+    hide_online         INTEGER NOT NULL          -- no contar en "online"
+);
 ```
 
 Notas:
@@ -136,10 +157,13 @@ Notas:
 - `username` y `slug` se normalizan a minúsculas en la capa de aplicación (collation NOCASE no es necesaria así). El slug de una comunidad se genera del nombre (sin acentos, `[a-z0-9-]`, ≤ 40) y ante colisión lleva sufijo `-2`, `-3`, … (ADR-18).
 - `votes` y `comment_votes` con PK compuesta: votar dos veces = toggle a nivel de lógica de negocio.
 - `users.last_seen` (no listado arriba por brevedad) guarda la última actividad; alimenta el contador de online con ventana de 5 minutos.
-- Los `ON DELETE CASCADE` hacen que borrar un usuario limpie sus posts/votos/follows/comentarios.
+- Los `ON DELETE CASCADE` describen el diseño previsto; como AutoMigrate no emite FOREIGN KEY (ADR-15), el borrado de cuenta lo hace la aplicación en una transacción (`deleteAccount`): posts, comentarios (propios y los de sus posts), votos, comment votes, follows, guardados, ocultos, avisos y mensajes, ajustando antes los puntos denormalizados de posts y comentarios ajenos y recalculando `posts.last_comment_at` de los posts donde había comentado.
 - `messages` guarda los privados; `markConversationRead` marca los entrantes al abrir la conversación y `ROW_NUMBER()` arma la bandeja con el último mensaje por interlocutor.
 - `notifications` se crea en las transacciones de voto a favor, comentario y follow; `markNotificationsRead` marca todo al abrir la página y el badge del header cuenta las no leídas con el índice parcial.
 - `community_visits` es un contador por día: `registerCommunityVisit` hace un UPSERT (`visits + 1`) en cada vista de `/c/{slug}` y `communityWeeklyVisits` suma los últimos 7 días. Nunca guarda quién visitó (ADR-22).
+- `users.session_version` sube al cambiar la contraseña: las cookies firmadas con una versión vieja dejan de valer (ADR-28).
+- `user_prefs` no lleva DEFAULT en las columnas: los defaults (todo activado, `who_can_message='todos'`, perfil indexable, presencia visible) viven en la aplicación (`defaultUserPrefs`) y rigen mientras no exista fila; el primer guardado desde `/settings` la crea con un upsert. `notify()` consulta la fila por PK dentro de la transacción del aviso (ADR-27). El borrado de cuenta la elimina junto con el resto.
+- `blocks`: la PK `(blocker_id, blocked_id)` cubre "a quién bloqueé" (lista de `/settings`) y `idx_blocks_blocked` la dirección inversa, que es la que usan los filtros `visiblePosts`/`visibleComments`/`visibleUsers`. Bloquear borra follows y avisos entre ambos en la misma transacción (ADR-29); el borrado de cuenta también la limpia.
 
 ## 3. Índices
 
@@ -158,6 +182,7 @@ CREATE INDEX idx_comments_author ON comments(author_id, created_at DESC, id DESC
 CREATE INDEX idx_saved_user ON saved_posts(user_id, created_at DESC);   -- pestaña guardados
 CREATE INDEX idx_saved_created ON saved_posts(created_at DESC, post_id); -- perfil: pestaña de guardados (ADR-11)
 CREATE INDEX idx_hidden_user ON hidden_posts(user_id, created_at DESC); -- pestaña ocultos y filtros
+CREATE INDEX idx_blocks_blocked ON blocks(blocked_id, created_at DESC); -- "quién me bloqueó" (filtros de visibilidad y listado inverso)
 CREATE INDEX idx_community_visits_day ON community_visits(day, community_id); -- popular semanal de /comunidades
 CREATE INDEX idx_notifications_user ON notifications(user_id, created_at DESC, id DESC); -- listado de avisos
 CREATE INDEX idx_notifications_unread ON notifications(user_id) WHERE read_at IS NULL; -- badge de no leídos

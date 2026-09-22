@@ -47,6 +47,18 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 	uid := currentUserID(r)
 	me := ctxUser(r)
 	isSelf := me != nil && me.ID == u.ID
+	if uid != 0 && !isSelf {
+		blocked, err := blockedBetween(s.db, uid, u.ID)
+		if err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		if blocked {
+			// Con bloqueo en cualquier dirección el perfil no existe.
+			s.notFound(w, r)
+			return
+		}
+	}
 
 	tab := r.URL.Query().Get("tab")
 	if tab == "" {
@@ -58,8 +70,15 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	page := parsePage(r)
+	limit := limitOf(r)
 
+	prefs, err := userPrefs(s.db, u.ID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	data := ProfileData{Page: s.page(r, "@"+u.Username), Profile: &u, ActiveTab: tab, IsSelf: isSelf}
+	data.NoIndex = prefs.ProfileNoindex
 	if u.Bio != "" {
 		data.Description = u.Bio
 	}
@@ -77,6 +96,13 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		data.Following = n > 0
+		var b int64
+		if err := s.db.Model(&models.Block{}).
+			Where("blocker_id = ? AND blocked_id = ?", me.ID, u.ID).Count(&b).Error; err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		data.Blocked = b > 0
 	}
 	for _, t := range profileTabDefs {
 		if isPrivateProfileTab(t.Key) && !isSelf {
@@ -109,23 +135,23 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 		}
 		data.Posts, data.Comments = posts, comments
 	case "submitted":
-		posts, total, err := s.profilePosts(u.ID, page, feedLimit, uid)
+		posts, total, err := s.profilePosts(u.ID, page, limit, uid)
 		if err != nil {
 			s.serverError(w, r, err)
 			return
 		}
 		data.Posts = posts
-		if !s.setPagination(w, r, &data, page, total, "/u/"+u.Username+"?tab=submitted") {
+		if !s.setPagination(w, r, &data, page, total, limit, "/u/"+u.Username+"?tab=submitted") {
 			return
 		}
 	case "comments":
-		comments, total, err := s.profileComments(u.ID, page, feedLimit)
+		comments, total, err := s.profileComments(u.ID, page, limit)
 		if err != nil {
 			s.serverError(w, r, err)
 			return
 		}
 		data.Comments = comments
-		if !s.setPagination(w, r, &data, page, total, "/u/"+u.Username+"?tab=comments") {
+		if !s.setPagination(w, r, &data, page, total, limit, "/u/"+u.Username+"?tab=comments") {
 			return
 		}
 	case "upvoted", "downvoted":
@@ -137,13 +163,13 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 			join:  "JOIN votes ON votes.post_id = posts.id AND votes.user_id = ? AND votes.value = ?",
 			args:  []any{u.ID, value},
 			order: "votes.created_at DESC, posts.id DESC",
-		}, page, uid)
+		}, page, uid, limit)
 		if err != nil {
 			s.serverError(w, r, err)
 			return
 		}
 		data.Posts = posts
-		if !s.setPagination(w, r, &data, page, total, "/u/"+u.Username+"?tab="+tab) {
+		if !s.setPagination(w, r, &data, page, total, limit, "/u/"+u.Username+"?tab="+tab) {
 			return
 		}
 	case "hidden":
@@ -151,13 +177,13 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 			join:  "JOIN hidden_posts ON hidden_posts.post_id = posts.id AND hidden_posts.user_id = ?",
 			args:  []any{u.ID},
 			order: "hidden_posts.created_at DESC, posts.id DESC",
-		}, page, uid)
+		}, page, uid, limit)
 		if err != nil {
 			s.serverError(w, r, err)
 			return
 		}
 		data.Posts = posts
-		if !s.setPagination(w, r, &data, page, total, "/u/"+u.Username+"?tab=hidden") {
+		if !s.setPagination(w, r, &data, page, total, limit, "/u/"+u.Username+"?tab=hidden") {
 			return
 		}
 	case "saved":
@@ -165,13 +191,13 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 			join:  "JOIN saved_posts ON saved_posts.post_id = posts.id AND saved_posts.user_id = ?",
 			args:  []any{u.ID},
 			order: "saved_posts.created_at DESC, posts.id DESC",
-		}, page, uid)
+		}, page, uid, limit)
 		if err != nil {
 			s.serverError(w, r, err)
 			return
 		}
 		data.Posts = posts
-		if !s.setPagination(w, r, &data, page, total, "/u/"+u.Username+"?tab=saved") {
+		if !s.setPagination(w, r, &data, page, total, limit, "/u/"+u.Username+"?tab=saved") {
 			return
 		}
 	}
@@ -189,9 +215,10 @@ func (s *Server) setPagination(
 	data *ProfileData,
 	page int,
 	total int64,
+	limit int,
 	baseURL string,
 ) bool {
-	data.Pagination = pagination(page, total, feedLimit, baseURL)
+	data.Pagination = pagination(page, total, limit, baseURL)
 	if page > data.Pagination.TotalPages {
 		s.notFound(w, r)
 		return false
@@ -275,14 +302,16 @@ type joinedQuery struct {
 	order string
 }
 
-func (s *Server) profileJoined(q joinedQuery, page int, viewer uint) ([]PostView, int64, error) {
+func (s *Server) profileJoined(q joinedQuery, page int, viewer uint, limit int) ([]PostView, int64, error) {
+	// Las pestañas del perfil (votados, ocultos, guardados) listan a propósito
+	// posts ocultos: solo se filtran los bloqueados.
 	countBase := func() *gorm.DB {
-		return s.db.Model(&models.Post{}).Joins(q.join, q.args...)
+		return notBlockedPosts(s.db.Model(&models.Post{}).Joins(q.join, q.args...), viewer)
 	}
 	pageBase := func() *gorm.DB {
 		return countBase().Select("posts.*").Order(q.order)
 	}
-	posts, total, err := paginate[models.Post](pageQuery{count: countBase, page: pageBase}, page, feedLimit)
+	posts, total, err := paginate[models.Post](pageQuery{count: countBase, page: pageBase}, page, limit)
 	if err != nil {
 		return nil, 0, err
 	}

@@ -21,12 +21,16 @@ func (s *Server) barePage(r *http.Request, title string) Page {
 		Description: siteDescription,
 		ThemeMode:   modeOf(r),
 		Palette:     paletteOf(r),
+		Prefs:       prefsOf(r),
 		Layout:      layoutTablon,
 	}
 }
 
 func (s *Server) page(r *http.Request, title string) Page {
 	p := s.barePage(r, title)
+	if !p.Prefs.Rails {
+		return p
+	}
 	if err := s.userSidebarData(currentUserID(r), &p.Sidebar); err != nil {
 		log.Printf("page %s: rail usuario: %v", r.URL.Path, err)
 	}

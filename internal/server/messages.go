@@ -119,12 +119,13 @@ func (s *Server) handleConversation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	page := parsePage(r)
-	items, total, err := s.conversationPage(user.ID, peer.ID, page, feedLimit)
+	limit := limitOf(r)
+	items, total, err := s.conversationPage(user.ID, peer.ID, page, limit)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	p := pagination(page, total, feedLimit, "/mensajes/"+peer.Username)
+	p := pagination(page, total, limit, "/mensajes/"+peer.Username)
 	if page > p.TotalPages {
 		s.notFound(w, r)
 		return
@@ -139,12 +140,19 @@ func (s *Server) handleConversation(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	canSend, note, err := s.canMessageTo(peer.ID, user.ID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	data := ConversationData{
 		Page:       s.page(r, "@"+peer.Username),
 		Peer:       peer.Username,
 		PeerPoints: points,
 		Items:      items,
 		Pagination: p,
+		CanSend:    canSend,
+		SendNote:   note,
 	}
 	s.render(w, r, "conversation", data, http.StatusOK)
 }
@@ -205,6 +213,13 @@ func (s *Server) handleMessageSend(w http.ResponseWriter, r *http.Request) {
 	}
 	peer, ok := s.messagePeer(w, r, user)
 	if !ok {
+		return
+	}
+	if ok, note, err := s.canMessageTo(peer.ID, user.ID); err != nil {
+		s.serverError(w, r, err)
+		return
+	} else if !ok {
+		http.Error(w, "no puedes escribirle: "+note, http.StatusForbidden)
 		return
 	}
 	body := strings.TrimSpace(r.FormValue("body"))

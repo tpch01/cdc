@@ -104,7 +104,7 @@ func BenchmarkProfilePage(b *testing.B) {
 	if err := gdb.Where("username = ?", "admin").First(&u).Error; err != nil {
 		b.Fatal(err)
 	}
-	token, err := auth.SignSession(testSecret, u.ID, auth.SessionTTL)
+	token, err := auth.SignSession(testSecret, u.ID, u.SessionVersion, auth.SessionTTL)
 	if err != nil {
 		b.Fatal(err)
 	}

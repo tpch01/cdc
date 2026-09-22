@@ -1,5 +1,5 @@
 {{define "content"}}
-<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
+<div class="con-rail grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
 <div class="order-1 min-w-0 space-y-3 lg:order-none">
 <article class="post" id="p{{.Post.ID}}">
   <div class="post-head">
@@ -51,7 +51,7 @@
 <p class="empty mt-3"><a href="/login">ingresá</a> para responder</p>
 {{end}}
 </div>
-<aside class="order-2 space-y-3 lg:order-none lg:sticky lg:top-14 lg:self-start">
+<aside class="rail order-2 space-y-3 lg:order-none lg:sticky lg:top-14 lg:self-start">
   {{template "rail_site" .}}
 </aside>
 </div>
