@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"encoding/base64"
 	"testing"
 	"time"
 )
@@ -31,6 +32,31 @@ func TestVerifyPasswordRejectsBadParams(t *testing.T) {
 	} {
 		if VerifyPassword(encoded, "x") {
 			t.Fatalf("hash con parámetros inválidos %q no debería verificar", encoded)
+		}
+	}
+}
+
+func TestVerifyPasswordRejectsCorruptHashes(t *testing.T) {
+	// Hashes con formato válido pero parámetros o longitudes corruptas: la
+	// verificación debe devolver false sin paniquear ni reservar 4 TiB.
+	salt := base64.RawStdEncoding.EncodeToString([]byte("0123456789abcdef"))
+	shortSalt := base64.RawStdEncoding.EncodeToString([]byte("1234"))
+	longSalt := base64.RawStdEncoding.EncodeToString(make([]byte, 72))
+	key := base64.RawStdEncoding.EncodeToString(make([]byte, argonKeyLen))
+	shortKey := base64.RawStdEncoding.EncodeToString([]byte("clave"))
+	longKey := base64.RawStdEncoding.EncodeToString(make([]byte, 65))
+
+	for _, encoded := range []string{
+		"argon2id$m=65536,t=3,p=4$" + salt + "$",            // clave vacía
+		"argon2id$m=4294967295,t=3,p=4$" + salt + "$" + key, // memoria desmedida
+		"argon2id$m=65536,t=100,p=4$" + salt + "$" + key,    // tiempo desmedido
+		"argon2id$m=65536,t=3,p=4$" + shortSalt + "$" + key, // sal corta
+		"argon2id$m=65536,t=3,p=4$" + longSalt + "$" + key,  // sal larga
+		"argon2id$m=65536,t=3,p=4$" + salt + "$" + shortKey, // clave corta
+		"argon2id$m=65536,t=3,p=4$" + salt + "$" + longKey,  // clave larga
+	} {
+		if VerifyPassword(encoded, "x") {
+			t.Fatalf("hash corrupto %q no debería verificar", encoded)
 		}
 	}
 }
