@@ -51,6 +51,8 @@ func TestPageLayouts(t *testing.T) {
 		{"/popular", 2},
 		{"/u/autor", 2},
 		{"/buscar?q=título", 2},
+		{"/settings", 2},
+		{"/settings?tab=lectura", 2},
 		// documento: sin rails, columna centrada
 		{"/bienvenida", 0},
 		{"/faq", 0},
@@ -60,7 +62,6 @@ func TestPageLayouts(t *testing.T) {
 		{"/legal", 0},
 		{"/noticias", 0},
 		{"/blog", 0},
-		{"/settings", 0},
 		// auth: sin rails; login y registro traen su propio aside
 		{"/login", 1},
 		{"/register", 1},

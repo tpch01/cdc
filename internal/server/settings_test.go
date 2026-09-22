@@ -52,8 +52,8 @@ func TestSettingsPOSTSetsCookie(t *testing.T) {
 	if res.StatusCode != stdhttp.StatusSeeOther {
 		t.Fatalf("guardar settings: status=%d", res.StatusCode)
 	}
-	if loc := res.Header.Get("Location"); loc != "/settings" {
-		t.Fatalf("tras guardar debería redirigir a /settings, Location=%q", loc)
+	if loc := res.Header.Get("Location"); loc != "/settings?tab=apariencia" {
+		t.Fatalf("tras guardar debería volver a la tab de apariencia, Location=%q", loc)
 	}
 	cookies := map[string]string{}
 	for _, ck := range res.Cookies() {
@@ -183,8 +183,13 @@ func TestSettingsOnlyPaletteWithoutMode(t *testing.T) {
 	if cookies["cdc_tema"] != "morado" {
 		t.Fatalf("la cookie de tema debería ser morado, es %q", cookies["cdc_tema"])
 	}
-	if cookies["cdc_theme"] != "auto" {
-		t.Fatalf("sin modo la cookie debería caer a auto, es %q", cookies["cdc_theme"])
+	// Lo que no viaja en el POST no se toca: el modo sigue en su default.
+	if got := cookies["cdc_theme"]; got != "" {
+		t.Fatalf("sin modo en el formulario no debería tocarse la cookie, es %q", got)
+	}
+	html := getBody(t, c, ts+"/settings")
+	if !strings.Contains(html, `data-theme="auto"`) {
+		t.Fatal("el modo efectivo debería seguir siendo auto")
 	}
 }
 

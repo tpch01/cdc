@@ -50,6 +50,8 @@ type Page struct {
 // cuenta, avisos y privacidad.
 type SettingsData struct {
 	Page
+	Tab            string
+	Tabs           []TabLink
 	Palettes       []string
 	PerPageOptions []int
 	FeedTabs       []string

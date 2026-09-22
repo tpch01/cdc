@@ -242,7 +242,7 @@ func TestBlockToggleFromSettings(t *testing.T) {
 	if res.StatusCode != stdhttp.StatusSeeOther {
 		t.Fatalf("bloquear sin htmx debería redirigir, status=%d", res.StatusCode)
 	}
-	html := getBody(t, c, ts+"/settings")
+	html := getBody(t, c, ts+"/settings?tab=privacidad")
 	if !strings.Contains(html, "@vecino") || !strings.Contains(html, "desbloquear") {
 		t.Fatal("la lista de bloqueados debería mostrar al vecino con desbloquear")
 	}
@@ -253,8 +253,8 @@ func TestBlockToggleFromSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	res.Body.Close()
-	html = getBody(t, c, ts+"/settings")
-	if strings.Contains(html, "@vecino") || strings.Contains(html, "desbloquear") {
+	html = getBody(t, c, ts+"/settings?tab=privacidad")
+	if strings.Contains(html, "desbloquear") || !strings.Contains(html, "no bloqueaste a nadie") {
 		t.Fatal("tras desbloquear la lista debería quedar vacía")
 	}
 }
