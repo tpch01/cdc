@@ -150,7 +150,7 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 
 ## 9. Operación
 
-- **Config:** `CDC_PORT` (8080), `CDC_DB_PATH` (data/cdc.db), `CDC_SECRET` (secreto de firma; en dev se usa uno fijo con warning), `CDC_DEV=1` (secreto de ejemplo y seed demo), `CDC_TRUST_PROXY=1` (rate limit detrás de un proxy propio) y `CDC_BASE_URL` (URL pública para robots/sitemap). `Load()` valida puerto y rutas antes de arrancar.
+- **Config:** `CDC_PORT` (8080), `CDC_DB_PATH` (data/cdc.db), `CDC_SECRET` (secreto de firma; en dev se usa uno fijo con warning), `CDC_DEV=1` (secreto de ejemplo y seed demo), `CDC_TRUST_PROXY=1` (rate limit detrás de un proxy propio) y `CDC_BASE_URL` (URL pública para robots/sitemap). `Load()` valida puerto, ruta de la base, secreto (≥ 16 caracteres) y `CDC_BASE_URL` (http/https con host) antes de arrancar.
 - **Build:** `make build` (genera CSS con Tailwind y compila el binario `./cdc`). Dev: `make dev` recompila y reinicia con `air` al cambiar código, templates o estáticos; tras tocar `web/static/css/input.css` hay que correr `make css` para regenerar el CSS. Docker: `Dockerfile` multi-stage con usuario no root y volumen `/data` para la BD.
 - **Shutdown:** SIGINT/SIGTERM drena requests (timeout 5 s), ejecuta `PRAGMA optimize` y cierra SQLite.
 - **CI:** GitHub Actions corre `go vet`, `go test -race` y `golangci-lint` (govet, staticcheck, ineffassign, unused).
