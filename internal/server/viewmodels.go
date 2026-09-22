@@ -111,6 +111,18 @@ type SearchData struct {
 	Pagination Pagination
 }
 
+// SearchSuggestion alimenta el dropdown del buscador del header.
+type SearchSuggestion struct {
+	Query string
+	Users []models.User
+	Posts []SuggestPost
+}
+
+type SuggestPost struct {
+	ID    uint
+	Title string
+}
+
 type CommunityView struct {
 	models.Community
 	Posts        int64

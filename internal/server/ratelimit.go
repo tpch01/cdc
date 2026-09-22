@@ -15,7 +15,22 @@ const (
 
 	createLimitWindow = time.Hour
 	createLimitMax    = 5
+
+	// Las sugerencias se disparan mientras se tipea (debounce de 250 ms): el
+	// tope es holgado para una persona y corta el martilleo automatizado.
+	searchLimitWindow = time.Minute
+	searchLimitMax    = 90
 )
+
+func (s *Server) withSearchRateLimit(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !s.searchLimit.allow(s.clientIP(r), time.Now()) {
+			http.Error(w, "demasiadas búsquedas seguidas, esperá un momento", http.StatusTooManyRequests)
+			return
+		}
+		next(w, r)
+	}
+}
 
 func (s *Server) withCreateRateLimit(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {

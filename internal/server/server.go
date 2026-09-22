@@ -21,6 +21,7 @@ type Server struct {
 	handler     http.Handler
 	authLimit   *ipLimiter
 	createLimit *ipLimiter
+	searchLimit *ipLimiter
 	trustProxy  bool
 	baseURL     string
 }
@@ -42,6 +43,7 @@ func NewServer(gdb *gorm.DB, secret []byte, opts Options) *Server {
 		secret:      secret,
 		authLimit:   newIPLimiter(authLimitMax, authLimitWindow),
 		createLimit: newIPLimiter(createLimitMax, createLimitWindow),
+		searchLimit: newIPLimiter(searchLimitMax, searchLimitWindow),
 		trustProxy:  opts.TrustProxy,
 		baseURL:     strings.TrimRight(opts.BaseURL, "/"),
 	}
@@ -49,6 +51,7 @@ func NewServer(gdb *gorm.DB, secret []byte, opts Options) *Server {
 
 	mux.HandleFunc("GET /{$}", s.handleFeed)
 	mux.HandleFunc("GET /buscar", s.handleSearch)
+	mux.HandleFunc("GET /buscar/sugerencias", s.withSearchRateLimit(s.handleSearchSuggestions))
 	mux.HandleFunc("GET /popular", s.handlePopular)
 	mux.HandleFunc("GET /tops", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/popular", http.StatusMovedPermanently)

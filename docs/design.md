@@ -114,6 +114,7 @@ Preferencias del usuario en cookies `cdc_tema` (paleta) y `cdc_theme` (modo), ed
 | `.tabs` / `.tab` / `.tab-active` | navegación por pestañas (feed, perfil, comunidad y popular), activa en azul |
 | `.link-btn` | acción chica con aspecto de link (guardar, ocultar, quitar, mostrar) |
 | `.sidebar-card` | bloque de rail; con `<details><summary>` se pliega solo (sin JS) |
+| `.suggestions` | dropdown del buscador: se muestra con `:focus-within` y el contenido que llena htmx |
 | `.field`, `.select`, `.btn` | formularios, selectores y botones |
 
 ### Layouts
@@ -281,6 +282,7 @@ overview → posts:        ▣ fila de post…                     12 puntos · 
 | Publicar post | `POST /posts` (con `community_id` válido) | 303: cortos a `/c/{slug}`, largos a `/posts/{id}`; sin comunidad → 422 |
 | Comentar | `POST /posts/{id}/comments` (con `parent_id` y `csrf`) | 303 al post |
 | Cambiar paleta y modo | `POST /settings` (`tema=azul\|yotsuba\|verde\|morado\|burichan\|rojo\|rosa\|gris\|cafe\|naranja`, `theme=auto\|claro\|oscuro`) | 303 a `/settings` (cookies `cdc_tema`/`cdc_theme`) |
+| Buscar al tipear | `GET /buscar/sugerencias?q=…` (HTMX, debounce 250 ms) | partial `suggestions`: hasta 5 usuarios + 5 posts + "ver todos"; cuerpo vacío si la query tiene menos de 2 caracteres |
 | Paginar | `GET /?tab=…&pagina=N`, `GET /c/{slug}?pagina=N`, `GET /u/{u}?tab=…&pagina=N`, `GET /buscar?q=…&pagina=N` | página completa numerada |
 
 ## 6. Datos
