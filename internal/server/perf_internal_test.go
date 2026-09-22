@@ -72,9 +72,9 @@ func TestFeedSiguiendoJoinsIndexes(t *testing.T) {
 	}
 }
 
-// Los rankings por período de /tops deben resolver la ventana con los índices
-// nuevos y el "todo" con el de puntos denormalizado (ADR-17).
-func TestTopsUsesIndexes(t *testing.T) {
+// Las tabs de /popular deben resolver el orden con los índices de posts:
+// recientes por fecha y "más puntos" por el denormalizado (ADR-21).
+func TestPopularUsesIndexes(t *testing.T) {
 	gdb := dbtest.OpenTest(t)
 
 	cases := []struct {
@@ -82,9 +82,8 @@ func TestTopsUsesIndexes(t *testing.T) {
 		build     func(s *Server) *gorm.DB
 		wantIndex string
 	}{
-		{"posts todo", func(s *Server) *gorm.DB { return s.topsPostsQuery("todo", 0, 0) }, "idx_posts_popular"},
-		{"posts semana", func(s *Server) *gorm.DB { return s.topsPostsQuery("semana", 1, 0) }, "idx_votes_created"},
-		{"favoritos semana", func(s *Server) *gorm.DB { return s.topsSavedQuery("semana", 1, 0) }, "idx_saved_created"},
+		{"recientes", func(s *Server) *gorm.DB { return s.popularTabQuery("recientes", 0) }, "idx_posts_created"},
+		{"puntos", func(s *Server) *gorm.DB { return s.popularTabQuery("puntos", 0) }, "idx_posts_popular"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -96,14 +95,14 @@ func TestTopsUsesIndexes(t *testing.T) {
 	}
 }
 
-// Las comunidades destacadas deben resolver el último bump por comunidad con
-// el índice de boards, sin escanear posts por cada una.
-func TestFeaturedCommunitiesUsesIndex(t *testing.T) {
+// La pestaña "recomendadas" de /comunidades debe resolver el último bump por
+// comunidad con el índice de comunidades, sin escanear posts por cada una.
+func TestCommunitiesByActivityUsesIndex(t *testing.T) {
 	gdb := dbtest.OpenTest(t)
 
-	sql := drySQL(t, gdb, func(s *Server) *gorm.DB { return s.featuredCommunitiesQuery(communitiesSideLimit) })
+	sql := drySQL(t, gdb, func(s *Server) *gorm.DB { return s.communitiesByActivityQuery() })
 	if plan := explainPlan(t, gdb, sql); !strings.Contains(plan, "idx_posts_comm_bump") {
-		t.Fatalf("destacadas debería usar idx_posts_comm_bump; plan: %s\nsql: %s", plan, sql)
+		t.Fatalf("recomendadas debería usar idx_posts_comm_bump; plan: %s\nsql: %s", plan, sql)
 	}
 }
 

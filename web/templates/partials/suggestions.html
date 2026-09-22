@@ -1,0 +1,20 @@
+{{define "suggestions"}}
+{{if .Users}}
+<div class="suggestions-group">
+  <p class="meta">usuarios</p>
+  <ul>
+    {{range .Users}}<li><a href="/u/{{.Username}}"><img class="thumb" src="{{avatar .Username}}" width="16" height="16" alt=""> @{{.Username}}</a></li>{{end}}
+  </ul>
+</div>
+{{end}}
+{{if .Posts}}
+<div class="suggestions-group">
+  <p class="meta">posts</p>
+  <ul>
+    {{range .Posts}}<li><a href="/posts/{{.ID}}">{{.Title}}</a></li>{{end}}
+  </ul>
+</div>
+{{end}}
+{{if and (not .Users) (not .Posts)}}<p class="meta mb-0">sin resultados</p>{{end}}
+<p class="mb-0 mt-1"><a href="/buscar?q={{urlquery .Query}}">ver todos los resultados »</a></p>
+{{end}}

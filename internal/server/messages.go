@@ -1,0 +1,222 @@
+package server
+
+import (
+	"net/http"
+	"strings"
+
+	"gorm.io/gorm"
+
+	"cdc/internal/models"
+)
+
+const maxMessageLen = 1000
+
+// unreadMessages cuenta los mensajes sin leer del usuario (badge del header).
+func (s *Server) unreadMessages(userID uint) (int64, error) {
+	var n int64
+	err := s.db.Model(&models.Message{}).
+		Where("to_id = ? AND read_at IS NULL", userID).Count(&n).Error
+	return n, err
+}
+
+func (s *Server) handleMessages(w http.ResponseWriter, r *http.Request) {
+	user := ctxUser(r)
+	if user == nil {
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		return
+	}
+	items, err := s.conversations(user.ID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	data := MessagesData{
+		Page:  s.page(r, "mensajes"),
+		Items: items,
+	}
+	s.render(w, r, "messages", data, http.StatusOK)
+}
+
+// conversations arma la bandeja: una fila por interlocutor con el último
+// mensaje y los no leídos (misma ventana SQL que lastComments).
+func (s *Server) conversations(userID uint) ([]ConversationView, error) {
+	var rows []struct {
+		ID     uint
+		FromID uint
+		Body   string
+	}
+	err := s.db.Raw(`SELECT id, from_id, body FROM (
+			SELECT m.id, m.from_id, m.body,
+			       ROW_NUMBER() OVER (
+			           PARTITION BY CASE WHEN m.from_id = ? THEN m.to_id ELSE m.from_id END
+			           ORDER BY m.created_at DESC, m.id DESC
+			       ) AS rn
+			FROM messages m WHERE m.from_id = ? OR m.to_id = ?
+		) WHERE rn = 1 ORDER BY id DESC`, userID, userID, userID).Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	if len(rows) == 0 {
+		return []ConversationView{}, nil
+	}
+	peerIDs := make([]uint, 0, len(rows))
+	for _, row := range rows {
+		peerIDs = append(peerIDs, row.FromID)
+	}
+	unread, err := s.unreadByPeer(userID)
+	if err != nil {
+		return nil, err
+	}
+	users, err := s.authorsByID(peerIDs)
+	if err != nil {
+		return nil, err
+	}
+	points, err := s.pointsByUser(peerIDs)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]ConversationView, 0, len(rows))
+	for _, row := range rows {
+		peer := users[row.FromID]
+		out = append(out, ConversationView{
+			PeerUsername: peer.Username,
+			PeerPoints:   points[row.FromID],
+			LastBody:     row.Body,
+			Unread:       unread[row.FromID],
+		})
+	}
+	return out, nil
+}
+
+// unreadByPeer cuenta los mensajes sin leer por remitente.
+func (s *Server) unreadByPeer(userID uint) (map[uint]int64, error) {
+	var rows []struct {
+		FromID uint
+		Total  int64
+	}
+	if err := s.db.Model(&models.Message{}).
+		Select("from_id, COUNT(*) AS total").
+		Where("to_id = ? AND read_at IS NULL", userID).
+		Group("from_id").
+		Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	out := make(map[uint]int64, len(rows))
+	for _, r := range rows {
+		out[r.FromID] = r.Total
+	}
+	return out, nil
+}
+
+func (s *Server) handleConversation(w http.ResponseWriter, r *http.Request) {
+	user := ctxUser(r)
+	if user == nil {
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		return
+	}
+	peer, ok := s.messagePeer(w, r, user)
+	if !ok {
+		return
+	}
+	page := parsePage(r)
+	items, total, err := s.conversationPage(user.ID, peer.ID, page, feedLimit)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	p := pagination(page, total, feedLimit, "/mensajes/"+peer.Username)
+	if page > p.TotalPages {
+		s.notFound(w, r)
+		return
+	}
+	// Leer la conversación = marcar como leídos los mensajes entrantes.
+	if err := s.markConversationRead(user.ID, peer.ID); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	points, err := s.userPoints(peer.ID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	data := ConversationData{
+		Page:       s.page(r, "@"+peer.Username),
+		Peer:       peer.Username,
+		PeerPoints: points,
+		Items:      items,
+		Pagination: p,
+	}
+	s.render(w, r, "conversation", data, http.StatusOK)
+}
+
+// messagePeer resuelve el interlocutor del path y corta si no existe o es el
+// propio usuario.
+func (s *Server) messagePeer(w http.ResponseWriter, r *http.Request, user *models.User) (models.User, bool) {
+	var peer models.User
+	err := s.db.Where("username = ?", r.PathValue("username")).First(&peer).Error
+	if err != nil {
+		s.notFound(w, r)
+		return peer, false
+	}
+	if peer.ID == user.ID {
+		http.Error(w, "no puedes mandarte mensajes a ti mismo", http.StatusBadRequest)
+		return peer, false
+	}
+	return peer, true
+}
+
+// conversationPage trae la página pedida: los más nuevos primero para el
+// pager y luego se invierten para leerlos en orden.
+func (s *Server) conversationPage(userID, peerID uint, page, limit int) ([]MessageView, int64, error) {
+	base := func() *gorm.DB {
+		return s.db.Model(&models.Message{}).
+			Where("(from_id = ? AND to_id = ?) OR (from_id = ? AND to_id = ?)", userID, peerID, peerID, userID).
+			Order("created_at DESC, id DESC")
+	}
+	msgs, total, err := paginate[models.Message](sameQuery(base), page, limit)
+	if err != nil {
+		return nil, 0, err
+	}
+	out := make([]MessageView, 0, len(msgs))
+	for i := len(msgs) - 1; i >= 0; i-- {
+		m := msgs[i]
+		out = append(out, MessageView{
+			ID:        m.ID,
+			FromMe:    m.FromID == userID,
+			Body:      m.Body,
+			CreatedAt: m.CreatedAt,
+		})
+	}
+	return out, total, nil
+}
+
+// markConversationRead marca como leídos los mensajes entrantes del par.
+func (s *Server) markConversationRead(userID, peerID uint) error {
+	return s.db.Model(&models.Message{}).
+		Where("to_id = ? AND from_id = ? AND read_at IS NULL", userID, peerID).
+		Update("read_at", models.Now()).Error
+}
+
+func (s *Server) handleMessageSend(w http.ResponseWriter, r *http.Request) {
+	user := ctxUser(r)
+	if user == nil {
+		http.Error(w, "inicia sesión", http.StatusUnauthorized)
+		return
+	}
+	peer, ok := s.messagePeer(w, r, user)
+	if !ok {
+		return
+	}
+	body := strings.TrimSpace(r.FormValue("body"))
+	if body == "" || len([]rune(body)) > maxMessageLen {
+		http.Error(w, "mensaje inválido", http.StatusUnprocessableEntity)
+		return
+	}
+	if err := s.db.Create(&models.Message{
+		FromID: user.ID, ToID: peer.ID, Body: body, CreatedAt: models.Now(),
+	}).Error; err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	http.Redirect(w, r, "/mensajes/"+peer.Username, http.StatusSeeOther)
+}

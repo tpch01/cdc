@@ -60,6 +60,8 @@ type VisitedPost struct {
 
 type Sidebar struct {
 	MePoints       int64
+	UnreadNotes    int64
+	UnreadMessages int64
 	FollowingUsers []models.User
 	MyCommunities  []models.Community
 	Suggestions    []models.User
@@ -111,36 +113,33 @@ type SearchData struct {
 	Pagination Pagination
 }
 
-type CommunityView struct {
-	models.Community
-	Posts     int64
-	Members   int64
-	Following bool
+// SearchSuggestion alimenta el dropdown del buscador del header.
+type SearchSuggestion struct {
+	Query string
+	Users []models.User
+	Posts []SuggestPost
 }
 
-type CommentView struct {
-	ID             uint
-	PostID         uint
-	PostTitle      string
-	CommunitySlug  string
-	CommunityName  string
-	AuthorUsername string
-	AuthorPoints   int64
-	Content        string
-	CreatedAt      int64
+type SuggestPost struct {
+	ID    uint
+	Title string
+}
+
+type CommunityView struct {
+	models.Community
+	Posts        int64
+	Members      int64
+	Following    bool
+	WeeklyVisits int64
 }
 
 type CommunitiesData struct {
 	Page
-	Tab               string
-	Communities       []CommunityView
-	Featured          []CommunityView
-	RecentCommunities []CommunityView
-	LastPosts         []PostView
-	LastComments      []CommentView
-	FormName          string
-	FormDesc          string
-	FormErr           string
+	Tab         string
+	Communities []CommunityView
+	FormName    string
+	FormDesc    string
+	FormErr     string
 }
 
 type CommentPreview struct {
@@ -174,7 +173,8 @@ type ProfileStats struct {
 	Following int64
 }
 
-type ProfileTab struct {
+// TabLink es una pestaña de navegación: la usan el perfil y /popular.
+type TabLink struct {
 	Key    string
 	Label  string
 	URL    string
@@ -199,7 +199,7 @@ type ProfileData struct {
 	Profile    *models.User
 	Points     int64
 	Stats      ProfileStats
-	Tabs       []ProfileTab
+	Tabs       []TabLink
 	ActiveTab  string
 	Posts      []PostView
 	Comments   []ProfileComment
@@ -208,36 +208,55 @@ type ProfileData struct {
 	Following  bool
 }
 
-type TopsPost struct {
-	PostView
-	Score int64
+type NotificationView struct {
+	ID            uint
+	ActorUsername string
+	ActorPoints   int64
+	Text          string
+	Target        string
+	URL           string
+	CreatedAt     int64
 }
 
-type TopsSaved struct {
-	PostView
-	Saves int64
+type ConversationView struct {
+	PeerUsername string
+	PeerPoints   int64
+	LastBody     string
+	Unread       int64
 }
 
-type CommunityRank struct {
-	models.Community
-	Posts int64
-}
-
-type PeriodTab struct {
-	Key    string
-	Label  string
-	URL    string
-	Active bool
-}
-
-type TopsData struct {
+type MessagesData struct {
 	Page
-	Period      string
-	Periods     []PeriodTab
-	Posts       []TopsPost
-	Saved       []TopsSaved
-	Communities []CommunityRank
-	Users       []UserWithPoints
+	Items []ConversationView
+}
+
+type MessageView struct {
+	ID        uint
+	FromMe    bool
+	Body      string
+	CreatedAt int64
+}
+
+type ConversationData struct {
+	Page
+	Peer       string
+	PeerPoints int64
+	Items      []MessageView
+	Pagination Pagination
+}
+
+type NotificationsData struct {
+	Page
+	Items      []NotificationView
+	Pagination Pagination
+}
+
+type PopularData struct {
+	Page
+	Tab        string
+	Tabs       []TabLink
+	Posts      []PostView
+	Pagination Pagination
 }
 
 type ErrorData struct {

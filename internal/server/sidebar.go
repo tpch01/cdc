@@ -17,6 +17,16 @@ func (s *Server) userSidebarData(uid uint, sb *Sidebar) error {
 		return err
 	}
 	sb.MePoints = points
+	unread, err := s.unreadNotifications(uid)
+	if err != nil {
+		return err
+	}
+	sb.UnreadNotes = unread
+	unreadMsgs, err := s.unreadMessages(uid)
+	if err != nil {
+		return err
+	}
+	sb.UnreadMessages = unreadMsgs
 	if err := s.db.Model(&models.User{}).
 		Where("id IN (?)", s.db.Model(&models.Follow{}).
 			Select("followee_id").

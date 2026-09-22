@@ -63,7 +63,7 @@ internal/server/sidebar.go    datos de los rails de usuario y del sitio
 internal/server/errors.go     páginas 404/500 y logging de errores
 internal/server/seo.go        robots.txt y sitemap.xml
 internal/server/              auth.go, posts.go, comments.go, post_votes.go, comment_votes.go,
-                              follows.go, community.go, communities.go, tops.go, slug.go,
+                              follows.go, community.go, communities.go, popular.go, slug.go,
                               profile.go, search.go, avatar.go, covers.go, settings.go
 internal/identicon/identicon.go  generador de avatares SVG
 internal/cover/cover.go       generador de portadas SVG por ID
@@ -135,10 +135,10 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 | JS servido | 50 KB (htmx), revalidación por ETag |
 | Avatares y portadas | SVG generado en µs, cache 24 h |
 | Páginas | `LIMIT/OFFSET` + `COUNT(*)`; `TestFeedUsesIndexes` valida el uso de índices |
-| Tops por período | ventanas con `idx_votes_created` / `idx_saved_created`; `TestTopsUsesIndexes` valida los planes |
+| Popular | recientes por `idx_posts_created` y más puntos por `idx_posts_popular`; `TestPopularUsesIndexes` valida los planes |
 
 - gzip en todas las respuestas textuales (`Vary: Accept-Encoding`).
-- Rails: el rail del usuario son 4 queries (puntos, siguiendo, comunidades y sugerencias) y el del sitio 5 (stats en 1 query, top usuarios, comunidades y último visitado), que usan el feed, el post, `/tops` y `/comunidades`; las páginas sin rail no consultan ninguno.
+- Rails: el rail del usuario son 4 queries (puntos, siguiendo, comunidades y sugerencias) y el del sitio 5 (stats en 1 query, top usuarios, comunidades y último visitado), que usan el feed, el post, `/popular` y `/comunidades`; las páginas sin rail no consultan ninguno.
 - `MaxOpenConns(1)` en SQLite (evita contención de escritura; WAL permite lecturas concurrentes igual).
 - `last_seen` se escribe con throttle de 60 s por usuario (evita un write por request).
 - Binario único: templates y estáticos embebidos; `data/cdc.db` es el único archivo mutable.

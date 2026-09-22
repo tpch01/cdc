@@ -6,58 +6,107 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
+
+	"gorm.io/gorm"
 
 	"cdc/internal/models"
 )
 
-func TestCommunitiesPageTabs(t *testing.T) {
-	s, gdb := newTestServer(t)
-	c, ts := newClient(t, s)
-	au := seedUser(t, gdb, "autor")
-	com := models.Community{Slug: "juegos", Name: "Juegos", Description: "Arcade y consolas.", CreatedAt: models.Now()}
+func seedCommunity(t *testing.T, gdb *gorm.DB, slug, name, desc string) models.Community {
+	t.Helper()
+	com := models.Community{Slug: slug, Name: name, Description: desc, CreatedAt: models.Now()}
 	if err := gdb.Create(&com).Error; err != nil {
 		t.Fatal(err)
 	}
-	id := seedPost(t, gdb, au, "long", "hilo de juegos", "contenido", 1, 0)
-	if err := gdb.Model(&models.Post{}).Where("id = ?", id).
-		Update("community_id", com.ID).Error; err != nil {
-		t.Fatal(err)
-	}
-	if err := gdb.Create(&models.Comment{
-		PostID: id, AuthorID: au, Content: "la primera respuesta", CreatedAt: models.Now(),
+	return com
+}
+
+// seedCommunityVisit carga las visitas de hoy para la comunidad.
+func seedCommunityVisit(t *testing.T, gdb *gorm.DB, communityID uint, visits int64) {
+	t.Helper()
+	if err := gdb.Create(&models.CommunityVisit{
+		CommunityID: communityID, Day: time.Now().Format("2006-01-02"), Visits: visits,
 	}).Error; err != nil {
 		t.Fatal(err)
 	}
+}
 
-	directorio := getBody(t, c, ts+"/comunidades")
+func TestCommunitiesGridTabs(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	au := seedUser(t, gdb, "autor")
+	arte := seedCommunity(t, gdb, "arte", "Arte", "Píxeles, pinceles y cartón.")
+	juegos := seedCommunity(t, gdb, "juegos", "Juegos", "Arcade y consolas.")
+	seedCommunity(t, gdb, "tecla", "Tecla", "")
+	seedCommunityVisit(t, gdb, juegos.ID, 9)
+	seedCommunityVisit(t, gdb, arte.ID, 3)
+	// Actividad: Arte tiene el último comentario más nuevo.
+	viejo := seedPost(t, gdb, au, "long", "post viejo", "contenido", 40, 0)
+	gdb.Model(&models.Post{}).Where("id = ?", viejo).
+		Updates(map[string]any{"community_id": juegos.ID, "last_comment_at": models.Now() - 40*3600})
+	nuevo := seedPost(t, gdb, au, "long", "post nuevo", "contenido", 2, 0)
+	gdb.Model(&models.Post{}).Where("id = ?", nuevo).
+		Updates(map[string]any{"community_id": arte.ID, "last_comment_at": models.Now() - 2*3600})
+
+	html := getBody(t, c, ts+"/comunidades")
 	for _, want := range []string{
-		`aria-current="page" class="tab tab-active">directorio`,
-		"crear comunidad", "todas las comunidades", "Arcade y consolas.", "posts: 1",
-		"destacadas", "recientes", "estadísticas", "top usuarios",
+		`aria-current="page" class="tab tab-active">todos`,
+		"community-grid", "community-card",
+		"#Arte", "Píxeles, pinceles y cartón.",
+		"9 visitas esta semana", "3 visitas esta semana", "0 visitas esta semana",
+		"posts: 1",
 	} {
-		if !strings.Contains(directorio, want) {
-			t.Errorf("el directorio debería mostrar %q", want)
+		if !strings.Contains(html, want) {
+			t.Errorf("todos debería mostrar %q", want)
 		}
 	}
-	if strings.Contains(directorio, "últimos posts") || strings.Contains(directorio, "la primera respuesta") {
-		t.Error("el directorio no debería listar la actividad")
-	}
-	if !strings.Contains(directorio, `id="crear"`) || !strings.Contains(directorio, "entrá") {
-		t.Fatal("el bloque de crear comunidad debería estar en el main, con invitación para anónimos")
+	if strings.Index(html, "#Arte") > strings.Index(html, "#Juegos") {
+		t.Error("todos debería ordenar por nombre")
 	}
 
-	actividad := getBody(t, c, ts+"/comunidades?tab=actividad")
-	for _, want := range []string{
-		`aria-current="page" class="tab tab-active">actividad`,
-		"últimos posts", "hilo de juegos", "últimos comentarios", "la primera respuesta",
-		"destacadas", "recientes", "estadísticas", "top usuarios",
-	} {
-		if !strings.Contains(actividad, want) {
-			t.Errorf("la actividad debería mostrar %q", want)
-		}
+	pop := getBody(t, c, ts+"/comunidades?tab=popular")
+	if !strings.Contains(pop, `aria-current="page" class="tab tab-active">popular`) {
+		t.Error("popular debería marcar su tab")
 	}
-	if strings.Contains(actividad, "todas las comunidades") || strings.Contains(actividad, `id="crear"`) {
-		t.Error("la actividad no debería mostrar el directorio ni el formulario de crear")
+	if strings.Index(pop, "#Juegos") > strings.Index(pop, "#Arte") {
+		t.Error("popular debería ordenar por visitas semanales desc")
+	}
+
+	rec := getBody(t, c, ts+"/comunidades?tab=recomendadas")
+	if !strings.Contains(rec, `aria-current="page" class="tab tab-active">recomendadas`) {
+		t.Error("recomendadas debería marcar su tab")
+	}
+	if main := rec[:strings.Index(rec, "<aside")]; strings.Contains(main, "#Tecla") {
+		t.Error("recomendadas no debería listar comunidades sin posts")
+	}
+	if strings.Index(rec, "#Arte") > strings.Index(rec, "#Juegos") {
+		t.Error("recomendadas debería ordenar por actividad reciente")
+	}
+}
+
+// Cada vista de /c/{slug} suma una visita del día al contador agregado.
+func TestCommunityVisitCounter(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	com := seedCommunity(t, gdb, "arte", "Arte", "")
+
+	for i := 0; i < 2; i++ {
+		res, err := c.Get(ts + "/c/arte")
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+	}
+	var v models.CommunityVisit
+	if err := gdb.Where("community_id = ?", com.ID).First(&v).Error; err != nil {
+		t.Fatal(err)
+	}
+	if v.Visits != 2 {
+		t.Fatalf("el contador debería tener 2 visitas, tiene %d", v.Visits)
+	}
+	if html := getBody(t, c, ts+"/comunidades?tab=popular"); !strings.Contains(html, "2 visitas esta semana") {
+		t.Error("la tarjeta debería mostrar las visitas de la semana")
 	}
 }
 
@@ -77,8 +126,8 @@ func TestCreateCommunity(t *testing.T) {
 	}
 	body, _ := io.ReadAll(res.Body)
 	res.Body.Close()
-	if !strings.Contains(string(body), `action="/comunidades"`) || !strings.Contains(string(body), `id="crear"`) {
-		t.Fatal("el formulario de crear comunidad debería estar en el main de /comunidades")
+	if !strings.Contains(string(body), `action="/comunidades"`) || !strings.Contains(string(body), "crear comunidad") {
+		t.Fatal("el formulario de crear comunidad debería estar en /comunidades")
 	}
 
 	res, err = c.PostForm(ts+"/comunidades", url.Values{

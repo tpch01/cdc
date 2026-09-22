@@ -55,7 +55,7 @@ make run     # build + servir
 
 - Registro / login / logout con CSRF
 - Feed con pestañas **recientes · destacados · activos · siguiendo** y **paginación numerada** `[1][2][3]…[N]` (ADR-9)
-- **Buscador** de usuarios y posts (`/buscar?q=…`, con escape de wildcards LIKE, paginación numerada; la comparación case-insensitive de SQLite cubre ASCII)
+- **Buscador** de usuarios y posts (`/buscar?q=…`, con escape de wildcards LIKE, paginación numerada; la comparación case-insensitive de SQLite cubre ASCII) y **sugerencias al tipear** en la barra superior (HTMX, hasta 5 usuarios + 5 posts, rate limit por IP)
 - Posts cortos (≤300 caracteres) y largos (título + contenido ≤10.000), publicados dentro de una comunidad
 - Votos ↑↓ de posts **y comentarios** atómicos, con desvoto tocando de nuevo el voto activo (puntos denormalizados en la misma transacción)
 - Interacciones HTMX (votos, seguir, guardar, ocultar) que muestran los errores 4xx/5xx en un toast
@@ -63,9 +63,9 @@ make run     # build + servir
 - **Perfil estilo Reddit** con pestañas: overview (posts + comentarios), comentarios, posts, votados +/−, ocultos y guardados (las cuatro últimas solo visibles para el dueño)
 - **Guardar y ocultar** posts desde el detalle y desde cada fila; ocultar los saca de feeds, comunidades y búsqueda
 - **Comunidades** (`/c/{slug}`) con vista **Lista** (OP + últimos comentarios) y **Catálogo** de portadas
-- **/comunidades** con dos vistas: **directorio** (crear + todas las comunidades) y **actividad** (últimos posts y últimos comentarios), destacadas y recientes en el rail, y **creación de comunidades** (slug automático, rate limit)
-- **Tops** (`/tops`): cuatro rankings de 20 (posts más votados, guardados, comunidades y usuarios) con selector de período **día · semana · mes · todo**; los guardados son un agregado anónimo (nunca se expone quién guardó)
-- **Puntos y rangos** (Novato → Leyenda) por usuario; rails estilo Reddit (izquierda: tu perfil, siguiendo, comunidades; derecha: estadísticas, top usuarios, comunidades y **último visitado**)
+- **/comunidades** como grilla de tarjetas con **todos · popular · recomendadas**: nombre, visitas de la semana, descripción y botón para unirse; **crear comunidad** (slug automático, rate limit) desde la cabecera
+- **Popular** (`/popular`): los posts ordenados por **recientes · más puntos · destacados (última semana) · mejores (más comentados)**, con paginación numerada (`/tops` redirige a `/popular`)
+- **Puntos y rangos** (Novato → Leyenda) por usuario; rails estilo Reddit (izquierda: tu perfil con **mi perfil** y **salir**, siguiendo, comunidades; derecha: estadísticas, top usuarios, comunidades y **último visitado**); el header solo lleva navegación, ajustes, notificaciones y mensajes
 - **Paletas y modo oscuro**: `azul`/`yotsuba`/`verde`/`morado`/`burichan`/`rojo`/`rosa`/`gris`/`cafe`/`naranja`, cada una con su modo `auto/claro/oscuro` propio, en `/settings` (cookies `cdc_tema`/`cdc_theme`)
 - **Páginas de información**: `/bienvenida`, `/faq`, `/reglas`, `/soporte`, `/acerca`, `/legal`, `/noticias`, `/blog`, enlazadas desde el footer
 - Portadas y avatares SVG generados (sin imágenes), con cache de 24 h
