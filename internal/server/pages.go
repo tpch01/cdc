@@ -33,10 +33,11 @@ func (s *Server) page(r *http.Request, title string) Page {
 	return p
 }
 
-// allCommunities trae las comunidades del directorio (nombre asc, tope 50).
-func (s *Server) allCommunities() ([]models.Community, error) {
+// communityDirectory trae todas las comunidades (nombre asc): alimenta el
+// directorio de /comunidades y el bloque del rail del sitio.
+func (s *Server) communityDirectory() ([]models.Community, error) {
 	var cs []models.Community
-	err := s.db.Order("name ASC").Limit(50).Find(&cs).Error
+	err := s.db.Order("name ASC").Find(&cs).Error
 	return cs, err
 }
 

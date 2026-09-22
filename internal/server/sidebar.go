@@ -63,7 +63,7 @@ func (s *Server) siteSidebarData(r *http.Request, p *Page) error {
 		return err
 	}
 	p.TopUsers = top
-	communities, err := s.allCommunities()
+	communities, err := s.communityDirectory()
 	if err != nil {
 		return err
 	}

@@ -18,38 +18,36 @@ const (
 	communityDescMax     = 200
 )
 
+// Vistas de /comunidades: el directorio (crear + todas) y la actividad
+// (últimos posts y comentarios). Cada vista carga solo lo que muestra.
+const (
+	communitiesTabDirectorio = "directorio"
+	communitiesTabActividad  = "actividad"
+)
+
+func isCommunitiesTab(tab string) bool {
+	return tab == communitiesTabDirectorio || tab == communitiesTabActividad
+}
+
 func (s *Server) handleCommunities(w http.ResponseWriter, r *http.Request) {
 	s.renderCommunities(w, r, CommunitiesData{}, http.StatusOK)
 }
 
 func (s *Server) renderCommunities(w http.ResponseWriter, r *http.Request, data CommunitiesData, status int) {
 	uid := currentUserID(r)
-	var communities []models.Community
-	if err := s.db.Order("name ASC").Find(&communities).Error; err != nil {
-		s.serverError(w, r, err)
-		return
+	if !isCommunitiesTab(data.Tab) {
+		data.Tab = r.URL.Query().Get("tab")
 	}
+	if !isCommunitiesTab(data.Tab) {
+		data.Tab = communitiesTabDirectorio
+	}
+
 	postCounts, err := s.countByCommunity(&models.Post{})
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	memberCounts, err := s.countByCommunity(&models.CommunityFollow{})
-	if err != nil {
-		s.serverError(w, r, err)
-		return
-	}
-	following := map[uint]bool{}
-	if uid != 0 {
-		var cfs []models.CommunityFollow
-		if err := s.db.Where("user_id = ?", uid).Find(&cfs).Error; err != nil {
-			s.serverError(w, r, err)
-			return
-		}
-		for _, cf := range cfs {
-			following[cf.CommunityID] = true
-		}
-	}
+	// El rail muestra destacadas y recientes en las dos vistas.
 	featured, err := s.featuredCommunities(communitiesSideLimit)
 	if err != nil {
 		s.serverError(w, r, err)
@@ -60,23 +58,47 @@ func (s *Server) renderCommunities(w http.ResponseWriter, r *http.Request, data 
 		s.serverError(w, r, err)
 		return
 	}
-	posts, err := s.lastPosts(uid)
-	if err != nil {
-		s.serverError(w, r, err)
-		return
-	}
-	comments, err := s.lastCommentsGlobal(uid)
-	if err != nil {
-		s.serverError(w, r, err)
-		return
+	data.Featured = communityViews(featured, postCounts, nil, nil)
+	data.RecentCommunities = communityViews(recent, postCounts, nil, nil)
+
+	if data.Tab == communitiesTabActividad {
+		posts, err := s.lastPosts(uid)
+		if err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		comments, err := s.lastCommentsGlobal(uid)
+		if err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		data.LastPosts, data.LastComments = posts, comments
+	} else {
+		communities, err := s.communityDirectory()
+		if err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		memberCounts, err := s.countByCommunity(&models.CommunityFollow{})
+		if err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		following := map[uint]bool{}
+		if uid != 0 {
+			var cfs []models.CommunityFollow
+			if err := s.db.Where("user_id = ?", uid).Find(&cfs).Error; err != nil {
+				s.serverError(w, r, err)
+				return
+			}
+			for _, cf := range cfs {
+				following[cf.CommunityID] = true
+			}
+		}
+		data.Communities = communityViews(communities, postCounts, memberCounts, following)
 	}
 
 	data.Page = s.page(r, "comunidades")
-	data.Communities = communityViews(communities, postCounts, memberCounts, following)
-	data.Featured = communityViews(featured, postCounts, memberCounts, following)
-	data.RecentCommunities = communityViews(recent, postCounts, memberCounts, following)
-	data.LastPosts = posts
-	data.LastComments = comments
 	data.Nav = "comunidades"
 	if err := s.siteSidebarData(r, &data.Page); err != nil {
 		s.serverError(w, r, err)

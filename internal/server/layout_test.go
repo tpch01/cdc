@@ -47,6 +47,7 @@ func TestPageLayouts(t *testing.T) {
 		{"/c/juegos", 2},
 		{"/posts/" + itoa(id), 2},
 		{"/comunidades", 2},
+		{"/comunidades?tab=actividad", 2},
 		{"/tops", 2},
 		{"/u/autor", 2},
 		{"/buscar?q=título", 2},
