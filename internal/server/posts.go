@@ -191,7 +191,7 @@ func (s *Server) renderPost(w http.ResponseWriter, r *http.Request, id uint, dra
 	// El post visitado se recuerda solo en el alta normal: un 422 no es una
 	// visita nueva.
 	if status == http.StatusOK {
-		pushRecent(w, r, id)
+		s.pushRecent(w, r, id)
 	}
 	s.render(w, r, "post", data, status)
 }

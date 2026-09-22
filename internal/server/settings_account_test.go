@@ -142,11 +142,7 @@ func TestSettingsPasswordChange(t *testing.T) {
 	} else {
 		res.Body.Close()
 	}
-	res, err = c.PostForm(ts+"/login", url.Values{"username": {"temero"}, "password": {"clave12345"}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	res.Body.Close()
+	res = postLogin(t, c, ts, "temero", "clave12345")
 	if res.StatusCode != stdhttp.StatusUnprocessableEntity {
 		t.Fatalf("la contraseña vieja no debería entrar, status=%d", res.StatusCode)
 	}
@@ -309,11 +305,7 @@ func TestSettingsDeleteAccount(t *testing.T) {
 		t.Fatal("el post del vecino debería seguir en pie")
 	}
 	// La cuenta borrada no puede volver a entrar.
-	res, err = c.PostForm(ts+"/login", url.Values{"username": {"temero"}, "password": {"clave12345"}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	res.Body.Close()
+	res = postLogin(t, c, ts, "temero", "clave12345")
 	if res.StatusCode != stdhttp.StatusUnprocessableEntity {
 		t.Fatalf("el usuario borrado no debería poder entrar, status=%d", res.StatusCode)
 	}
@@ -386,7 +378,7 @@ func TestSettingsAccountRequiresLogin(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
 	for _, path := range []string{"/settings/perfil", "/settings/password", "/settings/cuenta"} {
-		res, err := c.PostForm(ts+path, url.Values{})
+		res, err := c.PostForm(ts+path, withCSRF(t, c, ts, nil))
 		if err != nil {
 			t.Fatal(err)
 		}

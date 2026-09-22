@@ -18,7 +18,7 @@ func (s *Server) siteURL(r *http.Request) string {
 		return s.baseURL
 	}
 	scheme := "http"
-	if isHTTPS(r) {
+	if s.isHTTPS(r) {
 		scheme = "https"
 	}
 	return scheme + "://" + r.Host

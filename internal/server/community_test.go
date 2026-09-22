@@ -155,7 +155,7 @@ func TestCommunityFollowToggle(t *testing.T) {
 func TestCommunityFollowRequiresLogin(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
-	res, err := c.PostForm(ts+"/c/juegos/follow", nil)
+	res, err := c.PostForm(ts+"/c/juegos/follow", withCSRF(t, c, ts, nil))
 	if err != nil {
 		t.Fatal(err)
 	}

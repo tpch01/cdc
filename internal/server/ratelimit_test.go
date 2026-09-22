@@ -3,11 +3,13 @@ package server
 import (
 	stdhttp "net/http"
 	"net/http/httptest"
+	"net/url"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"cdc/internal/auth"
 	"cdc/internal/dbtest"
 )
 
@@ -80,9 +82,13 @@ func TestClientIP(t *testing.T) {
 }
 
 // loginStatus hace un POST /login con la XFF indicada y devuelve el status.
+// Estos tests usan el secreto fijo de testSecret, así que el token anónimo se
+// calcula directo: sin él el POST daría 403 antes del rate limit.
 func loginStatus(t *testing.T, c *stdhttp.Client, baseURL, xff string) int {
 	t.Helper()
-	req, _ := stdhttp.NewRequest("POST", baseURL+"/login", strings.NewReader("username=noexiste&password=x"))
+	token := auth.CSRFToken([]byte("test-secret"), 0)
+	body := url.Values{"username": {"noexiste"}, "password": {"x"}, "csrf": {token}}.Encode()
+	req, _ := stdhttp.NewRequest("POST", baseURL+"/login", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("X-Forwarded-For", xff)
 	res, err := c.Do(req)

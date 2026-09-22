@@ -3,10 +3,12 @@ package server_test
 import (
 	"io"
 	stdhttp "net/http"
+	"net/url"
 	"strings"
 	"testing"
 
 	"cdc/internal/models"
+	app "cdc/internal/server"
 )
 
 func TestSettingsGETShowsPaletteAndMode(t *testing.T) {
@@ -41,10 +43,10 @@ func TestSettingsGETShowsPaletteAndMode(t *testing.T) {
 func TestSettingsPOSTSetsCookie(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
-	res, err := c.PostForm(ts+"/settings", map[string][]string{
+	res, err := c.PostForm(ts+"/settings", withCSRF(t, c, ts, map[string][]string{
 		"theme": {"oscuro"},
 		"tema":  {"verde"},
-	})
+	}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,10 +88,10 @@ func TestSettingsPOSTSetsCookie(t *testing.T) {
 func TestSettingsPOSTInvalidFallsBack(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
-	res, err := c.PostForm(ts+"/settings", map[string][]string{
+	res, err := c.PostForm(ts+"/settings", withCSRF(t, c, ts, map[string][]string{
 		"theme": {"morado"},
 		"tema":  {"neon"},
-	})
+	}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,10 +114,10 @@ func TestSettingsPOSTInvalidFallsBack(t *testing.T) {
 func TestSettingsWorksAnonymous(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
-	res, err := c.PostForm(ts+"/settings", map[string][]string{
+	res, err := c.PostForm(ts+"/settings", withCSRF(t, c, ts, map[string][]string{
 		"theme": {"claro"},
 		"tema":  {"yotsuba"},
-	})
+	}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,7 +131,7 @@ func TestSettingsAllPalettesValid(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
 	for _, tema := range []string{"azul", "yotsuba", "verde", "morado", "burichan", "rojo", "rosa", "gris", "cafe", "naranja"} {
-		res, err := c.PostForm(ts+"/settings", map[string][]string{"tema": {tema}})
+		res, err := c.PostForm(ts+"/settings", withCSRF(t, c, ts, map[string][]string{"tema": {tema}}))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -169,9 +171,9 @@ func TestSettingsShowsAllPalettes(t *testing.T) {
 func TestSettingsOnlyPaletteWithoutMode(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
-	res, err := c.PostForm(ts+"/settings", map[string][]string{
+	res, err := c.PostForm(ts+"/settings", withCSRF(t, c, ts, map[string][]string{
 		"tema": {"morado"},
-	})
+	}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -235,10 +237,10 @@ func TestSettingsLoggedInSave(t *testing.T) {
 func TestSettingsCookieFlags(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
-	res, err := c.PostForm(ts+"/settings", map[string][]string{
+	res, err := c.PostForm(ts+"/settings", withCSRF(t, c, ts, map[string][]string{
 		"theme": {"claro"},
 		"tema":  {"morado"},
-	})
+	}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -256,9 +258,11 @@ func TestSettingsCookieFlags(t *testing.T) {
 }
 
 func TestSettingsSecureCookieOnHTTPS(t *testing.T) {
-	s, _ := newTestServer(t)
+	// X-Forwarded-Proto solo cuenta con TrustProxy (ADR-13 extendido).
+	s, _ := newTestServerWith(t, app.Options{TrustProxy: true})
 	c, ts := newClient(t, s)
-	req, _ := stdhttp.NewRequest("POST", ts+"/settings", strings.NewReader("theme=claro&tema=azul"))
+	vals := withCSRF(t, c, ts, url.Values{"theme": {"claro"}, "tema": {"azul"}})
+	req, _ := stdhttp.NewRequest("POST", ts+"/settings", strings.NewReader(vals.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("X-Forwarded-Proto", "https")
 	res, err := c.Do(req)

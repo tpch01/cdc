@@ -14,7 +14,7 @@ import (
 // prefsPost guarda el formulario de presentación de /settings.
 func prefsPost(t *testing.T, c *stdhttp.Client, ts string, vals url.Values) *stdhttp.Response {
 	t.Helper()
-	res, err := c.PostForm(ts+"/settings", vals)
+	res, err := c.PostForm(ts+"/settings", withCSRF(t, c, ts, vals))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -248,7 +248,7 @@ func TestPrefsHistoryClear(t *testing.T) {
 	}
 	res.Body.Close()
 
-	res, err = c.PostForm(ts+"/settings/historial", url.Values{})
+	res, err = c.PostForm(ts+"/settings/historial", withCSRF(t, c, ts, nil))
 	if err != nil {
 		t.Fatal(err)
 	}

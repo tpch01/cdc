@@ -255,7 +255,7 @@ func TestCreateCommunityValidation(t *testing.T) {
 func TestCreateCommunityRequiresLogin(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
-	res, err := c.PostForm(ts+"/comunidades", url.Values{"name": {"juegos"}})
+	res, err := c.PostForm(ts+"/comunidades", withCSRF(t, c, ts, url.Values{"name": {"juegos"}}))
 	if err != nil {
 		t.Fatal(err)
 	}

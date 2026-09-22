@@ -4,6 +4,7 @@
     <div class="post p-0">
       <h1 class="post-titlebar">cdc. — crear cuenta</h1>
       <form method="post" action="/register" class="space-y-2 p-2">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
         {{if .Error}}<p class="form-error">{{.Error}}</p>{{end}}
         <div>
           <label for="username" class="meta block">usuario</label>

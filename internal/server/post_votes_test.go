@@ -48,7 +48,10 @@ func TestVoteUnauthenticated(t *testing.T) {
 	au := seedUser(t, gdb, "autor")
 	id := seedPost(t, gdb, au, "short", "", "votable", 1, 0)
 
-	req, _ := stdhttp.NewRequest("POST", ts+"/posts/"+itoa(id)+"/vote?dir=up", nil)
+	vals := withCSRF(t, c, ts, nil)
+	req, _ := stdhttp.NewRequest("POST", ts+"/posts/"+itoa(id)+"/vote?dir=up",
+		strings.NewReader(vals.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	res, err := c.Do(req)
 	if err != nil {
 		t.Fatal(err)

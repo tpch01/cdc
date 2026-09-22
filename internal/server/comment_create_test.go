@@ -108,7 +108,7 @@ func TestCommentRequiresLogin(t *testing.T) {
 	c, ts := newClient(t, s)
 	au := seedUser(t, gdb, "autor")
 	id := seedPost(t, gdb, au, "short", "", "post", 1, 0)
-	res, err := c.PostForm(ts+"/posts/"+itoa(id)+"/comments", url.Values{"content": {"x"}})
+	res, err := c.PostForm(ts+"/posts/"+itoa(id)+"/comments", withCSRF(t, c, ts, url.Values{"content": {"x"}}))
 	if err != nil {
 		t.Fatal(err)
 	}
