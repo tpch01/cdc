@@ -9,7 +9,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"math"
 	"strings"
 	"time"
 
@@ -27,6 +26,16 @@ const (
 	argonThreads = 4
 	argonKeyLen  = 32
 	argonSaltLen = 16
+
+	// Topes de verificación: un hash corrupto o manipulado no debe reservar
+	// memoria desmedida ni colgar el request (argon2.IDKey no valida keyLen y
+	// acepta m hasta uint32).
+	maxArgonMemory  = 256 * 1024 // KiB: 256 MiB, 4× los parámetros de hash
+	maxArgonTime    = 10
+	maxArgonThreads = 16
+	minKeyLen       = 16
+	maxKeyLen       = 64
+	minSaltLen      = 8
 )
 
 // semArgon limita la concurrencia de argon2: cada operación reserva
@@ -59,17 +68,21 @@ func VerifyPassword(encoded, password string) bool {
 	if _, err := fmt.Sscanf(parts[1], "m=%d,t=%d,p=%d", &m, &t, &p); err != nil {
 		return false
 	}
-	// argon2.IDKey paniquea con parámetros fuera de rango: un hash corrupto
-	// debe devolver false, no tumbar el request.
-	if t < 1 || t > 1<<20 || p < 1 || p > 255 || m < 8*p || m > math.MaxUint32 {
+	// argon2.IDKey paniquea con parámetros fuera de rango o de tamaño
+	// inválido: un hash corrupto debe devolver false, no tumbar el request.
+	if t < 1 || t > maxArgonTime ||
+		p < 1 || p > maxArgonThreads ||
+		m < 8*p || m > maxArgonMemory {
 		return false
 	}
 	salt, err := base64.RawStdEncoding.DecodeString(parts[2])
-	if err != nil {
+	if err != nil || len(salt) < minSaltLen || len(salt) > maxKeyLen {
 		return false
 	}
 	want, err := base64.RawStdEncoding.DecodeString(parts[3])
-	if err != nil {
+	// La longitud derivada decide el largo del hash esperado: sin clave no
+	// hay nada que comparar (y blake2b.New(0) paniquea).
+	if err != nil || len(want) < minKeyLen || len(want) > maxKeyLen {
 		return false
 	}
 	got := argon2.IDKey([]byte(password), salt, uint32(t), uint32(m), uint8(p), uint32(len(want)))
