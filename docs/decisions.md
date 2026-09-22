@@ -206,3 +206,13 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 **Decisión:** Dos vistas con tabs (`?tab=directorio` por defecto y `?tab=actividad`), con el mismo `.page-head` + `.tabs` que el feed, el perfil y `/tops`. El directorio trae crear comunidad y el listado completo con posts, miembros y seguir; la actividad trae últimos posts y últimos comentarios. `renderCommunities` carga solo lo de la vista: destacadas/recientes y el rail del sitio van en ambas, pero la actividad no consulta directorio, contadores de miembros ni follows, y el directorio no consulta actividad. El formulario de creación (y su re-render 422) siguen en el directorio.
 
 **Consecuencias:** El directorio pasa a ser lo primero que se ve y se ahorran queries por request en la vista de actividad. `?tab=` inválido cae en directorio, así que los enlaces viejos a `/comunidades` siguen funcionando. Si la actividad crece, el siguiente paso natural es paginarla o darle página propia; hoy está acotada a 10 + 10.
+
+## ADR-21: `/popular` reemplaza a `/tops`
+
+**Estado:** aceptada
+
+**Contexto:** `/tops` apilaba cuatro rankings (posts, guardados, comunidades y usuarios) con un selector de período día/semana/mes/todo. Con el tiempo el contenido se solapó: los usuarios y las comunidades ya viven en el rail del sitio, los guardados en la pestaña del perfil, y el "top de posts del período" competía con las pestañas del feed sin una razón clara. Además cada ranking salía de una query distinta con `GROUP BY` y ventanas.
+
+**Decisión:** `/popular` (con `/tops` redirigiendo 301) muestra una sola lista de posts con cuatro tabs que comparten el pager numerado: **recientes** (fecha), **más puntos** (`posts.points`, solo votados), **destacados** (puntos entre los posts creados en la última semana) y **mejores** (más comentarios, ordenado por subconsulta). El número de puesto es absoluto entre páginas (`Pagination.Rank`). El rail del sitio se mantiene; los rankings de guardados, comunidades y usuarios salen de la página.
+
+**Consecuencias:** Una sola forma de presentar los posts mejor valorados y tres queries nuevas simples (fecha, puntos, ventana) más una con subconsulta de comentarios; las comunidades y usuarios siguen visibles en el rail. `idx_votes_created` y `idx_saved_created` dejan de usarse para tops pero siguen sirviendo a las pestañas del perfil. "Destacados" ahora es por fecha de creación (no por fecha del voto), así que un post viejo no entra por recibir votos nuevos; si se quisiera esa semántica, habría que volver a la ventana de `votes.created_at`.

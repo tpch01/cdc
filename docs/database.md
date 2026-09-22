@@ -115,18 +115,18 @@ Notas:
 
 ```sql
 CREATE INDEX idx_posts_created ON posts(created_at DESC, id DESC);      -- feed "recientes", perfil
-CREATE INDEX idx_posts_popular ON posts(points DESC, id DESC);          -- feed "destacados" y /tops
+CREATE INDEX idx_posts_popular ON posts(points DESC, id DESC);          -- feed "destacados" y /popular
 CREATE INDEX idx_posts_bump    ON posts(last_comment_at DESC, id DESC); -- feed "activos" y comunidades
 CREATE INDEX idx_posts_author  ON posts(author_id, created_at DESC);    -- perfil de usuario
 CREATE INDEX idx_posts_comm    ON posts(community_id, created_at DESC); -- página de comunidad
 CREATE INDEX idx_posts_comm_bump ON posts(community_id, last_comment_at DESC, id DESC); -- comunidades (orden por bump)
 CREATE INDEX idx_votes_user    ON votes(user_id);                       -- "mis votos" / reversión
-CREATE INDEX idx_votes_created ON votes(created_at DESC, post_id, value); -- tops por período: votos de la ventana (ADR-17)
+CREATE INDEX idx_votes_created ON votes(created_at DESC, post_id, value); -- perfil: pestaña de votados (ADR-17)
 CREATE INDEX idx_follows_followee ON follows(followee_id);              -- contador de seguidores
 CREATE INDEX idx_comments_post ON comments(post_id, created_at);         -- árbol de comentarios
 CREATE INDEX idx_comments_author ON comments(author_id, created_at DESC, id DESC); -- comentarios del perfil y su conteo
 CREATE INDEX idx_saved_user ON saved_posts(user_id, created_at DESC);   -- pestaña guardados
-CREATE INDEX idx_saved_created ON saved_posts(created_at DESC, post_id); -- tops de guardados por período (ADR-17)
+CREATE INDEX idx_saved_created ON saved_posts(created_at DESC, post_id); -- perfil: pestaña de guardados (ADR-11)
 CREATE INDEX idx_hidden_user ON hidden_posts(user_id, created_at DESC); -- pestaña ocultos y filtros
 ```
 

@@ -65,9 +65,21 @@ type PageLink struct {
 
 type Pagination struct {
 	TotalPages int
+	Page       int
+	PerPage    int
 	Links      []PageLink
 	PrevURL    string
 	NextURL    string
+}
+
+// Rank devuelve el número de puesto absoluto del ítem i (0-based) de la
+// página: en /popular la lista sigue 21, 22, … en la segunda página.
+func (p Pagination) Rank(i int) int {
+	per := p.PerPage
+	if per == 0 {
+		per = feedLimit
+	}
+	return (p.Page-1)*per + i + 1
 }
 
 func pagination(page int, total int64, limit int, baseURL string) Pagination {
@@ -75,7 +87,7 @@ func pagination(page int, total int64, limit int, baseURL string) Pagination {
 	if totalPages < 1 {
 		totalPages = 1
 	}
-	p := Pagination{TotalPages: totalPages}
+	p := Pagination{TotalPages: totalPages, Page: page, PerPage: limit}
 	if page > 1 {
 		p.PrevURL = pageURL(baseURL, page-1)
 	}

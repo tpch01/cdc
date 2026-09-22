@@ -48,7 +48,7 @@ func TestPageLayouts(t *testing.T) {
 		{"/posts/" + itoa(id), 2},
 		{"/comunidades", 2},
 		{"/comunidades?tab=actividad", 2},
-		{"/tops", 2},
+		{"/popular", 2},
 		{"/u/autor", 2},
 		{"/buscar?q=título", 2},
 		// documento: sin rails, columna centrada

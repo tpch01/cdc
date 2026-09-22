@@ -25,7 +25,7 @@
     <nav class="flex items-center gap-1 font-mono text-xs">
       <a href="/" class="nav-link" {{if eq .Nav "posts"}}aria-current="page"{{end}}>Posts</a>
       <a href="/comunidades" class="nav-link" {{if eq .Nav "comunidades"}}aria-current="page"{{end}}>Comunidades</a>
-      <a href="/tops" class="nav-link" {{if eq .Nav "tops"}}aria-current="page"{{end}}>Tops</a>
+      <a href="/popular" class="nav-link" {{if eq .Nav "popular"}}aria-current="page"{{end}}>Popular</a>
     </nav>
     <form method="get" action="/buscar" class="order-last w-full sm:order-none sm:w-auto sm:max-w-md sm:flex-1">
       <input name="q" value="{{.Query}}" placeholder="buscar usuarios y posts…" aria-label="buscar usuarios y posts" class="field">

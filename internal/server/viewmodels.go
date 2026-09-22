@@ -174,7 +174,8 @@ type ProfileStats struct {
 	Following int64
 }
 
-type ProfileTab struct {
+// TabLink es una pestaña de navegación: la usan el perfil y /popular.
+type TabLink struct {
 	Key    string
 	Label  string
 	URL    string
@@ -199,7 +200,7 @@ type ProfileData struct {
 	Profile    *models.User
 	Points     int64
 	Stats      ProfileStats
-	Tabs       []ProfileTab
+	Tabs       []TabLink
 	ActiveTab  string
 	Posts      []PostView
 	Comments   []ProfileComment
@@ -208,36 +209,12 @@ type ProfileData struct {
 	Following  bool
 }
 
-type TopsPost struct {
-	PostView
-	Score int64
-}
-
-type TopsSaved struct {
-	PostView
-	Saves int64
-}
-
-type CommunityRank struct {
-	models.Community
-	Posts int64
-}
-
-type PeriodTab struct {
-	Key    string
-	Label  string
-	URL    string
-	Active bool
-}
-
-type TopsData struct {
+type PopularData struct {
 	Page
-	Period      string
-	Periods     []PeriodTab
-	Posts       []TopsPost
-	Saved       []TopsSaved
-	Communities []CommunityRank
-	Users       []UserWithPoints
+	Tab        string
+	Tabs       []TabLink
+	Posts      []PostView
+	Pagination Pagination
 }
 
 type ErrorData struct {

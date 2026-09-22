@@ -14,7 +14,7 @@ import (
 // + partials). Un test de consistencia verifica que no falte ninguna.
 var pages = []string{
 	"feed", "login", "register", "post", "profile", "community", "search",
-	"error", "tops", "communities", "bienvenida", "faq", "reglas", "soporte",
+	"error", "popular", "communities", "bienvenida", "faq", "reglas", "soporte",
 	"acerca", "legal", "noticias", "blog", "settings",
 }
 

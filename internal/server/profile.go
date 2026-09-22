@@ -82,7 +82,7 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 		if isPrivateProfileTab(t.Key) && !isSelf {
 			continue
 		}
-		data.Tabs = append(data.Tabs, ProfileTab{
+		data.Tabs = append(data.Tabs, TabLink{
 			Key: t.Key, Label: t.Label,
 			URL:    "/u/" + u.Username + "?tab=" + t.Key,
 			Active: t.Key == tab,

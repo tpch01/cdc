@@ -108,9 +108,9 @@ Preferencias del usuario en cookies `cdc_tema` (paleta) y `cdc_theme` (modo), ed
 | `.row` | fila densa del feed: thumb, título, meta, puntos/comentarios |
 | `.community-post` | fila de comunidad: post + últimos comentarios |
 | `.catalog-grid` / `.catalog-item` | catálogo de portadas |
-| `.rank-row` | fila numerada de `/tops` |
+| `.rank-row` | fila numerada de `/popular` |
 | `.pager` | `[« anterior] [1][2]…[N] [siguiente »]` |
-| `.tabs` / `.tab` / `.tab-active` | navegación por pestañas (feed, perfil, comunidad y período de tops), activa en azul |
+| `.tabs` / `.tab` / `.tab-active` | navegación por pestañas (feed, perfil, comunidad y popular), activa en azul |
 | `.link-btn` | acción chica con aspecto de link (guardar, ocultar, quitar, mostrar) |
 | `.sidebar-card` | bloque de rail; con `<details><summary>` se pliega solo (sin JS) |
 | `.field`, `.select`, `.btn` | formularios, selectores y botones |
@@ -121,7 +121,7 @@ Cada página elige uno de tres esqueletos (`Page.Layout`, aplicado en `base.html
 
 | Layout | Estructura | Páginas |
 |---|---|---|
-| `tablon` | rail tuyo + main + rail del sitio | feed, comunidad, post, `/comunidades`, `/tops`, perfil, buscar |
+| `tablon` | rail tuyo + main + rail del sitio | feed, comunidad, post, `/comunidades`, `/popular`, perfil, buscar |
 | `documento` | columna centrada (`max-w-3xl`), sin rails | bienvenida, faq, reglas, soporte, acerca, legal, noticias, blog, ajustes |
 | `auth` | sin rails, con aside propio | login, registro, errores |
 
@@ -139,7 +139,7 @@ El main tiene el mismo ancho en todas las vistas del tablón y los rails caen de
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│ cdc.  Posts Comunidades Tops   [buscar…________]     [ajustes] @yo     │ ← sticky
+│ cdc.  Posts Comunidades Popular  [buscar…_______]    [ajustes] @yo     │ ← sticky
 ├──────────────────────────────────────────────────────────────────────┤
 │ …                                                                    │
 ├──────────────────────────────────────────────────────────────────────┤
@@ -155,7 +155,7 @@ El main tiene el mismo ancho en todas las vistas del tablón y los rails caen de
 │ ▣ @user           │  [recientes] destacados activos siguiendo    │ miembros/posts │
 │   Novato · 12 pts │  ─────────────────────────────────────────   ├ top usuarios ──┤
 │ [perfil]           │  ▣ Título del post        12 puntos · 3 com │ 1 @user  12pts │
-├ siguiendo ────────┤    @user · #comunidad · hace 2 h            │ … ver /tops    │
+├ siguiendo ────────┤    @user · #comunidad · hace 2 h            │ … ver popular  │
 │ @a @b …           │  ▣ Otro título                  4 puntos    ├ comunidades ───┤
 ├ mis comunidades ──┤    @otro · #comunidad · hace 4 h            │ #arte #humor   │
 │ #arte #humor      │  …                                         │ ver todas »    │
@@ -210,24 +210,28 @@ No.15  @autor  #comunidad  14/09/26(Sun)12:36:15   ▲12 ▼   [Responder]
   │   └ comentario anidado…
 ```
 
-### `/tops`
+### `/popular`
 
 ```
-TOPS                                  [día] [semana] [mes] [todo]   ┌ estadísticas ──┐
-─────────────────────────────────────────────────────────────      │ miembros/posts │
-posts más votados                                                  ├ top usuarios ──┤
- 1  Título del post    #comunidad  12 puntos                       │ 1 @user  12pts │
- 2  …                                                               ├ comunidades ───┤
-guardados                                                          │ #arte #humor   │
- 1  Título del post    #comunidad  ★ 4                              ├ último visitado│
- 2  …                                                               │ Título…        │
-comunidades                                                        └────────────────┘
- 1  #comunidad  12 posts
-usuarios
- 1  @user  Novato  12 puntos
+POPULAR                                       [recientes] [más puntos]    ┌ estadísticas ──┐
+──────────────────────────────────────────────────────────────           │ miembros/posts │
+ 1  Título del post              #comunidad    hace 2 h    12 puntos      ├ top usuarios ──┤
+ 2  …                           #comunidad    hace 5 h     8 puntos      │ 1 @user  12pts │
+ …                                                                       ├ comunidades ───┤
+                                                               [1] [2] » │ #arte #humor   │
+                                                                         ├ último visitado│
+                                                                         │ Título…        │
+                                                                         └────────────────┘
 ```
 
-Los cuatro rankings van **apilados** en el main (encabezado en caja + selector de período en tabs); a la derecha va el rail del sitio, igual que en el feed y el post. Cada ranking tiene 20 puestos: **posts más votados**, **guardados** (más guardados), **comunidades** (más posts) y **usuarios**. El selector de período aplica a todos: ventanas móviles de 24 h / 7 d / 30 d o histórico (`todo`, por defecto). En los rankings del período los números son lo ganado en la ventana (votos, guardados o posts), no el total histórico.
+Cuatro tabs que ordenan la misma lista de posts, con pager numerado de 20 y el rail del sitio a la derecha:
+
+- **recientes**: por fecha de creación.
+- **más puntos**: por `posts.points` (solo posts votados).
+- **destacados**: por puntos entre los posts creados en la última semana.
+- **mejores**: por cantidad de comentarios.
+
+El número de puesto sigue en la segunda página (21, 22, …). `/tops` redirige a `/popular`.
 
 ### `/comunidades`
 
@@ -289,7 +293,7 @@ overview → posts:        ▣ fila de post…                     12 puntos · 
 - `comments.parent_id` — árbol de comentarios; `comments.points` — puntos denormalizados; `idx_comments_author(author_id, created_at DESC, id DESC)` sirve la pestaña de comentarios del perfil y su conteo.
 - `comment_votes(comment_id, user_id, value)` — PK compuesta; cubre los votos por comentario sin índice extra (ADR-8).
 - Puntos de usuario = `SUM(posts.points)`; sin denormalizar.
-- `/tops` del período: los rankings salen de `votes.created_at` y `saved_posts.created_at` dentro de la ventana (24 h / 7 d / 30 d); `todo` usa `posts.points` y `SUM` históricos. Los guardados son un **agregado anónimo** (cuántas veces se guardó, nunca quién) — ADR-17.
+- `/popular` ordena los posts de cuatro formas: recientes (fecha), más puntos (`posts.points`, solo votados), destacados (puntos entre los creados en la última semana) y mejores (más comentarios) — ADR-21.
 - `communities.slug` se genera del nombre (minúsculas, sin acentos, `[a-z0-9-]`, ≤ 40) y los duplicados llevan sufijo `-2`, `-3`, …; solo se crean desde `POST /comunidades` con sesión, CSRF y rate limit — ADR-18.
 - Cookie `cdc_recent` — últimos 5 posts visitados (ADR-10), para el bloque "último visitado"; `HttpOnly`, 30 días, sin firmar (los IDs se validan contra la base).
 - `saved_posts` y `hidden_posts` — PK compuesta `(user_id, post_id)` y `created_at`; guardados/ocultos por usuario (ADR-11). Ocultar filtra feeds, comunidades y búsqueda.
