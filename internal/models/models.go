@@ -19,6 +19,14 @@ type Community struct {
 	CreatedAt   int64  `gorm:"not null"`
 }
 
+// CommunityVisit acumula visitas por comunidad y día: es un contador agregado
+// (no guarda quién visitó) para el "popular" de /comunidades.
+type CommunityVisit struct {
+	CommunityID uint   `gorm:"primaryKey"`
+	Day         string `gorm:"primaryKey;size:10"`
+	Visits      int64  `gorm:"not null;default:0"`
+}
+
 // PostKind distingue posts cortos (sin título) de largos (título + cuerpo).
 type PostKind string
 

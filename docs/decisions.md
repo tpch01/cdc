@@ -216,3 +216,13 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 **Decisión:** `/popular` (con `/tops` redirigiendo 301) muestra una sola lista de posts con cuatro tabs que comparten el pager numerado: **recientes** (fecha), **más puntos** (`posts.points`, solo votados), **destacados** (puntos entre los posts creados en la última semana) y **mejores** (más comentarios, ordenado por subconsulta). El número de puesto es absoluto entre páginas (`Pagination.Rank`). El rail del sitio se mantiene; los rankings de guardados, comunidades y usuarios salen de la página.
 
 **Consecuencias:** Una sola forma de presentar los posts mejor valorados y tres queries nuevas simples (fecha, puntos, ventana) más una con subconsulta de comentarios; las comunidades y usuarios siguen visibles en el rail. `idx_votes_created` y `idx_saved_created` dejan de usarse para tops pero siguen sirviendo a las pestañas del perfil. "Destacados" ahora es por fecha de creación (no por fecha del voto), así que un post viejo no entra por recibir votos nuevos; si se quisiera esa semántica, habría que volver a la ventana de `votes.created_at`.
+
+## ADR-22: Grilla de comunidades con contador de visitas
+
+**Estado:** aceptada
+
+**Contexto:** `/comunidades` listaba la actividad (últimos posts y comentarios) y el directorio en filas, con destacadas y recientes repetidas en el rail. La página no mostraba ninguna señal de "qué comunidad está viva" y las tarjetas no invitaban a unirse. No existía ninguna métrica de visitas.
+
+**Decisión:** La página pasa a una grilla de tarjetas (`.community-grid` / `.community-card`) con nombre, **visitas de la última semana**, descripción, botón de unirse y posts/miembros, con tres tabs: **todos** (alfabético), **popular** (visitas de los últimos 7 días) y **recomendadas** (último comentario, sin comunidades vacías). Se agrega `community_visits(community_id, day, visits)` como contador agregado: cada vista de `/c/{slug}` hace un UPSERT (`visits + 1`) del día, sin guardar quién visitó, sin cookies y sin JavaScript. La creación de comunidades pasa a un `details` de la cabecera. Las vistas actividad/directorio y los cards destacadas/recientes del rail desaparecen (ADR-20 queda reemplazado en esa parte).
+
+**Consecuencias:** Una sola página para descubrir comunidades y una señal simple de actividad, a costa de una escritura por vista de comunidad (UPSERT sobre la PK compuesta, índice `(day, community_id)` para la suma semanal) y de un contador que cuenta visitas, no visitantes únicos: recargar suma. Es un número de vanidad y así se documenta; si se quisiera deduplicar por sesión habría que sumar una cookie o una tabla por usuario, con más costo y más superficie de privacidad.

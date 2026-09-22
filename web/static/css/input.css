@@ -277,6 +277,15 @@
   .catalog-grid {
     @apply grid gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5;
   }
+  .community-grid {
+    @apply grid gap-3 sm:grid-cols-2 lg:grid-cols-3;
+  }
+  .community-card {
+    @apply flex flex-col border border-borde bg-bloque p-2;
+  }
+  .community-card:hover {
+    @apply bg-bloque-hover;
+  }
   .catalog-item {
     @apply block border border-borde bg-bloque p-1 no-underline;
   }

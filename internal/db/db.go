@@ -33,6 +33,8 @@ CREATE INDEX IF NOT EXISTS idx_comments_author ON comments(author_id, created_at
 CREATE INDEX IF NOT EXISTS idx_saved_user ON saved_posts(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_saved_created ON saved_posts(created_at DESC, post_id);
 CREATE INDEX IF NOT EXISTS idx_hidden_user ON hidden_posts(user_id, created_at DESC);
+-- visitas por día de /comunidades: suma la ventana semanal por comunidad
+CREATE INDEX IF NOT EXISTS idx_community_visits_day ON community_visits(day, community_id);
 `
 
 // sqliteDSN agrega al DSN los pragmas que deben regir en cada conexión del
@@ -92,6 +94,7 @@ func Open(path string) (*gorm.DB, error) {
 		&models.CommentVote{},
 		&models.SavedPost{},
 		&models.HiddenPost{},
+		&models.CommunityVisit{},
 	); err != nil {
 		return nil, fmt.Errorf("automigrate: %w", err)
 	}

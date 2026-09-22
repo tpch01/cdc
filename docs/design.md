@@ -108,6 +108,7 @@ Preferencias del usuario en cookies `cdc_tema` (paleta) y `cdc_theme` (modo), ed
 | `.row` | fila densa del feed: thumb, título, meta, puntos/comentarios |
 | `.community-post` | fila de comunidad: post + últimos comentarios |
 | `.catalog-grid` / `.catalog-item` | catálogo de portadas |
+| `.community-grid` / `.community-card` | grilla de comunidades: nombre, visitas de la semana, descripción y seguir |
 | `.rank-row` | fila numerada de `/popular` |
 | `.pager` | `[« anterior] [1][2]…[N] [siguiente »]` |
 | `.tabs` / `.tab` / `.tab-active` | navegación por pestañas (feed, perfil, comunidad y popular), activa en azul |
@@ -236,24 +237,20 @@ El número de puesto sigue en la segunda página (21, 22, …). `/tops` redirige
 ### `/comunidades`
 
 ```
-COMUNIDADES                   4 comunidades                          ┌ destacadas ────┐
-────────────────────────────────────────────────────────────        │ #arte  #humor  │
-[directorio] [actividad]                                            ├ recientes ─────┤
-crear comunidad                                                     │ #juegos #musica│
- nombre [__________] descripción [________________] [crear]          ├ estadísticas ──┤
-todas las comunidades                                               │ miembros/posts │
- #tecnologia  posts: 42 · 8  [seguir]                               ├ top usuarios ──┤
- #programacion  posts: 31 · 5                                       │ 1 @user  12pts │
-                                                                    ├ comunidades ───┤
-actividad → últimos posts      ▣ Título del post  @autor …           ├ último visitado│
-            últimos comentarios @autor en #comunidad: …             └────────────────┘
+COMUNIDADES                   4 comunidades                          ┌ estadísticas ──┐
+──────────────────────────────────────────────────────────           │ miembros/posts │
+[todos] [popular] [recomendadas]                        [crear ▾]    ├ top usuarios ──┤
+┌ #Arte          [+ unirse] ┐  ┌ #Música        [+ unirse] ┐          ├ comunidades ───┤
+│ 3 visitas esta semana     │  │ 0 visitas esta semana    │          │ #arte #humor   │
+│ Píxeles, pinceles y …     │  │ Discos, vinilos y ruido  │          ├ último visitado│
+│ posts: 1 · miembros: 1    │  │ posts: 1 · miembros: 3   │          │ Título…        │
+└───────────────────────────┘  └──────────────────────────┘          └────────────────┘
 ```
 
-- Dos vistas con tabs: **directorio** (default) y **actividad**.
-  - **directorio**: crear comunidad (solo con sesión; los anónimos ven la invitación) y todas las comunidades con posts, miembros y seguir. El slug se genera del nombre.
-  - **actividad**: últimos posts (10 posts recientes de todas las comunidades) y últimos comentarios (10 comentarios recientes con link al ancla del post).
-- Cada vista carga solo lo que muestra: la actividad no consulta el directorio, los contadores de miembros ni los follows.
-- El rail derecho apila lo contextual (**destacadas** = 5 por actividad reciente, **recientes** = 5 por fecha) y debajo el rail del sitio; no es sticky porque el conjunto supera el viewport.
+- Grilla de tarjetas con **nombre**, **visitas de la última semana**, descripción, botón **+ unirse** y una línea con posts/miembros.
+- Tres vistas con tabs: **todos** (alfabético), **popular** (más visitas de la semana) y **recomendadas** (último comentario; las comunidades sin posts quedan afuera).
+- **crear comunidad** vive en un `details` de la cabecera, que se abre solo con el form cuando hay un error de validación (solo con sesión; los anónimos entran desde el rail).
+- Las visitas son un contador agregado por día (`community_visits`), sin cookies ni datos de usuario: una vista de `/c/{slug}` suma una visita del día.
 
 ### Perfil (`/u/{username}`)
 
