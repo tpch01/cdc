@@ -85,6 +85,10 @@ func (s *Server) handleNotifications(w http.ResponseWriter, r *http.Request) {
 		Items:      items,
 		Pagination: p,
 	}
+	if err := s.siteSidebarData(r, &data.Page); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	s.render(w, r, "notifications", data, http.StatusOK)
 }
 
