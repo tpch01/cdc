@@ -60,6 +60,8 @@ type SettingsData struct {
 	DeleteErr   string
 	// UserPrefs son las preferencias de cuenta (avisos y privacidad).
 	UserPrefs models.UserPrefs
+	// Blocked son los usuarios que bloqueé (se pueden desbloquear desde acá).
+	Blocked []models.User
 }
 
 type PostView struct {
@@ -239,6 +241,7 @@ type ProfileData struct {
 	Pagination Pagination
 	IsSelf     bool
 	Following  bool
+	Blocked    bool
 }
 
 type NotificationView struct {
@@ -322,6 +325,14 @@ type followButtonData struct {
 	IsSelf    bool
 	Following bool
 	CSRF      string
+}
+
+type blockButtonData struct {
+	Username string
+	Me       bool
+	IsSelf   bool
+	Blocked  bool
+	CSRF     string
 }
 
 type followCommunityData struct {

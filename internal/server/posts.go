@@ -108,6 +108,15 @@ func (s *Server) handlePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	uid := currentUserID(r)
+	if uid != 0 {
+		if blocked, err := blockedBetween(s.db, uid, post.AuthorID); err != nil {
+			s.serverError(w, r, err)
+			return
+		} else if blocked {
+			s.notFound(w, r)
+			return
+		}
+	}
 	enriched, err := s.enrich([]models.Post{post}, uid)
 	if err != nil {
 		s.serverError(w, r, err)

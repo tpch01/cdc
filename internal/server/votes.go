@@ -89,6 +89,11 @@ func (s *Server) handlePostVote(w http.ResponseWriter, r *http.Request) {
 			return e
 		}
 		authorID = post.AuthorID
+		if blocked, e := blockedBetween(tx, user.ID, authorID); e != nil {
+			return e
+		} else if blocked {
+			return errPostNotFound
+		}
 		remove, delta, e := toggleVote[models.Vote](tx,
 			"post_id = ? AND user_id = ?", []any{postID, user.ID},
 			func() *models.Vote {

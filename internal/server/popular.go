@@ -77,12 +77,9 @@ func (s *Server) handlePopular(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, "popular", data, http.StatusOK)
 }
 
-// postsVisibleTo excluye los posts ocultos por el usuario logueado.
+// postsVisibleTo excluye los posts ocultos y los de usuarios bloqueados.
 func postsVisibleTo(q *gorm.DB, uid uint) *gorm.DB {
-	if uid == 0 {
-		return q
-	}
-	return q.Where("posts.id NOT IN (SELECT post_id FROM hidden_posts WHERE user_id = ?)", uid)
+	return visiblePosts(q, uid)
 }
 
 // popularTabQuery arma la página de una tab: recientes por fecha, "más puntos"

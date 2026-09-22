@@ -130,6 +130,15 @@ type HiddenPost struct {
 	CreatedAt int64 `gorm:"not null"`
 }
 
+// Block es un bloqueo entre usuarios (ADR-29). Es dirigido en la fila pero de
+// efecto mutuo: ni el que bloquea ve al bloqueado ni al revés. La PK cubre las
+// consultas "a quién bloqueé"; idx_blocks_blocked cubre "quién me bloqueó".
+type Block struct {
+	BlockerID uint  `gorm:"primaryKey;check:block_self_chk,blocker_id <> blocked_id"`
+	BlockedID uint  `gorm:"primaryKey"`
+	CreatedAt int64 `gorm:"not null"`
+}
+
 // WhoCanMessage limita quién puede iniciar una conversación con el usuario.
 const (
 	MsgTodos    = "todos"    // cualquiera con sesión

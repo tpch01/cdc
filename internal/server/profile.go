@@ -47,6 +47,18 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 	uid := currentUserID(r)
 	me := ctxUser(r)
 	isSelf := me != nil && me.ID == u.ID
+	if uid != 0 && !isSelf {
+		blocked, err := blockedBetween(s.db, uid, u.ID)
+		if err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		if blocked {
+			// Con bloqueo en cualquier dirección el perfil no existe.
+			s.notFound(w, r)
+			return
+		}
+	}
 
 	tab := r.URL.Query().Get("tab")
 	if tab == "" {
@@ -84,6 +96,13 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		data.Following = n > 0
+		var b int64
+		if err := s.db.Model(&models.Block{}).
+			Where("blocker_id = ? AND blocked_id = ?", me.ID, u.ID).Count(&b).Error; err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		data.Blocked = b > 0
 	}
 	for _, t := range profileTabDefs {
 		if isPrivateProfileTab(t.Key) && !isSelf {
@@ -284,8 +303,10 @@ type joinedQuery struct {
 }
 
 func (s *Server) profileJoined(q joinedQuery, page int, viewer uint, limit int) ([]PostView, int64, error) {
+	// Las pestañas del perfil (votados, ocultos, guardados) listan a propósito
+	// posts ocultos: solo se filtran los bloqueados.
 	countBase := func() *gorm.DB {
-		return s.db.Model(&models.Post{}).Joins(q.join, q.args...)
+		return notBlockedPosts(s.db.Model(&models.Post{}).Joins(q.join, q.args...), viewer)
 	}
 	pageBase := func() *gorm.DB {
 		return countBase().Select("posts.*").Order(q.order)

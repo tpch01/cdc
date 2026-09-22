@@ -290,3 +290,19 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 **Decisión:** `users.session_version` (default 0) y `Session.Version` en el payload firmado; `withSession` solo acepta la cookie si `sess.Version` coincide con la fila del usuario. Cambiar la contraseña sube la versión y **re-firma la cookie actual**, así la sesión que hizo el cambio sigue viva y las demás quedan invalidadas al instante. Un usuario borrado tampoco puede volver a entrar (la fila no existe). No hay listado de sesiones ni revocación individual.
 
 **Consecuencias:** Revocación global barata sin tabla de sesiones y sin tocar `CDC_SECRET`. Las cookies emitidas antes de este cambio tienen `Version` 0 y siguen valiendo (el default de la columna es 0), así que el deploy no desloguea a nadie. A cambio, no se puede cerrar una sola sesión ajena ni ver cuántas hay; si eso hiciera falta, el paso siguiente es una tabla de sesiones (ver ADR-3).
+
+## ADR-29: Bloqueos mutuos con filtrado en las consultas
+
+**Estado:** aceptada
+
+**Contexto:** Faltaba una forma de cortar el contacto con otra cuenta: `who_can_message` (ADR-27) tapa los mensajes, pero no el contenido ni los avisos. Un bloqueo tiene que ser de efecto mutuo (si A bloquea a B, ninguno ve al otro) y barato de consultar en un sitio con SQLite y `MaxOpenConns(1)`.
+
+**Decisión:** Tabla `blocks(blocker_id, blocked_id, created_at)` con PK compuesta `(blocker_id, blocked_id)`, `CHECK blocker_id <> blocked_id` e índice `idx_blocks_blocked(blocked_id, created_at DESC)` para la dirección inversa. El bloqueo es dirigido en la fila pero **mutuo en el efecto**: los filtros se aplican en las dos direcciones con subconsultas `NOT IN` en las consultas que ya existían:
+
+- `visiblePosts` (ocultos propios + autores bloqueados) en feed, comunidad, búsqueda, popular y sugerencias; `notBlockedPosts` en las pestañas del perfil (ahí los ocultos se listan a propósito).
+- `visibleComments` en el árbol de comentarios.
+- `visibleUsers` en top usuarios y sugerencias del rail.
+
+Además: perfil y detalle de post de un bloqueado dan 404; seguir, votar, guardar, ocultar, comentar y responder validan el bloqueo antes de ejecutar; `notify()` descarta avisos entre bloqueados; y al crear el bloqueo se borran en la transacción los follows y los avisos entre ambos (sin ellos, lo ya escrito seguiría apareciendo en el rail o en los avisos). El bloqueo se activa desde el perfil (`POST /u/{username}/block`, partial `block_button` con HTMX) y se deshace desde la sección "bloqueados" de `/settings`.
+
+**Consecuencias:** El bloqueo es inmediato y completo sin tocar cada handler de contenido: alcanza con que las consultas pasen por los helpers. A cambio, cada consulta de listado paga dos subconsultas más (cubiertas por los índices de `blocks`, verificado con los tests de EXPLAIN) y los comentarios de un bloqueado desaparecen del árbol aunque tengan respuestas de terceros: las respuestas quedan huérfanas y se muestran como raíz del árbol, que es preferible a dejar el hueco visible. No hay lista de "quién me bloqueó" (a propósito) ni bloqueo parcial (silenciar sin cortar el perfil); si se necesitara, sería una fila más con otro tipo.

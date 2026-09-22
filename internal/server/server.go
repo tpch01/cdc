@@ -91,6 +91,8 @@ func NewServer(gdb *gorm.DB, secret []byte, opts Options) *Server {
 	mux.HandleFunc("GET /users/{username}", s.handleProfile)
 	mux.HandleFunc("POST /u/{username}/follow", s.handleUserFollow)
 	mux.HandleFunc("POST /users/{username}/follow", s.handleUserFollow)
+	mux.HandleFunc("POST /u/{username}/block", s.handleUserBlock)
+	mux.HandleFunc("POST /users/{username}/block", s.handleUserBlock)
 	mux.HandleFunc("GET /c/{slug}", s.handleCommunity)
 	mux.HandleFunc("POST /c/{slug}/follow", s.handleCommunityFollow)
 	mux.HandleFunc("GET /avatars/{username}", s.handleAvatar)

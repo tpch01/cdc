@@ -45,9 +45,15 @@ func saveUserPrefs(db *gorm.DB, p *models.UserPrefs) error {
 	return db.Clauses(clause.OnConflict{UpdateAll: true}).Create(p).Error
 }
 
-// canMessageTo aplica la política del destinatario: "seguidos" exige que el
-// destinatario siga al remitente.
+// canMessageTo aplica la política del destinatario: un bloqueo en cualquier
+// dirección corta los mensajes; "seguidos" exige que el destinatario siga al
+// remitente.
 func (s *Server) canMessageTo(targetID, senderID uint) (bool, string, error) {
+	if blocked, err := blockedBetween(s.db, targetID, senderID); err != nil {
+		return false, "", err
+	} else if blocked {
+		return false, "no acepta mensajes privados", nil
+	}
 	prefs, err := userPrefs(s.db, targetID)
 	if err != nil {
 		return false, "", err

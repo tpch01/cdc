@@ -70,6 +70,7 @@ make run     # build + servir
 - **Preferencias de lectura** en `/settings` (ADR-27): densidad cómoda/compacta, ancho fijo/fluido, tamaño de texto 12/13/15, links subrayados, portadas y avatares, rails, "último visitado" (con botón para limpiarlo), tab inicial del feed, cita `>>` al responder y posts por página 20/30/50; todas por cookies, funcionan sin sesión
 - **Cuenta** en `/settings` (solo con sesión): bio editable (la que muestra el perfil), cambio de contraseña que cierra las demás sesiones (ADR-28), descarga de datos en JSON y borrado de cuenta con confirmación (cascada en transacción)
 - **Avisos y privacidad** en `/settings` (tabla `user_prefs`, ADR-27): silenciar avisos por tipo (votos, comentarios, seguidores), elegir quién puede mandar mensajes (`todos` · `solo a quienes sigo` · `nadie`), pedir no aparecer en el sitemap (`meta robots`) y no figurar como online
+- **Bloqueos** (ADR-29): bloquear desde el perfil, efecto mutuo (ni contenido ni perfil ni posts ni comentarios ni menciones), corta follows, avisos y mensajes, y se deshacen desde `/settings`
 - **Páginas de información**: `/bienvenida`, `/faq`, `/reglas`, `/soporte`, `/acerca`, `/legal`, `/noticias`, `/blog`, enlazadas desde el footer
 - Portadas y avatares SVG generados (sin imágenes), con cache de 24 h
 - gzip en todo, ETag en estáticos, queries verificadas con EXPLAIN QUERY PLAN

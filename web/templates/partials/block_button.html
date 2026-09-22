@@ -1,0 +1,13 @@
+{{define "block_button"}}
+<span id="block-{{.Username}}">
+{{if .IsSelf}}
+{{else if .Me}}
+  <form class="inline" method="post" action="/u/{{.Username}}/block" hx-disabled-elt="find button" hx-post="/u/{{.Username}}/block" hx-target="#block-{{.Username}}" hx-swap="outerHTML">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <button class="btn {{if .Blocked}}btn-following{{end}}">
+      {{if .Blocked}}desbloquear{{else}}bloquear{{end}}
+    </button>
+  </form>
+{{end}}
+</span>
+{{end}}

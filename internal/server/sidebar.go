@@ -47,13 +47,13 @@ func (s *Server) userSidebarData(uid uint, sb *Sidebar) error {
 		Find(&sb.MyCommunities).Error; err != nil {
 		return err
 	}
-	return s.db.Model(&models.User{}).
+	return visibleUsers(s.db.Model(&models.User{}).
 		Select("users.*, COUNT(posts.id) AS post_count").
 		Joins("LEFT JOIN posts ON posts.author_id = users.id").
 		Where("users.id <> ?", uid).
 		Where("users.id NOT IN (?)", s.db.Model(&models.Follow{}).
 			Select("followee_id").
-			Where("follower_id = ?", uid)).
+			Where("follower_id = ?", uid)), uid).
 		Group("users.id").
 		Order("post_count DESC, users.id ASC").
 		Limit(5).
@@ -72,7 +72,7 @@ func (s *Server) siteSidebarData(r *http.Request, p *Page) error {
 		return err
 	}
 	p.SiteStats = stats
-	top, err := s.topUsers(5)
+	top, err := s.topUsers(5, currentUserID(r))
 	if err != nil {
 		return err
 	}
