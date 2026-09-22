@@ -8,6 +8,7 @@
       {{range .Palettes}}
       <label class="flex items-center gap-2 font-mono text-xs">
         <input type="radio" name="tema" value="{{.}}" {{if eq $.Palette .}}checked{{end}}>
+        <span class="tema-{{.}} inline-block h-3.5 w-6 shrink-0 border border-borde bg-fondo"></span>
         {{.}}
       </label>
       {{end}}

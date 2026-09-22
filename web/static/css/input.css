@@ -333,7 +333,25 @@
 }
 
 /* Temas de paleta (claro): la clase .tema-{id} va en <html>. "azul" es el
-   default de @theme, así que no necesita regla propia. */
+   default de @theme; se repite explícito para que las muestras de /settings
+   puedan usar .tema-azul como cualquier otra paleta. */
+.tema-azul {
+  color-scheme: light;
+  --color-fondo: #EFF6FF;
+  --color-bloque: #DBEAFE;
+  --color-bloque-hover: #BFDBFE;
+  --color-borde: #93C5FD;
+  --color-titulo: #2563EB;
+  --color-link: #2563EB;
+  --color-link-hover: #1D4ED8;
+  --color-visitado: #6D28D9;
+  --color-nombre: #117743;
+  --color-greentext: #789922;
+  --color-alerta: #AF0A0F;
+  --color-exito: #117743;
+  --color-tinta: #000000;
+}
+
 .tema-yotsuba {
   color-scheme: light;
   --color-fondo: #FFFFEE;
