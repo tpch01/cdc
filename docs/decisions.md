@@ -226,3 +226,13 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 **Decisión:** La página pasa a una grilla de tarjetas (`.community-grid` / `.community-card`) con nombre, **visitas de la última semana**, descripción, botón de unirse y posts/miembros, con tres tabs: **todos** (alfabético), **popular** (visitas de los últimos 7 días) y **recomendadas** (último comentario, sin comunidades vacías). Se agrega `community_visits(community_id, day, visits)` como contador agregado: cada vista de `/c/{slug}` hace un UPSERT (`visits + 1`) del día, sin guardar quién visitó, sin cookies y sin JavaScript. La creación de comunidades pasa a un `details` de la cabecera. Las vistas actividad/directorio y los cards destacadas/recientes del rail desaparecen (ADR-20 queda reemplazado en esa parte).
 
 **Consecuencias:** Una sola página para descubrir comunidades y una señal simple de actividad, a costa de una escritura por vista de comunidad (UPSERT sobre la PK compuesta, índice `(day, community_id)` para la suma semanal) y de un contador que cuenta visitas, no visitantes únicos: recargar suma. Es un número de vanidad y así se documenta; si se quisiera deduplicar por sesión habría que sumar una cookie o una tabla por usuario, con más costo y más superficie de privacidad.
+
+## ADR-23: Sugerencias de búsqueda al tipear
+
+**Estado:** aceptada
+
+**Contexto:** El buscador del header solo navegaba a `/buscar`, así que había que ir a una página entera para saber si la query tenía resultados. El sitio ya tiene HTMX y una búsqueda por `LIKE` con escape de wildcards.
+
+**Decisión:** `GET /buscar/sugerencias?q=…` devuelve un partial con hasta 5 usuarios y 5 posts (con el filtro de ocultos del usuario) y un enlace a la búsqueda completa; con menos de 2 caracteres responde un cuerpo **vacío** para que el contenedor quede `:empty`. El input del header dispara `input changed delay:250ms` con `hx-target="#sugerencias"`, y el dropdown se muestra solo con CSS (`:focus-within` + `:not(:empty)`), con `aria-live="polite"`. Enter sigue enviando el formulario a `/buscar` (funciona sin JS) y la ruta suma un rate limit por IP (90/min) porque es la que más se dispara mientras se tipea.
+
+**Consecuencias:** Descubrimiento inmediato sin JavaScript propio, a costa de un endpoint extra golpeado por tecla (acotado por debounce y límite) y de un dropdown que no se puede recorrer con flechas: se elige con Tab o click y, si no hay resultados, el enlace a la búsqueda completa queda a mano. Si en el futuro se quiere navegación por teclado o resaltar coincidencias, hace falta JS propio y probablemente FTS5.
