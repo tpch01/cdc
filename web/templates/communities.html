@@ -75,7 +75,7 @@
     <details class="sidebar-card" open>
       <summary>destacadas</summary>
       <ul class="mt-1 space-y-0.5 font-mono text-xs">
-        {{range .Featured}}<li class="flex justify-between gap-2"><a href="/c/{{.Slug}}" class="no-underline">#{{.Name}}</a><span class="text-tinta/50">{{num .Posts}}</span></li>{{end}}
+        {{range .Featured}}<li class="flex justify-between gap-2"><a href="/c/{{.Slug}}" class="no-underline">#{{.Name}}</a><span class="text-tinta/50">{{num .Posts}} {{plural .Posts "post" "posts"}}</span></li>{{end}}
       </ul>
     </details>
     {{end}}
