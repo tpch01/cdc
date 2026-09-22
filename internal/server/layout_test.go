@@ -76,6 +76,20 @@ func TestPageLayouts(t *testing.T) {
 		}
 	}
 
+	// Avisos, bandeja y conversación piden sesión: layout tablón y rail del
+	// sitio cargado (stats, top usuarios, comunidades), no vacío.
+	priv, tsPriv, _, _ := loginUser(t, s, gdb, "lector")
+	loginUser(t, s, gdb, "par")
+	for _, url := range []string{"/notificaciones", "/mensajes", "/mensajes/par"} {
+		html := getBody(t, priv, tsPriv+url)
+		if got := strings.Count(html, "<aside"); got != 2 {
+			t.Errorf("%s debería tener 2 asides, tiene %d", url, got)
+		}
+		if !strings.Contains(html, "top usuarios") {
+			t.Errorf("%s debería traer el rail del sitio cargado", url)
+		}
+	}
+
 	if html := getBody(t, c, ts+"/login"); !strings.Contains(html, "qué podés hacer") {
 		t.Error("/login debería traer el aside de auth")
 	}

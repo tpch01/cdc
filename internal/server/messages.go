@@ -34,6 +34,10 @@ func (s *Server) handleMessages(w http.ResponseWriter, r *http.Request) {
 		Page:  s.page(r, "mensajes"),
 		Items: items,
 	}
+	if err := s.siteSidebarData(r, &data.Page); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	s.render(w, r, "messages", data, http.StatusOK)
 }
 
@@ -158,6 +162,10 @@ func (s *Server) handleConversation(w http.ResponseWriter, r *http.Request) {
 		Pagination: p,
 		CanSend:    canSend,
 		SendNote:   note,
+	}
+	if err := s.siteSidebarData(r, &data.Page); err != nil {
+		s.serverError(w, r, err)
+		return
 	}
 	s.render(w, r, "conversation", data, http.StatusOK)
 }
