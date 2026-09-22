@@ -19,10 +19,6 @@ func (s *Server) renderCommunity(w http.ResponseWriter, r *http.Request, slug, v
 		s.notFound(w, r)
 		return
 	}
-	// El contador de visitas no debe tumbar la página si falla.
-	if err := s.registerCommunityVisit(com.ID); err != nil {
-		log.Printf("visita comunidad %s: %v", com.Slug, err)
-	}
 	uid := currentUserID(r)
 	limit := limitOf(r)
 	following := false
@@ -47,6 +43,14 @@ func (s *Server) renderCommunity(w http.ResponseWriter, r *http.Request, slug, v
 	if page > p.TotalPages {
 		s.notFound(w, r)
 		return
+	}
+	// Una vista válida suma una visita del día; los 404 y los re-render de
+	// error (422 del composer) no cuentan. El contador no debe tumbar la
+	// página si falla.
+	if status == http.StatusOK {
+		if err := s.registerCommunityVisit(com.ID); err != nil {
+			log.Printf("visita comunidad %s: %v", com.Slug, err)
+		}
 	}
 	enriched, err := s.enrich(posts, uid)
 	if err != nil {

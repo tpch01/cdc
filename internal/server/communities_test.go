@@ -108,6 +108,34 @@ func TestCommunityVisitCounter(t *testing.T) {
 	if html := getBody(t, c, ts+"/comunidades?tab=popular"); !strings.Contains(html, "2 visitas esta semana") {
 		t.Error("la tarjeta debería mostrar las visitas de la semana")
 	}
+
+	// Una página fuera de rango y un error de publicación no suman visitas.
+	res, err := c.Get(ts + "/c/arte?pagina=99")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusNotFound {
+		t.Fatalf("pagina=99 debería dar 404, status=%d", res.StatusCode)
+	}
+	gdb.Create(&models.User{Username: "autora", PasswordHash: mustHash(t, "clave12345"), CreatedAt: models.Now()})
+	token := loginAs(t, c, ts, "autora", "clave12345")
+	res, err = c.PostForm(ts+"/posts", url.Values{
+		"kind": {"short"}, "content": {""}, "community_id": {itoa(com.ID)}, "csrf": {token},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusUnprocessableEntity {
+		t.Fatalf("publicar vacío debería dar 422, status=%d", res.StatusCode)
+	}
+	if err := gdb.Where("community_id = ?", com.ID).First(&v).Error; err != nil {
+		t.Fatal(err)
+	}
+	if v.Visits != 2 {
+		t.Fatalf("los errores no deberían sumar visitas, hay %d", v.Visits)
+	}
 }
 
 func TestCreateCommunity(t *testing.T) {
