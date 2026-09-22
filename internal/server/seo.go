@@ -27,8 +27,10 @@ func (s *Server) siteURL(r *http.Request) string {
 func (s *Server) handleRobots(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.Header().Set("Cache-Control", "public, max-age=3600")
-	const robots = "User-agent: *\nAllow: /\nDisallow: /login\nDisallow: /register\n" +
-		"Disallow: /logout\n\nSitemap: %s/sitemap.xml\n"
+	const robots = "User-agent: *\nAllow: /\n" +
+		"Disallow: /login\nDisallow: /register\nDisallow: /logout\n" +
+		"Disallow: /settings\nDisallow: /mensajes\nDisallow: /notificaciones\n" +
+		"Disallow: /buscar\n\nSitemap: %s/sitemap.xml\n"
 	fmt.Fprintf(w, robots, s.siteURL(r))
 }
 

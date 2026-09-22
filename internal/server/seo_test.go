@@ -29,6 +29,11 @@ func TestRobotsTxt(t *testing.T) {
 	if !strings.Contains(string(body), "Sitemap:") || !strings.Contains(string(body), "/sitemap.xml") {
 		t.Fatalf("robots.txt debería apuntar al sitemap:\n%s", body)
 	}
+	for _, priv := range []string{"/settings", "/mensajes", "/notificaciones", "/buscar"} {
+		if !strings.Contains(string(body), "Disallow: "+priv) {
+			t.Errorf("robots.txt debería desindexar %s:\n%s", priv, body)
+		}
+	}
 }
 
 func TestSitemapXML(t *testing.T) {

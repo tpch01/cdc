@@ -28,4 +28,44 @@ func TestCoverEndpoint(t *testing.T) {
 	if cc := res.Header.Get("Cache-Control"); !strings.Contains(cc, "max-age") {
 		t.Fatal("el cover debería tener cache headers")
 	}
+
+	etag := res.Header.Get("ETag")
+	if etag == "" {
+		t.Fatal("el cover debería tener ETag")
+	}
+	req, _ := stdhttp.NewRequest("GET", ts+"/covers/15.svg", nil)
+	req.Header.Set("If-None-Match", etag)
+	res, err = c.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusNotModified {
+		t.Fatalf("con If-None-Match debería dar 304, status=%d", res.StatusCode)
+	}
+}
+
+// Los avatares usan el mismo cache con ETag que las portadas.
+func TestAvatarETag(t *testing.T) {
+	s, _ := newTestServer(t)
+	c, ts := newClient(t, s)
+	res, err := c.Get(ts + "/avatars/autor.svg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	etag := res.Header.Get("ETag")
+	if etag == "" {
+		t.Fatal("el avatar debería tener ETag")
+	}
+	req, _ := stdhttp.NewRequest("GET", ts+"/avatars/autor.svg", nil)
+	req.Header.Set("If-None-Match", etag)
+	res, err = c.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusNotModified {
+		t.Fatalf("con If-None-Match debería dar 304, status=%d", res.StatusCode)
+	}
 }
