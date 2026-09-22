@@ -97,17 +97,8 @@ func relTime(unix int64) string {
 }
 
 func num(v any) string {
-	var n int64
-	switch x := v.(type) {
-	case int:
-		n = int64(x)
-	case int64:
-		n = x
-	case uint:
-		n = int64(x)
-	case uint64:
-		n = int64(x)
-	default:
+	n, ok := asInt(v)
+	if !ok {
 		return fmt.Sprintf("%v", v)
 	}
 	s := strconv.FormatInt(n, 10)
@@ -130,6 +121,30 @@ func num(v any) string {
 		b.WriteByte(s[i])
 	}
 	return b.String()
+}
+
+// plural devuelve la forma singular si la cantidad es 1 y la plural en
+// cualquier otro caso: "1 punto" / "2 puntos". Acepta los mismos tipos que num.
+func plural(n any, singular, pluralForm string) string {
+	if v, ok := asInt(n); ok && v == 1 {
+		return singular
+	}
+	return pluralForm
+}
+
+// asInt normaliza los tipos numéricos que llegan desde las vistas.
+func asInt(v any) (int64, bool) {
+	switch x := v.(type) {
+	case int:
+		return int64(x), true
+	case int64:
+		return x, true
+	case uint:
+		return int64(x), true
+	case uint64:
+		return int64(x), true
+	}
+	return 0, false
 }
 
 func preview(s string, n int) string {

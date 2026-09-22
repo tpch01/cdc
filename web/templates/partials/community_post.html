@@ -14,7 +14,7 @@
       </div>
       <div class="mt-1 flex flex-wrap items-center gap-1">
         {{template "vote" dict "Post" $t "CSRF" $.CSRF "Me" (not (eq $.User nil))}}
-        <span class="text-tinta/70">{{num $t.CommentCount}} comentarios</span>
+        <span class="text-tinta/70">{{num $t.CommentCount}} {{plural $t.CommentCount "comentario" "comentarios"}}</span>
         {{if $.User}}
         <span class="ml-auto flex items-center gap-1">
           <form class="inline">

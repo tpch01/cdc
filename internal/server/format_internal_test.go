@@ -236,6 +236,25 @@ func TestDateOnly(t *testing.T) {
 	}
 }
 
+func TestPlural(t *testing.T) {
+	cases := []struct {
+		n    any
+		want string
+	}{
+		{0, "puntos"},
+		{1, "punto"},
+		{2, "puntos"},
+		{int64(1), "punto"},
+		{uint(1), "punto"},
+		{"x", "puntos"},
+	}
+	for _, tc := range cases {
+		if got := plural(tc.n, "punto", "puntos"); got != tc.want {
+			t.Errorf("plural(%v)=%q, esperaba %q", tc.n, got, tc.want)
+		}
+	}
+}
+
 func TestPreview(t *testing.T) {
 	cases := []struct {
 		desc string

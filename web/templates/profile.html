@@ -5,7 +5,7 @@
       <div class="page-head-bar items-start gap-3">
         <img class="thumb" src="{{avatar .Profile.Username}}" width="48" height="48" alt="">
         <div class="min-w-0">
-          <h1 class="text-base {{rankClass .Points}}">@{{.Profile.Username}} <span class="text-xs font-normal text-tinta/70">· {{rank .Points}} · {{num .Points}} puntos</span></h1>
+          <h1 class="text-base {{rankClass .Points}}">@{{.Profile.Username}} <span class="text-xs font-normal text-tinta/70">· {{rank .Points}} · {{num .Points}} {{plural .Points "punto" "puntos"}}</span></h1>
           {{if .Profile.Bio}}<p class="text-xs mt-1">{{.Profile.Bio}}</p>{{end}}
           <p class="meta mt-1">posts: {{num .Stats.Posts}} · comentarios: {{num .Stats.Comments}} · seguidores: {{num .Stats.Followers}} · siguiendo: {{num .Stats.Following}} · en cdc desde {{dateOnly .Profile.CreatedAt}}</p>
         </div>

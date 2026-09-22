@@ -3,6 +3,7 @@ package server_test
 import (
 	"io"
 	stdhttp "net/http"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -113,6 +114,30 @@ func TestTopsSavedRanksBySavesInWindow(t *testing.T) {
 	res.Body.Close()
 	if strings.Contains(string(body), "guardado viejo") {
 		t.Fatal("favoritos del día no debería contar guardados fuera de la ventana")
+	}
+}
+
+// Los contadores con palabra se pluralizan: "1 punto", nunca "1 puntos".
+func TestTopsSingularCounts(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	au := seedUser(t, gdb, "unopunto")
+	com := models.Community{Slug: "solo", Name: "Solo", CreatedAt: models.Now()}
+	if err := gdb.Create(&com).Error; err != nil {
+		t.Fatal(err)
+	}
+	id := seedPost(t, gdb, au, "long", "único post", "contenido", 1, 1)
+	gdb.Model(&models.Post{}).Where("id = ?", id).Update("community_id", com.ID)
+
+	html := getBody(t, c, ts+"/tops")
+	if !regexp.MustCompile(`1 punto($|[^s])`).MatchString(html) {
+		t.Error("/tops debería decir 1 punto en singular")
+	}
+	if !regexp.MustCompile(`1 post($|[^s])`).MatchString(html) {
+		t.Error("/tops debería decir 1 post en singular")
+	}
+	if strings.Contains(html, "1 puntos") || strings.Contains(html, "1 posts") {
+		t.Error("/tops no debería decir 1 puntos ni 1 posts")
 	}
 }
 
