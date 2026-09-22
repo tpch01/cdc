@@ -293,6 +293,13 @@ type MessageView struct {
 	CreatedAt int64
 }
 
+// messageDraft conserva el mensaje rechazado: la conversación vuelve con el
+// error y el texto tipeado (422).
+type messageDraft struct {
+	Err     string
+	Content string
+}
+
 type ConversationData struct {
 	Page
 	Peer       string
@@ -303,6 +310,9 @@ type ConversationData struct {
 	// SendNote explica el motivo y reemplaza al composer.
 	CanSend  bool
 	SendNote string
+	// Draft y SendErr devuelven el mensaje rechazado a la conversación.
+	Draft   string
+	SendErr string
 }
 
 type NotificationsData struct {
