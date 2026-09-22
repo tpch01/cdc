@@ -8,16 +8,21 @@ import (
 )
 
 func TestIsHTTPS(t *testing.T) {
+	direct := &Server{}
 	plain := httptest.NewRequest("GET", "/", nil)
-	if isHTTPS(plain) {
+	if direct.isHTTPS(plain) {
 		t.Fatal("HTTP plano no debería detectarse como HTTPS")
 	}
 	plain.Header.Set("X-Forwarded-Proto", "https")
-	if !isHTTPS(plain) {
-		t.Fatal("X-Forwarded-Proto https debería detectarse")
+	if direct.isHTTPS(plain) {
+		t.Fatal("sin TrustProxy, X-Forwarded-Proto no debería alcanzar")
+	}
+	trusted := &Server{trustProxy: true}
+	if !trusted.isHTTPS(plain) {
+		t.Fatal("con TrustProxy, X-Forwarded-Proto https debería detectarse")
 	}
 	tlsReq := httptest.NewRequest("GET", "https://example.com/", nil)
-	if !isHTTPS(tlsReq) {
+	if !direct.isHTTPS(tlsReq) {
 		t.Fatal("TLS directo debería detectarse")
 	}
 }

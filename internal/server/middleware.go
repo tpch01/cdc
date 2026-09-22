@@ -14,7 +14,7 @@ import (
 
 func (s *Server) withMiddleware(next http.Handler) http.Handler {
 	return chain(next,
-		withSecurityHeaders, // headers incluso en rechazos tempranos
+		s.withSecurityHeaders, // headers incluso en rechazos tempranos
 		withBodyLimit,
 		logger,        // loguea todo, incluidas las respuestas 4xx de CSRF/rate limit
 		s.withRecover, // los panics de sesión/CSRF/gzip también dan 500
@@ -36,23 +36,25 @@ func chain(h http.Handler, mws ...func(http.Handler) http.Handler) http.Handler 
 const contentSecurityPolicy = "default-src 'self'; script-src 'self'; style-src 'self'; " +
 	"img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 
-func withSecurityHeaders(next http.Handler) http.Handler {
+func (s *Server) withSecurityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
 		h.Set("Content-Security-Policy", contentSecurityPolicy)
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("Referrer-Policy", "same-origin")
-		if isHTTPS(r) {
+		if s.isHTTPS(r) {
 			h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
 		}
 		next.ServeHTTP(w, r)
 	})
 }
 
-// isHTTPS detecta TLS directo o terminado en un reverse proxy.
-func isHTTPS(r *http.Request) bool {
-	return r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"
+// isHTTPS detecta TLS directo o terminado en un reverse proxy confiable:
+// X-Forwarded-Proto solo cuenta con CDC_TRUST_PROXY (ADR-13), igual que la IP
+// del rate limit. De acá salen el flag Secure de las cookies y HSTS.
+func (s *Server) isHTTPS(r *http.Request) bool {
+	return r.TLS != nil || (s.trustProxy && r.Header.Get("X-Forwarded-Proto") == "https")
 }
 
 // maxBodyBytes acota el cuerpo de los POST: sin límite, FormValue puede
@@ -116,18 +118,19 @@ const (
 	onlineWindow   = 300 // ventana para considerar a alguien online
 )
 
+// withCSRF valida el token en todo POST. El token es HMAC(secret, userID), con
+// 0 para los anónimos (login y registro usan el token anónimo): sin él, un
+// sitio externo puede forzar un login ajeno (login CSRF).
 func (s *Server) withCSRF(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
-			if user := ctxUser(r); user != nil {
-				token := r.FormValue("csrf")
-				if token == "" {
-					token = r.Header.Get("X-CSRF-Token")
-				}
-				if !auth.ValidCSRF(s.secret, user.ID, token) {
-					http.Error(w, "csrf inválido", http.StatusForbidden)
-					return
-				}
+			token := r.FormValue("csrf")
+			if token == "" {
+				token = r.Header.Get("X-CSRF-Token")
+			}
+			if !auth.ValidCSRF(s.secret, currentUserID(r), token) {
+				http.Error(w, "csrf inválido", http.StatusForbidden)
+				return
 			}
 		}
 		next.ServeHTTP(w, r)

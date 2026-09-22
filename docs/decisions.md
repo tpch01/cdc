@@ -318,3 +318,15 @@ Además: perfil y detalle de post de un bloqueado dan 404; seguir, votar, guarda
 **Decisión:** `commentsForPost` carga como máximo los **últimos 500** comentarios (`maxCommentsPerPost`, `ORDER BY created_at DESC LIMIT 500` y luego se invierte para mostrar el hilo del más viejo al más nuevo) y el detalle avisa "mostrando los últimos N de M" cuando recorta; M sale de un COUNT con el mismo filtro de visibilidad que el árbol, así el aviso no se dispara por comentarios de bloqueados. La profundidad se acota en el armado del árbol (`maxCommentDepth = 8`): las respuestas más profundas se cuelgan del **mismo nivel** que su padre en el tope, de modo que no se pierde contenido y la indentación no crece sin límite. Los comentarios fuera de la ventana siguen accesibles por ancla (`#c{id}`) y los huérfanos (padre fuera de la ventana, padre de otro post o autor bloqueado) se muestran como raíz, como ya hacía ADR-29.
 
 **Consecuencias:** El costo del detalle queda acotado por post y la indentación por 8 niveles. A cambio, un hilo viejo puede no mostrar sus primeros comentarios (el enlace `>>N` a un comentario fuera de la ventana sigue linkificado pero no resuelve a un ancla presente) y el árbol se arma en memoria con los nodos cargados. Si un hilo necesitara todo su historial, el paso siguiente es paginar el hilo o cargar por ramas; si la profundidad real importara más que el costo visual, alcanza con subir `maxCommentDepth`.
+
+---
+
+## ADR-31: CSRF también en login y registro (token anónimo)
+
+**Estado:** aceptada
+
+**Contexto:** El middleware validaba el token solo en POSTs con sesión, así que `POST /login` y `POST /register` quedaban abiertos: un sitio externo podía loguear a la víctima en la cuenta del atacante (login CSRF) y, desde ahí, hacer que lo que publique, vote o guarde caiga en la cuenta ajena.
+
+**Decisión:** `withCSRF` valida el token en **todo** POST. Para los anónimos el token es `HMAC(secret, 0)` —el mismo esquema con el userID en 0—, que los formularios de login y registro incluyen como campo oculto y que el `<meta name="csrf">` de todas las páginas expone. Ningún userID real es 0, así que el token anónimo no vale para acciones autenticadas ni al revés.
+
+**Consecuencias:** Login y registro dejan de ser CSRF-eables sin sumar estado ni cookies nuevas, y cualquier ruta POST futura queda cubierta por defecto (también las anónimas). A cambio, un formulario POST que no incluya el token recibe 403, y el token anónimo es estático hasta rotar `CDC_SECRET`: filtrarlo solo permite enviar esos dos formularios desde fuera, que es exactamente lo que la víctima ya puede hacer.

@@ -139,7 +139,7 @@ func TestPublishErrorKeepsDraft(t *testing.T) {
 func TestPublishRequiresLogin(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
-	res, _ := publishForm(c, ts, "", url.Values{"kind": {"short"}, "content": {"x"}})
+	res, _ := publishForm(c, ts, pageCSRF(t, c, ts+"/"), url.Values{"kind": {"short"}, "content": {"x"}})
 	if res.StatusCode != stdhttp.StatusUnauthorized {
 		t.Fatalf("publicar sin login debería dar 401, status=%d", res.StatusCode)
 	}

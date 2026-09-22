@@ -35,7 +35,7 @@ Cadena exacta en `withMiddleware` (internal/server/middleware.go), de más exter
 4. **recover** — convierte panics (incluidos los de sesión/CSRF/gzip) en 500.
 5. **gzip** — comprime respuestas si `Accept-Encoding: gzip` (agrega `Vary`).
 6. **sesión** — lee la cookie firmada, resuelve el usuario (1 query por PK) y lo deja en el contexto.
-7. **CSRF** — en POSTs con sesión, valida el token (`campo csrf` o header `X-CSRF-Token`).
+7. **CSRF** — valida el token (`campo csrf` o header `X-CSRF-Token`) en **todo** POST, con el usuario en sesión o con 0 para los anónimos (login y registro incluidos, ADR-31).
 
 Los errores de BD y de render se loguean y muestran la página 500; las rutas inexistentes caen en un catch-all que renderiza la 404 (el feed se registra como `GET /{$}` para no capturar subrutas). Los estáticos (`/static/*`) pasan por la misma cadena con `ETag` + revalidación 304.
 
@@ -117,9 +117,9 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 ## 7. Seguridad
 
 - **Contraseñas:** argon2id (`m=64MiB, t=3, p=4`), formato `argon2id$m=…,t=…,p=…$salt$hash` con sal aleatoria de 16 bytes; verificación con `hmac.Equal` (tiempo constante).
-- **Sesiones:** cookie firmada HMAC-SHA256 (`HttpOnly`, `SameSite=Lax`, TTL 30 días, `Secure` automático bajo TLS o `X-Forwarded-Proto: https`). La firma detecta manipulación y expiración, y el payload lleva la versión de sesión del usuario (ADR-28): cambiando la contraseña sube `users.session_version` y las demás cookies quedan invalidadas.
-- **CSRF:** token determinístico por usuario (`HMAC(secret, userID)`), validado en todo POST autenticado. Formularios clásicos e HTMX lo incluyen.
-- **Headers:** CSP restrictiva (htmx con `allowEval:false` e `includeIndicatorStyles:false`, sin estilos inline), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin` y HSTS bajo HTTPS.
+- **Sesiones:** cookie firmada HMAC-SHA256 (`HttpOnly`, `SameSite=Lax`, TTL 30 días, `Secure` automático bajo TLS o, con `CDC_TRUST_PROXY=1`, `X-Forwarded-Proto: https`). La firma detecta manipulación y expiración, y el payload lleva la versión de sesión del usuario (ADR-28): cambiando la contraseña sube `users.session_version` y las demás cookies quedan invalidadas.
+- **CSRF:** token determinístico (`HMAC(secret, userID)`, con 0 para los anónimos), validado en **todo** POST, incluidos login y registro (ADR-31). Formularios clásicos y HTMX lo incluyen.
+- **Headers:** CSP restrictiva (htmx con `allowEval:false` e `includeIndicatorStyles:false`, sin estilos inline), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin` y HSTS cuando `isHTTPS` (TLS directo o XFP con proxy confiable).
 - **Inyección SQL:** 100% queries parametrizadas (GORM); nombres de tablas/columnas fijos en el código. Checks `kind`, `value` y longitud en la BD como segunda línea.
 - **XSS:** `html/template` autoescapa todo; los posts son texto plano (sin HTML), así que no hay markdown que sanitizar.
 - **Validación de entrada:** username `^[a-z0-9_]{3,20}$` (normalizado a minúsculas), password ≥ 8, short ≤ 300, título ≤ 120, largo ≤ 10.000, comentario ≤ 1.000, bio ≤ 200 (runas), nombre de comunidad 3–60 y descripción ≤ 200.

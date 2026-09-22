@@ -148,7 +148,7 @@ func (s *Server) setSession(w http.ResponseWriter, r *http.Request, userID uint,
 	http.SetCookie(w, &http.Cookie{
 		Name: auth.CookieName, Value: token, Path: "/",
 		HttpOnly: true, SameSite: http.SameSiteLaxMode,
-		Secure: isHTTPS(r),
+		Secure: s.isHTTPS(r),
 		MaxAge: int(auth.SessionTTL.Seconds()),
 	})
 }
