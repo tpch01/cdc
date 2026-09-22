@@ -61,8 +61,12 @@ func (s *Server) userSidebarData(uid uint, sb *Sidebar) error {
 }
 
 // siteSidebarData completa el rail derecho: estadísticas, top usuarios,
-// comunidades del directorio y último visitado.
+// comunidades del directorio y último visitado. Con los rails ocultos
+// (preferencia del dispositivo) no consulta nada.
 func (s *Server) siteSidebarData(r *http.Request, p *Page) error {
+	if !p.Prefs.Rails {
+		return nil
+	}
 	stats, err := s.loadStats()
 	if err != nil {
 		return err
@@ -82,10 +86,12 @@ func (s *Server) siteSidebarData(r *http.Request, p *Page) error {
 		return err
 	}
 	p.TopCommunities = communitiesByActivity(communities, counts, 8)
-	visited, err := s.lastVisitedPosts(r)
-	if err != nil {
-		return err
+	if p.Prefs.Historial {
+		visited, err := s.lastVisitedPosts(r)
+		if err != nil {
+			return err
+		}
+		p.LastVisited = visited
 	}
-	p.LastVisited = visited
 	return nil
 }

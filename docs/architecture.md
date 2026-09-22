@@ -124,6 +124,7 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 - **Validación de entrada:** username `^[a-z0-9_]{3,20}$` (normalizado a minúsculas), password ≥ 8, short ≤ 300, título ≤ 120, largo ≤ 10.000, comentario ≤ 1.000, bio ≤ 200 (runas), nombre de comunidad 3–60 y descripción ≤ 200.
 - **Contenido rico:** `formatBody` (y `bodyIn` para el perfil) escapa primero y recién después convierte `>>123` en links y las líneas `>` en greentext; nunca se inyecta HTML del usuario (tests con `<script>`).
 - **Recientes:** la cookie `cdc_recent` guarda los últimos 5 posts visitados (`HttpOnly`, `SameSite=Lax`, 30 días, `Secure` bajo TLS). No va firmada: los IDs se validan contra la base al renderizar el rail (ADR-10).
+- **Preferencias:** presentación y lectura en cookies por dispositivo (allowlist en `settings.go`, default en código) que solo cambian atributos `data-*` de `<html>`; cuenta, avisos y privacidad en `user_prefs` (ADR-27). Nada de lo que llega del formulario se guarda sin validar.
 - **Sin información interna en errores:** los mensajes de error al usuario nunca exponen detalles de la BD.
 
 ## 8. Rendimiento

@@ -50,13 +50,14 @@ func (s *Server) handlePopular(w http.ResponseWriter, r *http.Request) {
 	}
 	page := parsePage(r)
 	uid := currentUserID(r)
+	limit := limitOf(r)
 
-	posts, total, err := s.popularPosts(tab, page, uid)
+	posts, total, err := s.popularPosts(tab, page, uid, limit)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	p := pagination(page, total, feedLimit, "/popular?tab="+tab)
+	p := pagination(page, total, limit, "/popular?tab="+tab)
 	if page > p.TotalPages {
 		s.notFound(w, r)
 		return
@@ -121,12 +122,12 @@ func (s *Server) popularCountQuery(tab string, uid uint) func() *gorm.DB {
 	}
 }
 
-func (s *Server) popularPosts(tab string, page int, uid uint) ([]PostView, int64, error) {
+func (s *Server) popularPosts(tab string, page int, uid uint, limit int) ([]PostView, int64, error) {
 	q := pageQuery{
 		count: s.popularCountQuery(tab, uid),
 		page:  func() *gorm.DB { return s.popularTabQuery(tab, uid) },
 	}
-	posts, total, err := paginate[models.Post](q, page, feedLimit)
+	posts, total, err := paginate[models.Post](q, page, limit)
 	if err != nil {
 		return nil, 0, err
 	}

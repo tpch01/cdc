@@ -67,6 +67,7 @@ make run     # build + servir
 - **Popular** (`/popular`): los posts ordenados por **recientes · más puntos · destacados (última semana) · mejores (más comentados)**, con paginación numerada (`/tops` redirige a `/popular`)
 - **Puntos y rangos** (Novato → Leyenda) por usuario; rails estilo Reddit (izquierda: tu perfil con **mi perfil** y **salir**, siguiendo, comunidades; derecha: estadísticas, top usuarios, comunidades y **último visitado**); el header solo lleva navegación, ajustes, notificaciones y mensajes
 - **Paletas y modo oscuro**: `azul`/`yotsuba`/`verde`/`morado`/`burichan`/`rojo`/`rosa`/`gris`/`cafe`/`naranja`, cada una con su modo `auto/claro/oscuro` propio, en `/settings` (cookies `cdc_tema`/`cdc_theme`)
+- **Preferencias de lectura** en `/settings` (ADR-27): densidad cómoda/compacta, ancho fijo/fluido, tamaño de texto 12/13/15, links subrayados, portadas y avatares, rails, "último visitado" (con botón para limpiarlo), tab inicial del feed, cita `>>` al responder y posts por página 20/30/50; todas por cookies, funcionan sin sesión
 - **Páginas de información**: `/bienvenida`, `/faq`, `/reglas`, `/soporte`, `/acerca`, `/legal`, `/noticias`, `/blog`, enlazadas desde el footer
 - Portadas y avatares SVG generados (sin imágenes), con cache de 24 h
 - gzip en todo, ETag en estáticos, queries verificadas con EXPLAIN QUERY PLAN

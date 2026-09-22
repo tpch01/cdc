@@ -119,12 +119,13 @@ func (s *Server) handleConversation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	page := parsePage(r)
-	items, total, err := s.conversationPage(user.ID, peer.ID, page, feedLimit)
+	limit := limitOf(r)
+	items, total, err := s.conversationPage(user.ID, peer.ID, page, limit)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	p := pagination(page, total, feedLimit, "/mensajes/"+peer.Username)
+	p := pagination(page, total, limit, "/mensajes/"+peer.Username)
 	if page > p.TotalPages {
 		s.notFound(w, r)
 		return

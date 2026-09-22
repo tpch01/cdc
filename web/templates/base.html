@@ -1,5 +1,7 @@
 {{define "layout"}}<!doctype html>
-<html lang="es" data-tema="{{.Palette}}" data-theme="{{.ThemeMode}}">
+<html lang="es" data-tema="{{.Palette}}" data-theme="{{.ThemeMode}}"
+  data-densidad="{{.Prefs.Densidad}}" data-ancho="{{.Prefs.Ancho}}" data-fuente="{{.Prefs.Fuente}}"
+  data-links="{{onoff .Prefs.Links}}" data-imagenes="{{onoff .Prefs.Imagenes}}" data-rails="{{onoff .Prefs.Rails}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,7 +22,7 @@
 <div id="htmx-toast" role="status" aria-live="polite"
   class="fixed bottom-2 left-1/2 -translate-x-1/2 z-50 max-w-[90vw] bg-alerta text-fondo font-mono text-xs px-2 py-1 border border-titulo sr-only"></div>
 <header class="site-header">
-  <div class="max-w-6xl xl:max-w-7xl mx-auto flex flex-wrap items-center gap-x-4 gap-y-2">
+  <div class="contenedor max-w-6xl xl:max-w-7xl mx-auto flex flex-wrap items-center gap-x-4 gap-y-2">
     <a href="/" class="logo shrink-0">cdc<span class="text-titulo">.</span></a>
     <nav class="flex items-center gap-1 font-mono text-xs">
       <a href="/" class="nav-link" {{if eq .Nav "posts"}}aria-current="page"{{end}}>Posts</a>
@@ -41,10 +43,10 @@
     </nav>
   </div>
 </header>
-<main class="max-w-6xl xl:max-w-7xl mx-auto w-full flex-1 px-2 py-3 break-words">
+<main class="contenedor max-w-6xl xl:max-w-7xl mx-auto w-full flex-1 px-2 py-3 break-words">
   {{if eq .Layout "tablon"}}
-  <div class="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
-    <aside class="order-2 space-y-3 lg:order-none lg:sticky lg:top-14 lg:self-start">
+  <div class="con-rail grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
+    <aside class="rail order-2 space-y-3 lg:order-none lg:sticky lg:top-14 lg:self-start">
       {{template "rail_user" .}}
     </aside>
     <div class="order-1 min-w-0 space-y-3 lg:order-none">
@@ -61,7 +63,7 @@
   {{end}}
 </main>
 <footer class="mt-2 border-t border-borde bg-fondo px-4 py-3">
-  <div class="max-w-6xl xl:max-w-7xl mx-auto font-mono text-xs">
+  <div class="contenedor max-w-6xl xl:max-w-7xl mx-auto font-mono text-xs">
     <nav aria-label="principal" class="flex flex-wrap items-stretch justify-center">
       <a href="/noticias" class="border border-titulo bg-fondo px-2 py-0.5 font-bold text-titulo no-underline">noticias</a>
       <a href="/blog" class="border border-titulo bg-fondo px-2 py-0.5 font-bold text-titulo no-underline">blog</a>

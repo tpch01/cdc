@@ -71,6 +71,7 @@ func NewServer(gdb *gorm.DB, secret []byte, opts Options) *Server {
 	mux.HandleFunc("POST /mensajes/{username}", s.withMessageRateLimit(s.handleMessageSend))
 	mux.HandleFunc("GET /settings", s.handleSettingsForm)
 	mux.HandleFunc("POST /settings", s.handleSettingsSave)
+	mux.HandleFunc("POST /settings/historial", s.handleSettingsHistoryClear)
 	mux.HandleFunc("POST /posts", s.handlePostCreate)
 	mux.HandleFunc("GET /posts/{id}", s.handlePost)
 	mux.HandleFunc("POST /posts/{id}/vote", s.handlePostVote)

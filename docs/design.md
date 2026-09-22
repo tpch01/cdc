@@ -78,6 +78,8 @@ Las paletas se definen como overrides de los tokens: `.tema-{id}` en `<html>` ca
 
 Preferencias del usuario en cookies `cdc_tema` (paleta) y `cdc_theme` (modo), editables en `/settings`. `auto` sigue `prefers-color-scheme` con escucha en vivo. Cada paleta tiene su propio modo oscuro. Covers e identicons (SVG) mantienen su fondo claro por diseño.
 
+`/settings` también guarda las preferencias de presentación y lectura del dispositivo (ADR-27), todas en cookies con default en código: **densidad** (`cdc_densidad` comoda/compacta), **ancho** (`cdc_ancho` fijo/fluido), **tamaño de texto** (`cdc_fuente` 12/13/15), **links subrayados** (`cdc_links`), **portadas y avatares** (`cdc_imagenes`), **rails** (`cdc_rails`), **"último visitado"** (`cdc_historial`), **tab inicial del feed** (`cdc_tab` recientes/destacados/activos/siguiendo), **cita al responder** (`cdc_cita`) y **posts por página** (`cdc_por_pagina` 20/30/50). Con sesión, el panel suma cuenta, avisos y privacidad (tabla `user_prefs`).
+
 **Rangos** (derivados de los puntos, `SUM(posts.points)`):
 
 | Rango | Puntos | Color |
@@ -289,6 +291,33 @@ MENSAJES                                              ┌ estadísticas ──�
 - La bandeja lista una fila por interlocutor con el último mensaje y los no leídos; abrir la conversación los marca leídos y el badge del header se actualiza.
 - La conversación pagina los mensajes (20) y se leen del más viejo al más nuevo; el composer acepta hasta 1.000 caracteres y tiene rate limit.
 
+### Ajustes (`/settings`)
+
+```
+AJUSTES
+┌ apariencia ──────────────────────────────────────────────┐
+│ paleta:  [azul] [yotsuba] [verde] … (muestra de color)   │
+│ modo:    (•) automático  ( ) claro  ( ) oscuro            │
+│ densidad: (•) cómoda  ( ) compacta                        │
+│ ancho:    (•) fijo  ( ) fluido                            │
+│ texto:    ( ) 12  (•) 13 (base)  ( ) 15                   │
+│ links subrayados · portadas y avatares · rails            │
+├ lectura ─────────────────────────────────────────────────┤
+│ el feed abre en: recientes · destacados · activos · …     │
+│ posts por página: 20 · 30 · 50                            │
+│ cita >> al responder · "último visitado"                  │
+│ [guardar]                                                 │
+└──────────────────────────────────────────────────────────┘
+┌ historial ───────────────────────────────────────────────┐
+│ los últimos posts visitados viven en este navegador.      │
+│ [limpiar último visitado]                                 │
+└──────────────────────────────────────────────────────────┘
+```
+
+- Layout `documento` para todos (con sesión o sin ella): las secciones de presentación funcionan anónimo y las de cuenta/avisos/privacidad aparecen solo con sesión.
+- Cada sección es un `<form>` que responde 303 a `/settings`; los valores se validan contra allowlist y caen al default si vienen manipulados.
+- Las preferencias de presentación son del dispositivo (cookies); la cuenta, avisos y privacidad viven en `user_prefs` (ADR-27).
+
 ### Perfil (`/u/{username}`)
 
 ```
@@ -317,7 +346,8 @@ overview → posts:        ▣ fila de post…                     12 puntos · 
 | Crear comunidad | `POST /comunidades` (`name`, `description`) | 303 a `/c/{slug}`; 422 con el form en `/comunidades` |
 | Publicar post | `POST /posts` (con `community_id` válido) | 303: cortos a `/c/{slug}`, largos a `/posts/{id}`; sin comunidad → 422 |
 | Comentar | `POST /posts/{id}/comments` (con `parent_id` y `csrf`) | 303 al post |
-| Cambiar paleta y modo | `POST /settings` (`tema=azul\|yotsuba\|verde\|morado\|burichan\|rojo\|rosa\|gris\|cafe\|naranja`, `theme=auto\|claro\|oscuro`) | 303 a `/settings` (cookies `cdc_tema`/`cdc_theme`) |
+| Guardar preferencias | `POST /settings` (paleta, modo y preferencias de lectura; cada una con su allowlist) | 303 a `/settings` (cookies) — ADR-27 |
+| Limpiar historial | `POST /settings/historial` | 303 a `/settings`; borra `cdc_recent` |
 | Buscar al tipear | `GET /buscar/sugerencias?q=…` (HTMX, debounce 250 ms) | partial `suggestions`: hasta 5 usuarios + 5 posts + "ver todos"; cuerpo vacío si la query tiene menos de 2 caracteres |
 | Paginar | `GET /?tab=…&pagina=N`, `GET /c/{slug}?pagina=N`, `GET /u/{u}?tab=…&pagina=N`, `GET /buscar?q=…&pagina=N` | página completa numerada |
 
@@ -330,7 +360,8 @@ overview → posts:        ▣ fila de post…                     12 puntos · 
 - Puntos de usuario = `SUM(posts.points)`; sin denormalizar.
 - `/popular` ordena los posts de cuatro formas: recientes (fecha), más puntos (`posts.points`, solo votados), destacados (puntos entre los creados en la última semana) y mejores (más comentarios) — ADR-21.
 - `communities.slug` se genera del nombre (minúsculas, sin acentos, `[a-z0-9-]`, ≤ 40) y los duplicados llevan sufijo `-2`, `-3`, …; solo se crean desde `POST /comunidades` con sesión, CSRF y rate limit — ADR-18.
-- Cookie `cdc_recent` — últimos 5 posts visitados (ADR-10), para el bloque "último visitado"; `HttpOnly`, 30 días, sin firmar (los IDs se validan contra la base).
+- Cookie `cdc_recent` — últimos 5 posts visitados (ADR-10), para el bloque "último visitado"; `HttpOnly`, 30 días, sin firmar (los IDs se validan contra la base). Se puede ocultar el bloque (`cdc_historial`) y limpiarlo desde `/settings`.
+- Preferencias de presentación y lectura — cookies `cdc_densidad`, `cdc_ancho`, `cdc_fuente`, `cdc_links`, `cdc_imagenes`, `cdc_rails`, `cdc_historial`, `cdc_tab`, `cdc_cita` y `cdc_por_pagina`; `cdc_por_pagina` define el `LIMIT` de los listados (20/30/50) — ADR-27.
 - `saved_posts` y `hidden_posts` — PK compuesta `(user_id, post_id)` y `created_at`; guardados/ocultos por usuario (ADR-11). Ocultar filtra feeds, comunidades y búsqueda.
 
 ## 7. Accesibilidad y contraste

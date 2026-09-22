@@ -11,6 +11,21 @@ const (
 	layoutAuth      = "auth"
 )
 
+// Prefs son las preferencias de presentación y lectura del dispositivo,
+// guardadas en cookies (ADR-27): funcionan sin sesión y no tocan la BD.
+type Prefs struct {
+	Densidad  string // comoda | compacta
+	Ancho     string // fijo | fluido
+	Fuente    string // 12 | 13 | 15
+	Links     bool   // subrayar links
+	Imagenes  bool   // mostrar portadas y avatares
+	Rails     bool   // mostrar los rails del tablón
+	Historial bool   // mostrar "último visitado"
+	Tab       string // tab inicial del feed
+	Cita      bool   // precargar >>123 al responder
+	PerPage   int    // posts por página
+}
+
 type Page struct {
 	Title       string
 	User        *models.User
@@ -21,12 +36,21 @@ type Page struct {
 	Nav         string
 	ThemeMode   string
 	Palette     string
-	Palettes    []string
+	Prefs       Prefs
 	// Layout elige el esqueleto de base.html: tablón (rail tuyo + contenido +
 	// rail del sitio), documento (columna centrada, sin rails) o auth (login,
 	// registro y errores, que traen su propio aside).
 	Layout string
 	Sidebar
+}
+
+// SettingsData es el panel de ajustes: presentación (cookies) y, con sesión,
+// cuenta, avisos y privacidad.
+type SettingsData struct {
+	Page
+	Palettes       []string
+	PerPageOptions []int
+	FeedTabs       []string
 }
 
 type PostView struct {
