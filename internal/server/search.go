@@ -48,13 +48,9 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
 	}
 
 	base := func() *gorm.DB {
-		pq := s.db.Model(&models.Post{}).
+		return postsVisibleTo(s.db.Model(&models.Post{}).
 			Where("content LIKE ? ESCAPE '\\' OR title LIKE ? ESCAPE '\\'", esc, esc).
-			Order("created_at DESC, id DESC")
-		if uid != 0 {
-			pq = pq.Where("posts.id NOT IN (SELECT post_id FROM hidden_posts WHERE user_id = ?)", uid)
-		}
-		return pq
+			Order("created_at DESC, id DESC"), uid)
 	}
 	posts, total, err := paginate[models.Post](sameQuery(base), page, limit)
 	if err != nil {

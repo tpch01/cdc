@@ -216,6 +216,19 @@
       <button class="btn">guardar privacidad</button>
     </form>
   </section>
+  <section class="post" id="bloqueados">
+    <h2 class="font-mono text-sm mb-1">bloqueados</h2>
+    <p class="meta mb-2">no ves el contenido de estas cuentas ni ellas el tuyo, y no pueden escribirte.</p>
+    {{range .Blocked}}
+    <div class="flex items-center gap-2 font-mono text-xs">
+      <span>@{{.Username}}</span>
+      <form method="post" action="/u/{{.Username}}/block" class="ml-auto">
+        <input type="hidden" name="csrf" value="{{$.CSRF}}">
+        <button class="link-btn">desbloquear</button>
+      </form>
+    </div>
+    {{else}}<p class="meta">no bloqueaste a nadie.</p>{{end}}
+  </section>
   <section class="post">
     <h2 class="font-mono text-sm mb-1">datos</h2>
     <p class="meta mb-2">descargá una copia de lo que escribiste o borrá tu cuenta.</p>

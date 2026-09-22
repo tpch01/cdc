@@ -144,6 +144,7 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 - `MaxOpenConns(1)` en SQLite (evita contención de escritura; WAL permite lecturas concurrentes igual).
 - `last_seen` se escribe con throttle de 60 s por usuario (evita un write por request).
 - Notificaciones: `notify()` lee `user_prefs` por PK dentro de la transacción (una lectura por aviso candidato); sin fila rige el default y el aviso se crea igual.
+- Bloqueos: los filtros de visibilidad son subconsultas `NOT IN` sobre `blocks` (autores bloqueados) dentro de las consultas existentes; la PK `(blocker_id, blocked_id)` y `idx_blocks_blocked` cubren las dos direcciones (ADR-29).
 - Sitemap: los perfiles con `profile_noindex` se excluyen de la consulta y la página del perfil agrega `meta robots noindex`.
 - Binario único: templates y estáticos embebidos; `data/cdc.db` es el único archivo mutable.
 

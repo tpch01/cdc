@@ -49,6 +49,11 @@ func (s *Server) handleCommentVote(w http.ResponseWriter, r *http.Request) {
 			return e
 		}
 		authorID, postID = cm.AuthorID, cm.PostID
+		if blocked, e := blockedBetween(tx, user.ID, authorID); e != nil {
+			return e
+		} else if blocked {
+			return errCommentNotFound
+		}
 		remove, delta, e := toggleVote[models.CommentVote](tx,
 			"comment_id = ? AND user_id = ?", []any{commentID, user.ID},
 			func() *models.CommentVote {

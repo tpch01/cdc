@@ -26,6 +26,13 @@ func (s *Server) handleUserFollow(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "no puedes seguirte a ti mismo", http.StatusBadRequest)
 		return
 	}
+	if blocked, err := blockedBetween(s.db, user.ID, target.ID); err != nil {
+		s.serverError(w, r, err)
+		return
+	} else if blocked {
+		http.Error(w, "no puedes seguir a este usuario", http.StatusForbidden)
+		return
+	}
 
 	var following bool
 	err := s.db.Transaction(func(tx *gorm.DB) error {

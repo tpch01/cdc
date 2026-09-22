@@ -236,6 +236,12 @@ func TestSettingsDeleteAccount(t *testing.T) {
 	if err := gdb.Create(&comment).Error; err != nil {
 		t.Fatal(err)
 	}
+	// Un bloqueo cruzado también debe irse con la cuenta.
+	if err := gdb.Create(&models.Block{
+		BlockerID: u.ID, BlockedID: vecino.ID, CreatedAt: models.Now(),
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
 	loginAs(t, other, ts, "vecino", "clave12345")
 
 	token := loginAs(t, c, ts, "temero", "clave12345")
@@ -268,6 +274,12 @@ func TestSettingsDeleteAccount(t *testing.T) {
 	gdb.Model(&models.UserPrefs{}).Where("user_id = ?", u.ID).Count(&prefsRows)
 	if prefsRows != 0 {
 		t.Fatal("las preferencias del usuario deberían estar borradas")
+	}
+	var blockRows int64
+	gdb.Model(&models.Block{}).
+		Where("blocker_id = ? OR blocked_id = ?", u.ID, u.ID).Count(&blockRows)
+	if blockRows != 0 {
+		t.Fatal("los bloqueos del usuario deberían estar borrados")
 	}
 	// Los puntos denormalizados del post ajeno vuelven a cero.
 	var got models.Post

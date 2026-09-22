@@ -24,7 +24,7 @@ func (s *Server) handlePostSave(w http.ResponseWriter, r *http.Request) {
 	}
 	postID := uint(id)
 
-	saved, err := togglePostTx(s.db, postID,
+	saved, err := togglePostTx(s.db, user.ID, postID,
 		"user_id = ? AND post_id = ?", []any{user.ID, postID},
 		func() *models.SavedPost {
 			return &models.SavedPost{UserID: user.ID, PostID: postID, CreatedAt: models.Now()}
@@ -58,7 +58,7 @@ func (s *Server) handlePostHide(w http.ResponseWriter, r *http.Request) {
 	}
 	postID := uint(id)
 
-	hidden, err := togglePostTx(s.db, postID,
+	hidden, err := togglePostTx(s.db, user.ID, postID,
 		"user_id = ? AND post_id = ?", []any{user.ID, postID},
 		func() *models.HiddenPost {
 			return &models.HiddenPost{UserID: user.ID, PostID: postID, CreatedAt: models.Now()}
@@ -81,19 +81,26 @@ func (s *Server) handlePostHide(w http.ResponseWriter, r *http.Request) {
 	s.renderPartial(w, r, "hide_button", data, http.StatusOK)
 }
 
-// togglePostTx valida que el post exista y hace el toggle de la fila
-// (guardado u oculto) en una transacción; devuelve true si quedó creada.
-func togglePostTx[T any](gdb *gorm.DB, postID uint, where string, args []any, build func() *T) (bool, error) {
+// togglePostTx valida que el post exista (y no sea de un usuario bloqueado) y
+// hace el toggle de la fila (guardado u oculto) en una transacción; devuelve
+// true si quedó creada.
+func togglePostTx[T any](gdb *gorm.DB, viewer, postID uint, where string, args []any, build func() *T) (bool, error) {
 	var on bool
 	err := gdb.Transaction(func(tx *gorm.DB) error {
-		var n int64
-		if e := tx.Model(&models.Post{}).Where("id = ?", postID).Count(&n).Error; e != nil {
+		var post models.Post
+		if e := tx.Select("id", "author_id").Where("id = ?", postID).First(&post).Error; e != nil {
+			if errors.Is(e, gorm.ErrRecordNotFound) {
+				return errPostNotFound
+			}
 			return e
 		}
-		if n == 0 {
+		blocked, e := blockedBetween(tx, viewer, post.AuthorID)
+		if e != nil {
+			return e
+		}
+		if blocked {
 			return errPostNotFound
 		}
-		var e error
 		on, e = toggleRow(tx, where, args, build)
 		return e
 	})

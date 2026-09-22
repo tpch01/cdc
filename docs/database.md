@@ -104,6 +104,14 @@ CREATE TABLE hidden_posts (
     PRIMARY KEY (user_id, post_id)                -- oculto por usuario
 );
 
+CREATE TABLE blocks (
+    blocker_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    blocked_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (blocker_id, blocked_id),         -- dirigido en la fila...
+    CHECK (blocker_id <> blocked_id)              -- ...mutuo en el efecto (ADR-29)
+);
+
 CREATE TABLE messages (
     id         INTEGER PRIMARY KEY,
     from_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -155,6 +163,7 @@ Notas:
 - `community_visits` es un contador por día: `registerCommunityVisit` hace un UPSERT (`visits + 1`) en cada vista de `/c/{slug}` y `communityWeeklyVisits` suma los últimos 7 días. Nunca guarda quién visitó (ADR-22).
 - `users.session_version` sube al cambiar la contraseña: las cookies firmadas con una versión vieja dejan de valer (ADR-28).
 - `user_prefs` no lleva DEFAULT en las columnas: los defaults (todo activado, `who_can_message='todos'`, perfil indexable, presencia visible) viven en la aplicación (`defaultUserPrefs`) y rigen mientras no exista fila; el primer guardado desde `/settings` la crea con un upsert. `notify()` consulta la fila por PK dentro de la transacción del aviso (ADR-27). El borrado de cuenta la elimina junto con el resto.
+- `blocks`: la PK `(blocker_id, blocked_id)` cubre "a quién bloqueé" (lista de `/settings`) y `idx_blocks_blocked` la dirección inversa, que es la que usan los filtros `visiblePosts`/`visibleComments`/`visibleUsers`. Bloquear borra follows y avisos entre ambos en la misma transacción (ADR-29); el borrado de cuenta también la limpia.
 
 ## 3. Índices
 
@@ -173,6 +182,7 @@ CREATE INDEX idx_comments_author ON comments(author_id, created_at DESC, id DESC
 CREATE INDEX idx_saved_user ON saved_posts(user_id, created_at DESC);   -- pestaña guardados
 CREATE INDEX idx_saved_created ON saved_posts(created_at DESC, post_id); -- perfil: pestaña de guardados (ADR-11)
 CREATE INDEX idx_hidden_user ON hidden_posts(user_id, created_at DESC); -- pestaña ocultos y filtros
+CREATE INDEX idx_blocks_blocked ON blocks(blocked_id, created_at DESC); -- "quién me bloqueó" (filtros de visibilidad y listado inverso)
 CREATE INDEX idx_community_visits_day ON community_visits(day, community_id); -- popular semanal de /comunidades
 CREATE INDEX idx_notifications_user ON notifications(user_id, created_at DESC, id DESC); -- listado de avisos
 CREATE INDEX idx_notifications_unread ON notifications(user_id) WHERE read_at IS NULL; -- badge de no leídos

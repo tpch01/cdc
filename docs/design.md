@@ -290,7 +290,7 @@ MENSAJES                                              ┌ estadísticas ──�
 - Solo para sesión iniciada (un anónimo va a `/login`); no hay auto-mensajes.
 - La bandeja lista una fila por interlocutor con el último mensaje y los no leídos; abrir la conversación los marca leídos y el badge del header se actualiza.
 - La conversación pagina los mensajes (20) y se leen del más viejo al más nuevo; el composer acepta hasta 1.000 caracteres y tiene rate limit.
-- `who_can_message` de la contraparte decide si el composer aparece o queda el aviso con el motivo; el POST bloqueado responde 403 (ADR-27).
+- `who_can_message` de la contraparte decide si el composer aparece o queda el aviso con el motivo; el POST bloqueado responde 403 (ADR-27). Un bloqueo en cualquier dirección corta los mensajes igual que `nadie` (ADR-29).
 
 ### Ajustes (`/settings`)
 
@@ -329,6 +329,8 @@ AJUSTES
 │ ☐ no indexar mi perfil (robots y sitemap)                │
 │ ☐ no aparecer como online                                │
 │ [guardar privacidad]                                     │
+├ bloqueados ──────────────────────────────────────────────┤
+│ @alguien                                     [desbloquear]│
 ├ datos ───────────────────────────────────────────────────┤
 │ [descargar mis datos]                                    │
 │ borrar cuenta: escribí tu usuario [________] [borrar]    │
@@ -340,13 +342,14 @@ AJUSTES
 - Las preferencias de presentación son del dispositivo (cookies); la cuenta, avisos y privacidad viven en la base (ADR-27).
 - **Cuenta**: la bio es el `users.bio` que ya se muestra en el perfil; cambiar la contraseña sube `session_version` y cierra las demás sesiones (ADR-28); borrar la cuenta pide escribir el usuario y elimina posts, comentarios, votos, follows, guardados, ocultos, avisos, mensajes y preferencias en una transacción, ajustando los puntos denormalizados; la descarga es un JSON con lo que escribió el usuario.
 - **Avisos y privacidad**: los toggles por tipo de aviso filtran en `notify()` (sin fila, todo activado); `who_can_message` acepta `todos`, `seguidos` (solo a quienes el usuario sigue) y `nadie`, y la conversación muestra el motivo en lugar del composer cuando no se puede escribir; `profile_noindex` saca el perfil del sitemap y agrega `meta robots`; `hide_online` lo excluye del contador de online.
+- **Bloqueados**: lista de las cuentas que bloqueé, con desbloquear; el bloqueo en sí se activa desde el perfil (ADR-29).
 
 ### Perfil (`/u/{username}`)
 
 ```
 [identicon] @user  Leyenda · 352 puntos
             bio · posts: 12 · comentarios: 40 · seguidores: 5 · siguiendo: 3 · en cdc desde 14/09/2026
-            [+ seguir]
+            [+ seguir] [bloquear]
 ──────────────────────────────────────────────────────────────────────
 [overview] [comentarios] [posts] [votados +] [votados −] [ocultos] [guardados]
 ──────────────────────────────────────────────────────────────────────
@@ -357,6 +360,7 @@ overview → posts:        ▣ fila de post…                     12 puntos · 
 - **Pestañas públicas**: overview, comentarios, posts. **Privadas (solo el dueño)**: votados +, votados −, ocultos, guardados (para visitantes no se muestran y dan 404).
 - **Overview** muestra dos secciones (posts y comentarios recientes) con "ver todos »" a las pestañas completas; el resto pagina con el pager numerado.
 - **Guardar/ocultar** se ofrece en el detalle del post y en cada fila del feed (`.link-btn`); ocultar saca el post de feeds, comunidades y búsqueda para ese usuario; en las pestañas ocultos/guardados el botón deshace y remueve la fila.
+- **Bloquear** (ADR-29) vive en el perfil, al lado de seguir: es mutuo (ninguno ve el contenido del otro), corta follows, avisos, mensajes, votos, guardados y comentarios, y se deshace desde "bloqueados" en `/settings`. El perfil y los posts de un bloqueado dan 404.
 
 ## 5. Interacción
 
@@ -377,6 +381,7 @@ overview → posts:        ▣ fila de post…                     12 puntos · 
 | Descargar datos | `GET /settings/datos` | JSON como adjunto (`cdc-{usuario}.json`) |
 | Guardar avisos | `POST /settings/avisos` (checkboxes por tipo) | 303 a `/settings` (upsert en `user_prefs`) |
 | Guardar privacidad | `POST /settings/privacidad` (`who_can_message`, `profile_noindex`, `hide_online`) | 303 a `/settings` (upsert en `user_prefs`) |
+| Bloquear / desbloquear | `POST /u/{username}/block` (HTMX desde el perfil; formulario desde `/settings`) | partial `block_button` o 303 a `/settings#bloqueados` — ADR-29 |
 | Buscar al tipear | `GET /buscar/sugerencias?q=…` (HTMX, debounce 250 ms) | partial `suggestions`: hasta 5 usuarios + 5 posts + "ver todos"; cuerpo vacío si la query tiene menos de 2 caracteres |
 | Paginar | `GET /?tab=…&pagina=N`, `GET /c/{slug}?pagina=N`, `GET /u/{u}?tab=…&pagina=N`, `GET /buscar?q=…&pagina=N` | página completa numerada |
 
@@ -392,6 +397,7 @@ overview → posts:        ▣ fila de post…                     12 puntos · 
 - Cookie `cdc_recent` — últimos 5 posts visitados (ADR-10), para el bloque "último visitado"; `HttpOnly`, 30 días, sin firmar (los IDs se validan contra la base). Se puede ocultar el bloque (`cdc_historial`) y limpiarlo desde `/settings`.
 - Preferencias de presentación y lectura — cookies `cdc_densidad`, `cdc_ancho`, `cdc_fuente`, `cdc_links`, `cdc_imagenes`, `cdc_rails`, `cdc_historial`, `cdc_tab`, `cdc_cita` y `cdc_por_pagina`; `cdc_por_pagina` define el `LIMIT` de los listados (20/30/50) — ADR-27.
 - `user_prefs` — avisos por tipo, `who_can_message`, `profile_noindex` y `hide_online`; sin fila rigen los defaults de la app (todo activado, todos pueden escribir, perfil indexable, presencia visible) — ADR-27.
+- `blocks` — bloqueo mutuo entre dos usuarios; filtros `visiblePosts`/`visibleComments`/`visibleUsers` en los listados y 404 en perfil/post del bloqueado — ADR-29.
 - `saved_posts` y `hidden_posts` — PK compuesta `(user_id, post_id)` y `created_at`; guardados/ocultos por usuario (ADR-11). Ocultar filtra feeds, comunidades y búsqueda.
 
 ## 7. Accesibilidad y contraste

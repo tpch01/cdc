@@ -73,10 +73,7 @@ func (s *Server) handleFeed(w http.ResponseWriter, r *http.Request) {
 
 // feedBase arma la consulta del feed según el tab (filtros y orden).
 func (s *Server) feedBase(tab string, uid uint) *gorm.DB {
-	q := s.db.Model(&models.Post{})
-	if uid != 0 {
-		q = q.Where("posts.id NOT IN (SELECT post_id FROM hidden_posts WHERE user_id = ?)", uid)
-	}
+	q := visiblePosts(s.db.Model(&models.Post{}), uid)
 	switch tab {
 	case "destacados":
 		return q.Order("points DESC, id DESC")
@@ -98,10 +95,7 @@ func (s *Server) feedQuery(tab string, page int, uid uint, limit int) ([]models.
 
 // communityBase arma la consulta de la comunidad (orden por bump).
 func (s *Server) communityBase(communityID, uid uint) *gorm.DB {
-	q := s.db.Model(&models.Post{}).Where("community_id = ?", communityID)
-	if uid != 0 {
-		q = q.Where("posts.id NOT IN (SELECT post_id FROM hidden_posts WHERE user_id = ?)", uid)
-	}
+	q := visiblePosts(s.db.Model(&models.Post{}).Where("community_id = ?", communityID), uid)
 	return q.Order("last_comment_at DESC, id DESC")
 }
 
@@ -243,14 +237,14 @@ func (s *Server) userPoints(userID uint) (int64, error) {
 	return row.Points, nil
 }
 
-func (s *Server) topUsers(limit int) ([]UserWithPoints, error) {
+func (s *Server) topUsers(limit int, uid uint) ([]UserWithPoints, error) {
 	var out []UserWithPoints
-	err := s.db.Model(&models.User{}).
+	err := visibleUsers(s.db.Model(&models.User{}).
 		Select("users.*, COALESCE(SUM(posts.points), 0) AS points").
 		Joins("LEFT JOIN posts ON posts.author_id = users.id").
 		Group("users.id").
 		Order("points DESC, users.id ASC").
-		Limit(limit).
+		Limit(limit), uid).
 		Scan(&out).Error
 	return out, err
 }

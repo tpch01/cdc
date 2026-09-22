@@ -34,6 +34,11 @@ func (s *Server) settingsData(r *http.Request) (SettingsData, error) {
 			return SettingsData{}, err
 		}
 		d.UserPrefs = prefs
+		blocked, err := s.blockedUsers(u.ID)
+		if err != nil {
+			return SettingsData{}, err
+		}
+		d.Blocked = blocked
 	}
 	return d, nil
 }
@@ -251,6 +256,7 @@ func deleteAccount(tx *gorm.DB, uid uint) error {
 		{"DELETE FROM hidden_posts WHERE user_id = ? OR post_id IN ?", []any{uid, postIDs}},
 		{"DELETE FROM messages WHERE from_id = ? OR to_id = ?", []any{uid, uid}},
 		{"DELETE FROM user_prefs WHERE user_id = ?", []any{uid}},
+		{"DELETE FROM blocks WHERE blocker_id = ? OR blocked_id = ?", []any{uid, uid}},
 		{"DELETE FROM users WHERE id = ?", []any{uid}},
 	}
 	for _, d := range deletes {
