@@ -53,6 +53,15 @@ func TestBlockHidesContentBothWays(t *testing.T) {
 	if strings.Contains(html, "texto del vecino") {
 		t.Fatal("la búsqueda no debería devolver posts de bloqueados")
 	}
+	// Ni los usuarios bloqueados aparecen en resultados ni sugerencias.
+	html = getBody(t, autora, ts+"/buscar?q=vecino")
+	if strings.Contains(html, `href="/u/vecino"`) {
+		t.Fatal("la búsqueda no debería listar usuarios bloqueados")
+	}
+	html = getBody(t, autora, ts+"/buscar/sugerencias?q=vecino")
+	if strings.Contains(html, `href="/u/vecino"`) {
+		t.Fatal("las sugerencias no deberían listar usuarios bloqueados")
+	}
 
 	// Un tercero sigue viendo todo.
 	neutral, _ := newClient(t, s)
