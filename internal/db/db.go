@@ -92,6 +92,7 @@ func Open(path string) (*gorm.DB, error) {
 	}
 	if err := gdb.AutoMigrate(
 		&models.User{},
+		&models.UserPrefs{},
 		&models.Community{},
 		&models.Post{},
 		&models.Vote{},

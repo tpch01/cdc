@@ -130,4 +130,44 @@ type HiddenPost struct {
 	CreatedAt int64 `gorm:"not null"`
 }
 
+// WhoCanMessage limita quién puede iniciar una conversación con el usuario.
+const (
+	MsgTodos    = "todos"    // cualquiera con sesión
+	MsgSeguidos = "seguidos" // solo a quienes el usuario sigue
+	MsgNadie    = "nadie"
+)
+
+// UserPrefs son las preferencias de cuenta que siguen al usuario (ADR-27):
+// avisos por tipo, quién puede mandarle mensajes y privacidad. No se crea fila
+// al registrarse: sin fila rigen los defaults de la aplicación
+// (defaultUserPrefs), por eso las columnas no llevan DEFAULT en el esquema.
+type UserPrefs struct {
+	UserID            uint   `gorm:"primaryKey"`
+	NotifyPostVote    bool   `gorm:"not null"`
+	NotifyCommentVote bool   `gorm:"not null"`
+	NotifyComment     bool   `gorm:"not null"`
+	NotifyReply       bool   `gorm:"not null"`
+	NotifyFollow      bool   `gorm:"not null"`
+	WhoCanMessage     string `gorm:"not null;size:10;check:who_can_message_chk,who_can_message IN ('todos','seguidos','nadie')"`
+	ProfileNoindex    bool   `gorm:"not null"`
+	HideOnline        bool   `gorm:"not null"`
+}
+
+// Notifies dice si el usuario quiere recibir este tipo de aviso.
+func (p UserPrefs) Notifies(kind NotificationKind) bool {
+	switch kind {
+	case NotifyPostVote:
+		return p.NotifyPostVote
+	case NotifyCommentVote:
+		return p.NotifyCommentVote
+	case NotifyComment:
+		return p.NotifyComment
+	case NotifyReply:
+		return p.NotifyReply
+	case NotifyFollow:
+		return p.NotifyFollow
+	}
+	return true
+}
+
 func Now() int64 { return time.Now().Unix() }

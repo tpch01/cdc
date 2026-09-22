@@ -264,6 +264,11 @@ func TestSettingsDeleteAccount(t *testing.T) {
 	if comments != 0 {
 		t.Fatal("los comentarios del usuario deberían estar borrados")
 	}
+	var prefsRows int64
+	gdb.Model(&models.UserPrefs{}).Where("user_id = ?", u.ID).Count(&prefsRows)
+	if prefsRows != 0 {
+		t.Fatal("las preferencias del usuario deberían estar borradas")
+	}
 	// Los puntos denormalizados del post ajeno vuelven a cero.
 	var got models.Post
 	if err := gdb.First(&got, post.ID).Error; err != nil {

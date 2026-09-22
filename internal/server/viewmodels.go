@@ -34,9 +34,11 @@ type Page struct {
 	Description string
 	OGType      string
 	Nav         string
-	ThemeMode   string
-	Palette     string
-	Prefs       Prefs
+	// NoIndex pide a los buscadores que no indexen la página (perfil privado).
+	NoIndex   bool
+	ThemeMode string
+	Palette   string
+	Prefs     Prefs
 	// Layout elige el esqueleto de base.html: tablón (rail tuyo + contenido +
 	// rail del sitio), documento (columna centrada, sin rails) o auth (login,
 	// registro y errores, que traen su propio aside).
@@ -56,6 +58,8 @@ type SettingsData struct {
 	ProfileErr  string
 	PasswordErr string
 	DeleteErr   string
+	// UserPrefs son las preferencias de cuenta (avisos y privacidad).
+	UserPrefs models.UserPrefs
 }
 
 type PostView struct {
@@ -272,6 +276,10 @@ type ConversationData struct {
 	PeerPoints int64
 	Items      []MessageView
 	Pagination Pagination
+	// CanSend es false cuando la política del destinatario bloquea el mensaje;
+	// SendNote explica el motivo y reemplaza al composer.
+	CanSend  bool
+	SendNote string
 }
 
 type NotificationsData struct {

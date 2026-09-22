@@ -261,7 +261,8 @@ func (s *Server) loadStats() (Stats, error) {
 		(SELECT COUNT(*) FROM users) AS members,
 		(SELECT COUNT(*) FROM posts) AS posts,
 		(SELECT COUNT(*) FROM comments) AS comments,
-		(SELECT COUNT(*) FROM users WHERE last_seen >= ?) AS online`,
+		(SELECT COUNT(*) FROM users WHERE last_seen >= ?
+			AND id NOT IN (SELECT user_id FROM user_prefs WHERE hide_online)) AS online`,
 		models.Now()-onlineWindow).Scan(&st).Error
 	return st, err
 }

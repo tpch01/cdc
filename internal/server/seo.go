@@ -37,7 +37,16 @@ func (s *Server) handleSitemap(w http.ResponseWriter, r *http.Request) {
 	urls := []string{base + "/"}
 
 	var users []models.User
-	if err := s.db.Order("id ASC").Limit(5000).Find(&users).Error; err != nil {
+	noindex, err := s.noindexUserIDs()
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	usersQuery := s.db.Order("id ASC").Limit(5000)
+	if len(noindex) > 0 {
+		usersQuery = usersQuery.Where("id NOT IN ?", noindex)
+	}
+	if err := usersQuery.Find(&users).Error; err != nil {
 		s.serverError(w, r, err)
 		return
 	}

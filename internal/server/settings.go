@@ -142,7 +142,12 @@ func (s *Server) setPrefCookie(w http.ResponseWriter, r *http.Request, name, val
 }
 
 func (s *Server) handleSettingsForm(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, "settings", s.settingsData(r), http.StatusOK)
+	data, err := s.settingsData(r)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	s.render(w, r, "settings", data, http.StatusOK)
 }
 
 func (s *Server) handleSettingsSave(w http.ResponseWriter, r *http.Request) {
