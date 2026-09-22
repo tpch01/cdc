@@ -34,25 +34,34 @@ func (s *Server) handleMessages(w http.ResponseWriter, r *http.Request) {
 		Page:  s.page(r, "mensajes"),
 		Items: items,
 	}
+	if err := s.siteSidebarData(r, &data.Page); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	s.render(w, r, "messages", data, http.StatusOK)
 }
 
 // conversations arma la bandeja: una fila por interlocutor con el último
-// mensaje y los no leídos (misma ventana SQL que lastComments).
+// mensaje y los no leídos (misma ventana SQL que lastComments). El interlocutor
+// sale de la clave de partición, no del autor del último mensaje: si el último
+// mensaje es propio, from_id es uno mismo y la fila mostraría el usuario
+// equivocado.
 func (s *Server) conversations(userID uint) ([]ConversationView, error) {
 	var rows []struct {
 		ID     uint
-		FromID uint
+		PeerID uint
 		Body   string
 	}
-	err := s.db.Raw(`SELECT id, from_id, body FROM (
-			SELECT m.id, m.from_id, m.body,
+	err := s.db.Raw(`SELECT id, peer_id, body FROM (
+			SELECT m.id,
+			       CASE WHEN m.from_id = ? THEN m.to_id ELSE m.from_id END AS peer_id,
+			       m.body,
 			       ROW_NUMBER() OVER (
 			           PARTITION BY CASE WHEN m.from_id = ? THEN m.to_id ELSE m.from_id END
 			           ORDER BY m.created_at DESC, m.id DESC
 			       ) AS rn
 			FROM messages m WHERE m.from_id = ? OR m.to_id = ?
-		) WHERE rn = 1 ORDER BY id DESC`, userID, userID, userID).Scan(&rows).Error
+		) WHERE rn = 1 ORDER BY id DESC`, userID, userID, userID, userID).Scan(&rows).Error
 	if err != nil {
 		return nil, err
 	}
@@ -61,7 +70,7 @@ func (s *Server) conversations(userID uint) ([]ConversationView, error) {
 	}
 	peerIDs := make([]uint, 0, len(rows))
 	for _, row := range rows {
-		peerIDs = append(peerIDs, row.FromID)
+		peerIDs = append(peerIDs, row.PeerID)
 	}
 	unread, err := s.unreadByPeer(userID)
 	if err != nil {
@@ -77,12 +86,12 @@ func (s *Server) conversations(userID uint) ([]ConversationView, error) {
 	}
 	out := make([]ConversationView, 0, len(rows))
 	for _, row := range rows {
-		peer := users[row.FromID]
+		peer := users[row.PeerID]
 		out = append(out, ConversationView{
 			PeerUsername: peer.Username,
-			PeerPoints:   points[row.FromID],
+			PeerPoints:   points[row.PeerID],
 			LastBody:     row.Body,
-			Unread:       unread[row.FromID],
+			Unread:       unread[row.PeerID],
 		})
 	}
 	return out, nil
@@ -118,6 +127,13 @@ func (s *Server) handleConversation(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	s.renderConversation(w, r, user, peer, messageDraft{}, http.StatusOK)
+}
+
+// renderConversation arma y renderiza la conversación. Con un borrador (envío
+// rechazado) el composer vuelve con el error y el texto; en la apertura normal
+// marca como leídos los mensajes entrantes.
+func (s *Server) renderConversation(w http.ResponseWriter, r *http.Request, user *models.User, peer models.User, draft messageDraft, status int) {
 	page := parsePage(r)
 	limit := limitOf(r)
 	items, total, err := s.conversationPage(user.ID, peer.ID, page, limit)
@@ -130,10 +146,13 @@ func (s *Server) handleConversation(w http.ResponseWriter, r *http.Request) {
 		s.notFound(w, r)
 		return
 	}
-	// Leer la conversación = marcar como leídos los mensajes entrantes.
-	if err := s.markConversationRead(user.ID, peer.ID); err != nil {
-		s.serverError(w, r, err)
-		return
+	// Leer la conversación = marcar como leídos los mensajes entrantes; un
+	// envío rechazado no marca nada.
+	if status == http.StatusOK {
+		if err := s.markConversationRead(user.ID, peer.ID); err != nil {
+			s.serverError(w, r, err)
+			return
+		}
 	}
 	points, err := s.userPoints(peer.ID)
 	if err != nil {
@@ -153,8 +172,14 @@ func (s *Server) handleConversation(w http.ResponseWriter, r *http.Request) {
 		Pagination: p,
 		CanSend:    canSend,
 		SendNote:   note,
+		Draft:      draft.Content,
+		SendErr:    draft.Err,
 	}
-	s.render(w, r, "conversation", data, http.StatusOK)
+	if err := s.siteSidebarData(r, &data.Page); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	s.render(w, r, "conversation", data, status)
 }
 
 // messagePeer resuelve el interlocutor del path y corta si no existe o es el
@@ -223,8 +248,16 @@ func (s *Server) handleMessageSend(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	body := strings.TrimSpace(r.FormValue("body"))
-	if body == "" || len([]rune(body)) > maxMessageLen {
-		http.Error(w, "mensaje inválido", http.StatusUnprocessableEntity)
+	if body == "" {
+		s.renderConversation(w, r, user, peer, messageDraft{
+			Err: "escribí un mensaje", Content: body,
+		}, http.StatusUnprocessableEntity)
+		return
+	}
+	if len([]rune(body)) > maxMessageLen {
+		s.renderConversation(w, r, user, peer, messageDraft{
+			Err: "el mensaje supera los 1.000 caracteres", Content: body,
+		}, http.StatusUnprocessableEntity)
 		return
 	}
 	if err := s.db.Create(&models.Message{

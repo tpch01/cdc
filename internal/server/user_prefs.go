@@ -40,9 +40,27 @@ func userPrefs(db *gorm.DB, uid uint) (models.UserPrefs, error) {
 	return rows[0], nil
 }
 
-// saveUserPrefs guarda la fila completa (upsert): la primera vez la crea.
-func saveUserPrefs(db *gorm.DB, p *models.UserPrefs) error {
-	return db.Clauses(clause.OnConflict{UpdateAll: true}).Create(p).Error
+// prefColumnsNotifications y prefColumnsPrivacy son las columnas de cada
+// sección de /settings: guardar una no debe pisar la otra si llegan juntas.
+var (
+	prefColumnsNotifications = []string{
+		"notify_post_vote", "notify_comment_vote", "notify_comment",
+		"notify_reply", "notify_follow",
+	}
+	prefColumnsPrivacy = []string{"who_can_message", "profile_noindex", "hide_online"}
+)
+
+// saveUserPrefs guarda solo las columnas de una sección (upsert): la primera
+// vez crea la fila (con los defaults del resto, que vienen de userPrefs) y las
+// siguientes actualiza nada más que esas columnas. Sin esto, guardar "avisos"
+// y "privacidad" a la vez hacía read-modify-write de la fila completa y una
+// sección pisaba a la otra.
+func saveUserPrefs(db *gorm.DB, p *models.UserPrefs, columns []string) error {
+	onConflict := clause.OnConflict{
+		Columns:   []clause.Column{{Name: "user_id"}},
+		DoUpdates: clause.AssignmentColumns(columns),
+	}
+	return db.Clauses(onConflict).Create(p).Error
 }
 
 // canMessageTo aplica la política del destinatario: un bloqueo en cualquier

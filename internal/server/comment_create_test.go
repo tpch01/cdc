@@ -45,17 +45,61 @@ func TestCommentTooLong(t *testing.T) {
 	c, ts := newClient(t, s)
 	au := seedUser(t, gdb, "autor")
 	id := seedPost(t, gdb, au, "short", "", "post", 1, 0)
+	parent := models.Comment{PostID: id, AuthorID: au, Content: "padre", CreatedAt: models.Now()}
+	if err := gdb.Create(&parent).Error; err != nil {
+		t.Fatal(err)
+	}
 	gdb.Create(&models.User{Username: "comentarista2", PasswordHash: mustHash(t, "clave12345"), CreatedAt: models.Now()})
 	token := loginAs(t, c, ts, "comentarista2", "clave12345")
 
-	vals := url.Values{"content": {strings.Repeat("x", 1001)}, "csrf": {token}}
+	vals := url.Values{
+		"content":   {strings.Repeat("x", 1001)},
+		"parent_id": {itoa(parent.ID)},
+		"csrf":      {token},
+	}
 	res, err := c.PostForm(ts+"/posts/"+itoa(id)+"/comments", vals)
 	if err != nil {
 		t.Fatal(err)
 	}
+	body, _ := io.ReadAll(res.Body)
 	res.Body.Close()
 	if res.StatusCode != stdhttp.StatusUnprocessableEntity {
 		t.Fatalf("comentario largo debería dar 422, status=%d", res.StatusCode)
+	}
+	html := string(body)
+	if !strings.Contains(html, "supera los 1.000") {
+		t.Errorf("el 422 debería explicar el motivo; body: %.300s", html)
+	}
+	if !strings.Contains(html, strings.Repeat("x", 1001)) {
+		t.Error("el 422 debería conservar el borrador")
+	}
+	if !strings.Contains(html, `name="parent_id" value="`+itoa(parent.ID)+`"`) {
+		t.Error("el 422 debería conservar el comentario padre")
+	}
+}
+
+func TestCommentInvalidParentRerenders(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	au := seedUser(t, gdb, "autor")
+	id := seedPost(t, gdb, au, "short", "", "post", 1, 0)
+	gdb.Create(&models.User{Username: "comentarista4", PasswordHash: mustHash(t, "clave12345"), CreatedAt: models.Now()})
+	token := loginAs(t, c, ts, "comentarista4", "clave12345")
+
+	res, err := c.PostForm(ts+"/posts/"+itoa(id)+"/comments", url.Values{
+		"content": {"respuesta huérfana"}, "parent_id": {"9999"}, "csrf": {token},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusUnprocessableEntity {
+		t.Fatalf("un padre inexistente debería dar 422, status=%d", res.StatusCode)
+	}
+	html := string(body)
+	if !strings.Contains(html, "comentario inexistente") || !strings.Contains(html, "respuesta huérfana") {
+		t.Fatalf("el 422 debería volver al post con el error y el borrador; body: %.300s", html)
 	}
 }
 
@@ -64,7 +108,7 @@ func TestCommentRequiresLogin(t *testing.T) {
 	c, ts := newClient(t, s)
 	au := seedUser(t, gdb, "autor")
 	id := seedPost(t, gdb, au, "short", "", "post", 1, 0)
-	res, err := c.PostForm(ts+"/posts/"+itoa(id)+"/comments", url.Values{"content": {"x"}})
+	res, err := c.PostForm(ts+"/posts/"+itoa(id)+"/comments", withCSRF(t, c, ts, url.Values{"content": {"x"}}))
 	if err != nil {
 		t.Fatal(err)
 	}

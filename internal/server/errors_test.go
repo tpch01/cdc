@@ -106,6 +106,32 @@ func TestServerErrorOnClosedDB(t *testing.T) {
 	}
 }
 
+// Con una sesión válida, un fallo de la base es un 500 y no un anónimo
+// silencioso que perdería la sesión sin avisar.
+func TestSessionDBErrorIsServerError(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	gdb.Create(&models.User{Username: "tester", PasswordHash: mustHash(t, "clave12345"), CreatedAt: models.Now()})
+	loginAs(t, c, ts, "tester", "clave12345")
+
+	sqlDB, err := gdb.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := sqlDB.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	res, err := c.Get(ts + "/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusInternalServerError {
+		t.Fatalf("con la BD rota y sesión debería dar 500, status=%d", res.StatusCode)
+	}
+}
+
 func TestSecurityHeadersOnEarlyRejection(t *testing.T) {
 	s, gdb := newTestServer(t)
 	c, ts := newClient(t, s)

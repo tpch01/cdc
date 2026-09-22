@@ -36,7 +36,7 @@ Abrí http://localhost:8080. El primer arranque crea `data/cdc.db`; `make run`/`
 |---|---|---|
 | `CDC_PORT` | `8080` | Puerto del servidor |
 | `CDC_DB_PATH` | `data/cdc.db` | Ruta del archivo SQLite |
-| `CDC_SECRET` | (obligatorio) | Secreto de firma de sesiones y CSRF. Sin él el server no arranca. |
+| `CDC_SECRET` | (obligatorio) | Secreto de firma de sesiones y CSRF (mínimo 16 caracteres). Sin él el server no arranca. |
 | `CDC_DEV` | `""` | Solo desarrollo: con `1` permite arrancar sin `CDC_SECRET` (secreto de ejemplo) y siembra los datos demo. `make run`/`make dev` lo setean solos. |
 | `CDC_TRUST_PROXY` | `""` | Con `1`, el rate limit lee la IP del primer salto de `X-Forwarded-For`. Activalo solo detrás de un reverse proxy propio. |
 | `CDC_BASE_URL` | `""` | URL pública (ej. `https://cdc.example`) para `robots.txt` y `sitemap.xml`. Si está vacía se deriva del request. |
@@ -100,7 +100,7 @@ docs/              design, architecture, database, decisions (ADRs), plan
 
 ```bash
 docker build -t cdc .
-docker run --rm -p 8080:8080 -e CDC_SECRET=cambiame -v cdc-data:/data cdc
+docker run --rm -p 8080:8080 -e CDC_SECRET=cambiame-por-un-secreto-largo -v cdc-data:/data cdc
 ```
 
 La imagen es multi-stage (Go alpine → alpine), corre como usuario no root y guarda la BD en el volumen `/data`. Para datos demo agregá `-e CDC_DEV=1` (y usá siempre un `CDC_SECRET` propio).
@@ -119,4 +119,4 @@ La imagen es multi-stage (Go alpine → alpine), corre como usuario no root y gu
 
 ## Roadmap (v2)
 
-Imágenes subidas, búsqueda full-text (FTS5), notificaciones, edición/borrado de posts, moderación, migraciones SQL versionadas (goose).
+Imágenes subidas, búsqueda full-text (FTS5), edición/borrado de posts, moderación, migraciones SQL versionadas (goose).

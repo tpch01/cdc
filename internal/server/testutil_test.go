@@ -69,22 +69,51 @@ func mustHash(t *testing.T, pw string) string {
 // loginAs registra la sesión y devuelve un CSRF válido post-login.
 func loginAs(t *testing.T, c *stdhttp.Client, ts, user, pass string) string {
 	t.Helper()
-	res, err := c.Get(ts + "/login")
-	if err != nil {
-		t.Fatal(err)
-	}
-	res.Body.Close()
-
-	vals := url.Values{"username": {user}, "password": {pass}}
-	res, err = c.PostForm(ts+"/login", vals)
-	if err != nil {
-		t.Fatal(err)
-	}
-	res.Body.Close()
-	if res.StatusCode != stdhttp.StatusSeeOther {
+	if res := postLogin(t, c, ts, user, pass); res.StatusCode != stdhttp.StatusSeeOther {
 		t.Fatalf("login: status %d", res.StatusCode)
 	}
 	return homeCSRF(t, c, ts)
+}
+
+// pageCSRF lee el token csrf del meta de una página.
+func pageCSRF(t *testing.T, c *stdhttp.Client, url string) string {
+	t.Helper()
+	res, err := c.Get(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	return getCSRF(t, string(body))
+}
+
+// withCSRF agrega el token anónimo a los valores de un POST sin sesión: el
+// token es el mismo en todas las páginas (meta csrf).
+func withCSRF(t *testing.T, c *stdhttp.Client, ts string, vals url.Values) url.Values {
+	t.Helper()
+	if vals == nil {
+		vals = url.Values{}
+	}
+	if vals.Get("csrf") == "" {
+		vals.Set("csrf", pageCSRF(t, c, ts+"/"))
+	}
+	return vals
+}
+
+// postLogin hace el POST de /login con el token anónimo vigente (el body queda
+// cerrado: para leer la respuesta usar el cliente directo).
+func postLogin(t *testing.T, c *stdhttp.Client, ts, user, pass string) *stdhttp.Response {
+	t.Helper()
+	vals := url.Values{
+		"username": {user}, "password": {pass},
+		"csrf": {pageCSRF(t, c, ts+"/login")},
+	}
+	res, err := c.PostForm(ts+"/login", vals)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	return res
 }
 
 // homeCSRF obtiene un token CSRF válido para la sesión actual.

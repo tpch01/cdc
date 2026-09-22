@@ -127,13 +127,25 @@ type CommentNode struct {
 	Children       []*CommentNode
 }
 
+// commentDraft conserva el comentario rechazado cuando el POST falla: el
+// detalle vuelve con el error, el padre y el texto tipeado (422).
+type commentDraft struct {
+	Err      string
+	ParentID uint
+	Content  string
+}
+
 type PostData struct {
 	Page
 	Post         PostView
 	CommentCount int64
-	Tree         []*CommentNode
-	ParentID     uint
-	Quote        string
+	// CommentsShown es cuántos comentarios entraron en la ventana del detalle:
+	// si es menor que CommentCount, el hilo se recortó (ADR-30).
+	CommentsShown int64
+	Tree          []*CommentNode
+	ParentID      uint
+	Quote         string
+	CommentErr    string
 }
 
 type AuthData struct {
@@ -190,6 +202,15 @@ type CommunityPost struct {
 	LastComments []CommentPreview
 }
 
+// composerDraft conserva lo tipeado en el composer cuando la publicación
+// falla: en el 422 el usuario no pierde kind, título ni contenido.
+type composerDraft struct {
+	Err     string
+	Kind    string
+	Title   string
+	Content string
+}
+
 type CommunityData struct {
 	Page
 	Community       *models.Community
@@ -200,7 +221,7 @@ type CommunityData struct {
 	Posts           []CommunityPost
 	Pagination      Pagination
 	TopContributors []UserWithPoints
-	ComposerErr     string
+	Composer        composerDraft
 }
 
 type ProfileStats struct {
@@ -275,6 +296,13 @@ type MessageView struct {
 	CreatedAt int64
 }
 
+// messageDraft conserva el mensaje rechazado: la conversación vuelve con el
+// error y el texto tipeado (422).
+type messageDraft struct {
+	Err     string
+	Content string
+}
+
 type ConversationData struct {
 	Page
 	Peer       string
@@ -285,6 +313,9 @@ type ConversationData struct {
 	// SendNote explica el motivo y reemplaza al composer.
 	CanSend  bool
 	SendNote string
+	// Draft y SendErr devuelven el mensaje rechazado a la conversación.
+	Draft   string
+	SendErr string
 }
 
 type NotificationsData struct {

@@ -52,12 +52,76 @@ func TestNotificationOnPostVote(t *testing.T) {
 		t.Fatalf("debería haber 1 aviso de voto, hay %d: %+v", len(ns), ns)
 	}
 
-	// El voto en contra no avisa.
+	// El voto en contra no avisa y retira el aviso del voto a favor, que ya no
+	// corresponde.
 	if st, _ := hxPost(t, c, ts, "/posts/"+itoa(id)+"/vote?dir=down", token, "vote-"+itoa(id)); st != stdhttp.StatusOK {
 		t.Fatalf("voto en contra: status=%d", st)
 	}
+	if got := len(notificationsFor(t, gdb, autor)); got != 0 {
+		t.Fatalf("el voto en contra debería retirar el aviso; hay %d avisos", got)
+	}
+}
+
+// Alternar el voto no duplica el aviso; deshacer el voto a favor lo retira.
+func TestNotificationVoteDeduped(t *testing.T) {
+	s, gdb := newTestServer(t)
+	_, _, _, autor := loginUser(t, s, gdb, "autor")
+	id := seedPost(t, gdb, autor, "short", "", "votable", 1, 0)
+	c, ts, token, _ := loginUser(t, s, gdb, "votante")
+	path := "/posts/" + itoa(id) + "/vote?dir=up"
+
+	if st, _ := hxPost(t, c, ts, path, token, "vote-"+itoa(id)); st != stdhttp.StatusOK {
+		t.Fatalf("voto up: status=%d", st)
+	}
+	if st, _ := hxPost(t, c, ts, "/posts/"+itoa(id)+"/vote?dir=down", token, "vote-"+itoa(id)); st != stdhttp.StatusOK {
+		t.Fatalf("voto down: status=%d", st)
+	}
+	if st, _ := hxPost(t, c, ts, path, token, "vote-"+itoa(id)); st != stdhttp.StatusOK {
+		t.Fatalf("voto up repetido: status=%d", st)
+	}
 	if got := len(notificationsFor(t, gdb, autor)); got != 1 {
-		t.Fatalf("el voto en contra no debería avisar; hay %d avisos", got)
+		t.Fatalf("alternar el voto no debería duplicar avisos, hay %d", got)
+	}
+
+	// Deshacer el voto a favor retira el aviso pendiente.
+	if st, _ := hxPost(t, c, ts, path, token, "vote-"+itoa(id)); st != stdhttp.StatusOK {
+		t.Fatalf("desvotar: status=%d", st)
+	}
+	if got := len(notificationsFor(t, gdb, autor)); got != 0 {
+		t.Fatalf("deshacer el voto debería retirar el aviso, hay %d", got)
+	}
+}
+
+// Lo mismo para los votos de comentario.
+func TestCommentVoteNotificationDeduped(t *testing.T) {
+	s, gdb := newTestServer(t)
+	_, _, _, autor := loginUser(t, s, gdb, "autor")
+	postID := seedPost(t, gdb, autor, "short", "", "post votable", 1, 0)
+	comment := models.Comment{PostID: postID, AuthorID: autor, Content: "comentario", CreatedAt: models.Now()}
+	if err := gdb.Create(&comment).Error; err != nil {
+		t.Fatal(err)
+	}
+	c, ts, token, _ := loginUser(t, s, gdb, "votante")
+	cvPath := "/comments/" + itoa(comment.ID) + "/vote?dir=up"
+
+	if st, _ := hxPost(t, c, ts, cvPath, token, "cvote-"+itoa(comment.ID)); st != stdhttp.StatusOK {
+		t.Fatalf("voto up: status=%d", st)
+	}
+	if st, _ := hxPost(t, c, ts, "/comments/"+itoa(comment.ID)+"/vote?dir=down", token, "cvote-"+itoa(comment.ID)); st != stdhttp.StatusOK {
+		t.Fatalf("voto down: status=%d", st)
+	}
+	if st, _ := hxPost(t, c, ts, cvPath, token, "cvote-"+itoa(comment.ID)); st != stdhttp.StatusOK {
+		t.Fatalf("voto up repetido: status=%d", st)
+	}
+	ns := notificationsFor(t, gdb, autor)
+	if len(ns) != 1 || ns[0].Kind != models.NotifyCommentVote {
+		t.Fatalf("debería haber 1 aviso de voto de comentario, hay %d: %+v", len(ns), ns)
+	}
+	if st, _ := hxPost(t, c, ts, cvPath, token, "cvote-"+itoa(comment.ID)); st != stdhttp.StatusOK {
+		t.Fatalf("desvotar: status=%d", st)
+	}
+	if got := len(notificationsFor(t, gdb, autor)); got != 0 {
+		t.Fatalf("deshacer el voto debería retirar el aviso, hay %d", got)
 	}
 }
 
@@ -152,6 +216,27 @@ func TestNotificationsPageBadgeAndRead(t *testing.T) {
 	after := getBody(t, c, ts+"/")
 	if strings.Contains(after, "notificaciones <b>") {
 		t.Fatal("al abrir la página los avisos deberían quedar leídos")
+	}
+}
+
+// Un aviso con destino irresoluble (post borrado) se muestra igual: si se
+// salteara, el listado tendría menos ítems que el total del pager.
+func TestNotificationWithoutTargetStillShows(t *testing.T) {
+	s, gdb := newTestServer(t)
+	_, _, _, autor := loginUser(t, s, gdb, "autor")
+	_, _, _, actor := loginUser(t, s, gdb, "actor")
+	missing := uint(9999)
+	if err := gdb.Create(&models.Notification{
+		UserID: autor, ActorID: actor, Kind: models.NotifyPostVote,
+		PostID: &missing, CreatedAt: models.Now(),
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	c, ts, _, _ := loginUser(t, s, gdb, "autor")
+	page := getBody(t, c, ts+"/notificaciones")
+	if !strings.Contains(page, "votó tu post") || !strings.Contains(page, "@actor") {
+		t.Fatalf("el aviso sin destino debería mostrarse igual; body: %.400s", page)
 	}
 }
 

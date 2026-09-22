@@ -41,6 +41,42 @@ func notify(tx *gorm.DB, userID, actorID uint, kind models.NotificationKind, pos
 	}).Error
 }
 
+// notifyVoteOnce avisa de un voto a favor una sola vez: alternar el voto
+// (arriba/abajo/arriba) no debe duplicar el aviso.
+func notifyVoteOnce(tx *gorm.DB, userID, actorID uint, kind models.NotificationKind, postID, commentID *uint) error {
+	var n int64
+	if err := voteNotificationQuery(tx, userID, actorID, kind, postID, commentID).Count(&n).Error; err != nil {
+		return err
+	}
+	if n > 0 {
+		return nil
+	}
+	return notify(tx, userID, actorID, kind, postID, commentID)
+}
+
+// clearVoteNotification borra el aviso de un voto a favor que se fue (cambio a
+// negativo o desvoto): no debe quedar un aviso colgado.
+func clearVoteNotification(tx *gorm.DB, userID, actorID uint, kind models.NotificationKind, postID, commentID *uint) error {
+	return voteNotificationQuery(tx, userID, actorID, kind, postID, commentID).
+		Delete(&models.Notification{}).Error
+}
+
+func voteNotificationQuery(tx *gorm.DB, userID, actorID uint, kind models.NotificationKind, postID, commentID *uint) *gorm.DB {
+	q := tx.Model(&models.Notification{}).
+		Where("user_id = ? AND actor_id = ? AND kind = ?", userID, actorID, kind)
+	if postID != nil {
+		q = q.Where("post_id = ?", *postID)
+	} else {
+		q = q.Where("post_id IS NULL")
+	}
+	if commentID != nil {
+		q = q.Where("comment_id = ?", *commentID)
+	} else {
+		q = q.Where("comment_id IS NULL")
+	}
+	return q
+}
+
 // unreadNotifications cuenta los avisos sin leer del usuario (badge del header).
 func (s *Server) unreadNotifications(userID uint) (int64, error) {
 	var n int64
@@ -84,6 +120,10 @@ func (s *Server) handleNotifications(w http.ResponseWriter, r *http.Request) {
 		Page:       s.page(r, "notificaciones"),
 		Items:      items,
 		Pagination: p,
+	}
+	if err := s.siteSidebarData(r, &data.Page); err != nil {
+		s.serverError(w, r, err)
+		return
 	}
 	s.render(w, r, "notifications", data, http.StatusOK)
 }
@@ -143,23 +183,23 @@ func (s *Server) notificationsPage(userID uint, page, limit int) ([]Notification
 		}
 		switch n.Kind {
 		case models.NotifyPostVote:
+			v.Text = "votó tu post"
 			if p, ok := posts[uintOf(n.PostID)]; ok {
-				v.Text = "votó tu post"
 				v.Target = postLabel(p)
 				v.URL = postURL(p.ID)
 			}
 		case models.NotifyCommentVote:
+			v.Text = "votó tu comentario"
 			if c, ok := comments[uintOf(n.CommentID)]; ok {
-				v.Text = "votó tu comentario"
 				v.Target = preview(c.Content, 60)
 				v.URL = commentURL(c)
 			}
 		case models.NotifyComment, models.NotifyReply:
+			v.Text = "comentó tu post"
+			if n.Kind == models.NotifyReply {
+				v.Text = "respondió tu comentario"
+			}
 			if c, ok := comments[uintOf(n.CommentID)]; ok {
-				v.Text = "comentó tu post"
-				if n.Kind == models.NotifyReply {
-					v.Text = "respondió tu comentario"
-				}
 				v.Target = preview(c.Content, 60)
 				v.URL = commentURL(c)
 			}
@@ -167,8 +207,10 @@ func (s *Server) notificationsPage(userID uint, page, limit int) ([]Notification
 			v.Text = "te empezó a seguir"
 			v.URL = "/u/" + actors[n.ActorID].Username
 		}
+		// Destino irresoluble (post o comentario borrado): el aviso se muestra
+		// sin enlace para que la página coincida con el total del pager.
 		if v.URL == "" {
-			continue // destino sin resolver: no hay nada para mostrar
+			v.Target = ""
 		}
 		out = append(out, v)
 	}

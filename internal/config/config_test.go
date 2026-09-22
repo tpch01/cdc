@@ -8,12 +8,16 @@ func TestValidate(t *testing.T) {
 		cfg     Config
 		wantErr bool
 	}{
-		{"ok", Config{Port: "8080", DBPath: "data/cdc.db", Secret: []byte("x")}, false},
-		{"puerto no numérico", Config{Port: "http", DBPath: "data/cdc.db", Secret: []byte("x")}, true},
-		{"puerto fuera de rango", Config{Port: "70000", DBPath: "data/cdc.db", Secret: []byte("x")}, true},
-		{"puerto cero", Config{Port: "0", DBPath: "data/cdc.db", Secret: []byte("x")}, true},
-		{"db path vacío", Config{Port: "8080", DBPath: "", Secret: []byte("x")}, true},
+		{"ok", Config{Port: "8080", DBPath: "data/cdc.db", Secret: []byte("secreto-de-prueba-1234")}, false},
+		{"ok con base url", Config{Port: "8080", DBPath: "data/cdc.db", Secret: []byte("secreto-de-prueba-1234"), BaseURL: "https://cdc.example"}, false},
+		{"puerto no numérico", Config{Port: "http", DBPath: "data/cdc.db", Secret: []byte("secreto-de-prueba-1234")}, true},
+		{"puerto fuera de rango", Config{Port: "70000", DBPath: "data/cdc.db", Secret: []byte("secreto-de-prueba-1234")}, true},
+		{"puerto cero", Config{Port: "0", DBPath: "data/cdc.db", Secret: []byte("secreto-de-prueba-1234")}, true},
+		{"db path vacío", Config{Port: "8080", DBPath: "", Secret: []byte("secreto-de-prueba-1234")}, true},
 		{"secret vacío", Config{Port: "8080", DBPath: "data/cdc.db", Secret: nil}, true},
+		{"secret corto", Config{Port: "8080", DBPath: "data/cdc.db", Secret: []byte("corto")}, true},
+		{"base url sin esquema", Config{Port: "8080", DBPath: "data/cdc.db", Secret: []byte("secreto-de-prueba-1234"), BaseURL: "cdc.example"}, true},
+		{"base url con esquema raro", Config{Port: "8080", DBPath: "data/cdc.db", Secret: []byte("secreto-de-prueba-1234"), BaseURL: "ftp://cdc.example"}, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

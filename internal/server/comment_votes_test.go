@@ -80,7 +80,10 @@ func TestCommentVoteUnauthenticated(t *testing.T) {
 	cm := models.Comment{PostID: postID, AuthorID: au, Content: "hola", CreatedAt: models.Now()}
 	gdb.Create(&cm)
 
-	req, _ := stdhttp.NewRequest("POST", ts+"/comments/"+itoa(cm.ID)+"/vote?dir=up", nil)
+	vals := withCSRF(t, c, ts, nil)
+	req, _ := stdhttp.NewRequest("POST", ts+"/comments/"+itoa(cm.ID)+"/vote?dir=up",
+		strings.NewReader(vals.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	res, err := c.Do(req)
 	if err != nil {
 		t.Fatal(err)

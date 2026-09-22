@@ -10,12 +10,12 @@
       {{template "vote" dict "Post" .Post "CSRF" .CSRF "Me" (not (eq .User nil))}}
       {{if .User}}
       <span class="text-tinta/40">·</span>
-      <form class="inline">
+      <form class="inline" method="post" action="/posts/{{.Post.ID}}/save">
         <input type="hidden" name="csrf" value="{{.CSRF}}">
         {{template "save_button" dict "PostID" .Post.ID "Saved" .Post.Saved}}
       </form>
       <span class="text-tinta/40">·</span>
-      <form class="inline">
+      <form class="inline" method="post" action="/posts/{{.Post.ID}}/hide">
         <input type="hidden" name="csrf" value="{{.CSRF}}">
         {{template "hide_button" dict "PostID" .Post.ID "Hidden" .Post.Hidden}}
       </form>
@@ -34,6 +34,7 @@
 </article>
 <section>
   <h2 class="font-mono text-sm mb-2">comentarios ({{num .CommentCount}})</h2>
+  {{if lt .CommentsShown .CommentCount}}<p class="meta mb-2">mostrando los últimos {{num .CommentsShown}} de {{num .CommentCount}} comentarios</p>{{end}}
   {{range .Tree}}{{template "comment" (dict "Comment" . "CSRF" $.CSRF "User" $.User "Depth" 0)}}{{end}}
 </section>
 {{if .User}}
@@ -42,6 +43,7 @@
   {{if .ParentID}}<input type="hidden" name="parent_id" value="{{.ParentID}}">
   <p class="meta mb-1">respondiendo al comentario No.{{.ParentID}}</p>{{end}}
   <textarea name="content" rows="4" maxlength="1000" placeholder="responder…" class="field mb-1">{{.Quote}}</textarea>
+  {{if .CommentErr}}<p class="form-error mb-1">{{.CommentErr}}</p>{{end}}
   <div class="flex justify-between items-center font-mono text-xs">
     <span>máximo 1.000 caracteres · usá &gt;&gt;número para citar</span>
     <button class="btn btn-primary">responder</button>
