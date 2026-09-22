@@ -15,13 +15,14 @@ type ctxKey int
 const ctxKeyUser ctxKey = iota
 
 type Server struct {
-	db         *gorm.DB
-	tmpls      map[string]*template.Template
-	secret     []byte
-	handler    http.Handler
-	authLimit  *ipLimiter
-	trustProxy bool
-	baseURL    string
+	db          *gorm.DB
+	tmpls       map[string]*template.Template
+	secret      []byte
+	handler     http.Handler
+	authLimit   *ipLimiter
+	createLimit *ipLimiter
+	trustProxy  bool
+	baseURL     string
 }
 
 // Options ajusta el comportamiento del servidor según el deploy.
@@ -36,12 +37,13 @@ func NewServer(gdb *gorm.DB, secret []byte, opts Options) *Server {
 		panic(err)
 	}
 	s := &Server{
-		db:         gdb,
-		tmpls:      tmpls,
-		secret:     secret,
-		authLimit:  newIPLimiter(authLimitMax, authLimitWindow),
-		trustProxy: opts.TrustProxy,
-		baseURL:    strings.TrimRight(opts.BaseURL, "/"),
+		db:          gdb,
+		tmpls:       tmpls,
+		secret:      secret,
+		authLimit:   newIPLimiter(authLimitMax, authLimitWindow),
+		createLimit: newIPLimiter(createLimitMax, createLimitWindow),
+		trustProxy:  opts.TrustProxy,
+		baseURL:     strings.TrimRight(opts.BaseURL, "/"),
 	}
 	mux := http.NewServeMux()
 
@@ -49,6 +51,7 @@ func NewServer(gdb *gorm.DB, secret []byte, opts Options) *Server {
 	mux.HandleFunc("GET /buscar", s.handleSearch)
 	mux.HandleFunc("GET /tops", s.handleTops)
 	mux.HandleFunc("GET /comunidades", s.handleCommunities)
+	mux.HandleFunc("POST /comunidades", s.withCreateRateLimit(s.handleCommunityCreate))
 	mux.HandleFunc("GET /login", s.handleLoginForm)
 	mux.HandleFunc("POST /login", s.withAuthRateLimit(s.handleLogin))
 	mux.HandleFunc("GET /register", s.handleRegisterForm)

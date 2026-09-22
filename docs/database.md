@@ -106,7 +106,7 @@ CREATE TABLE hidden_posts (
 
 Notas:
 
-- `username` y `slug` se normalizan a minúsculas en la capa de aplicación (collation NOCASE no es necesaria así).
+- `username` y `slug` se normalizan a minúsculas en la capa de aplicación (collation NOCASE no es necesaria así). El slug de una comunidad se genera del nombre (sin acentos, `[a-z0-9-]`, ≤ 40) y ante colisión lleva sufijo `-2`, `-3`, … (ADR-18).
 - `votes` y `comment_votes` con PK compuesta: votar dos veces = toggle a nivel de lógica de negocio.
 - `users.last_seen` (no listado arriba por brevedad) guarda la última actividad; alimenta el contador de online con ventana de 5 minutos.
 - Los `ON DELETE CASCADE` hacen que borrar un usuario limpie sus posts/votos/follows/comentarios.
@@ -121,10 +121,12 @@ CREATE INDEX idx_posts_author  ON posts(author_id, created_at DESC);    -- perfi
 CREATE INDEX idx_posts_comm    ON posts(community_id, created_at DESC); -- página de comunidad
 CREATE INDEX idx_posts_comm_bump ON posts(community_id, last_comment_at DESC, id DESC); -- boards (orden por bump)
 CREATE INDEX idx_votes_user    ON votes(user_id);                       -- "mis votos" / reversión
+CREATE INDEX idx_votes_created ON votes(created_at DESC, post_id, value); -- tops por período: votos de la ventana (ADR-17)
 CREATE INDEX idx_follows_followee ON follows(followee_id);              -- contador de seguidores
 CREATE INDEX idx_comments_post ON comments(post_id, created_at);         -- hilo de respuestas
 CREATE INDEX idx_comments_author ON comments(author_id, created_at DESC, id DESC); -- comentarios del perfil y su conteo
 CREATE INDEX idx_saved_user ON saved_posts(user_id, created_at DESC);   -- pestaña guardados
+CREATE INDEX idx_saved_created ON saved_posts(created_at DESC, post_id); -- tops de favoritos por período (ADR-17)
 CREATE INDEX idx_hidden_user ON hidden_posts(user_id, created_at DESC); -- pestaña ocultos y filtros
 ```
 

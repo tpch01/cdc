@@ -55,6 +55,11 @@ func TestTopsPage(t *testing.T) {
 	if strings.Index(html, "el más puntudo") > strings.Index(html, "el menos puntudo") {
 		t.Fatal("tops debería ordenar por puntos desc")
 	}
+	for _, want := range []string{`href="/tops?periodo=semana"`, "estadísticas", "top usuarios"} {
+		if !strings.Contains(html, want) {
+			t.Fatalf("tops debería mostrar %q (período + rail del sitio); body: %.300s", want, html)
+		}
+	}
 }
 
 func TestCommunitiesPage(t *testing.T) {
