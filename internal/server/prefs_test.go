@@ -29,6 +29,68 @@ func postPath(id uint) string {
 	return "/posts/" + strconv.FormatUint(uint64(id), 10)
 }
 
+func TestPrefsTabsPerSection(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	u := models.User{Username: "temero", PasswordHash: mustHash(t, "clave12345"), Bio: "hola", CreatedAt: models.Now()}
+	if err := gdb.Create(&u).Error; err != nil {
+		t.Fatal(err)
+	}
+	loginAs(t, c, ts, "temero", "clave12345")
+
+	cases := []struct {
+		tab     string
+		want    []string
+		notWant []string
+	}{
+		{"apariencia", []string{"paleta", "densidad"}, []string{"posts por página", "guardar bio"}},
+		{"lectura", []string{"posts por página", "precargar la cita"}, []string{"paleta", "guardar bio"}},
+		{"cuenta", []string{"guardar bio", "descargar mis datos"}, []string{"paleta", "guardar avisos"}},
+		{"avisos", []string{"guardar avisos"}, []string{"paleta", "guardar bio"}},
+		{"privacidad", []string{"guardar privacidad", "bloqueados"}, []string{"paleta", "guardar avisos"}},
+	}
+	for _, tc := range cases {
+		html := getBody(t, c, ts+"/settings?tab="+tc.tab)
+		for _, want := range tc.want {
+			if !strings.Contains(html, want) {
+				t.Fatalf("tab %s debería mostrar %q", tc.tab, want)
+			}
+		}
+		for _, bad := range tc.notWant {
+			if strings.Contains(html, bad) {
+				t.Fatalf("tab %s no debería mostrar %q", tc.tab, bad)
+			}
+		}
+	}
+
+	res, err := c.Get(ts + "/settings?tab=inventada")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusNotFound {
+		t.Fatalf("una tab inexistente debería dar 404, status=%d", res.StatusCode)
+	}
+}
+
+func TestPrefsPartialSaveKeepsOtherTabs(t *testing.T) {
+	s, _ := newTestServer(t)
+	c, ts := newClient(t, s)
+
+	// Cada tab guarda solo lo suyo: lo que no viaja no se toca.
+	prefsPost(t, c, ts, url.Values{"densidad": {"compacta"}})
+	prefsPost(t, c, ts, url.Values{"por_pagina": {"30"}})
+
+	html := getBody(t, c, ts+"/settings?tab=apariencia")
+	if !strings.Contains(html, `data-densidad="compacta"`) {
+		t.Fatal("la densidad guardada desde apariencia debería persistir")
+	}
+	html = getBody(t, c, ts+"/settings?tab=lectura")
+	if !strings.Contains(html, `"por_pagina" value="30" checked`) {
+		t.Fatal("el tamaño de página guardado desde lectura debería persistir")
+	}
+}
+
 func TestPrefsDefaultsInHTML(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)

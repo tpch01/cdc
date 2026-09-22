@@ -120,7 +120,7 @@ func (s *Server) handleUserBlock(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Header.Get("HX-Request") != "true" {
-		http.Redirect(w, r, "/settings#bloqueados", http.StatusSeeOther)
+		http.Redirect(w, r, "/settings?tab="+settingsTabPrivacidad+"#bloqueados", http.StatusSeeOther)
 		return
 	}
 	s.renderPartial(w, r, "block_button", blockButtonData{
