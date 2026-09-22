@@ -36,10 +36,6 @@ func (s *Server) handleCommentCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	content := strings.TrimSpace(r.FormValue("content"))
-	if content == "" || len([]rune(content)) > maxCommentLen {
-		http.Error(w, "comentario inválido", http.StatusUnprocessableEntity)
-		return
-	}
 	var (
 		parentID *uint
 		parent   models.Comment
@@ -47,11 +43,15 @@ func (s *Server) handleCommentCreate(w http.ResponseWriter, r *http.Request) {
 	if pid := r.FormValue("parent_id"); pid != "" {
 		v, err := strconv.ParseUint(pid, 10, 64)
 		if err != nil {
-			http.Error(w, "respuesta inválida", http.StatusUnprocessableEntity)
+			s.renderPost(w, r, uint(id), commentDraft{
+				Err: "la respuesta apunta a un comentario inexistente", Content: content,
+			}, http.StatusUnprocessableEntity)
 			return
 		}
 		if err := s.db.Where("id = ? AND post_id = ?", v, id).First(&parent).Error; err != nil {
-			http.Error(w, "respuesta inválida", http.StatusUnprocessableEntity)
+			s.renderPost(w, r, uint(id), commentDraft{
+				Err: "la respuesta apunta a un comentario inexistente", Content: content,
+			}, http.StatusUnprocessableEntity)
 			return
 		}
 		if blocked, err := blockedBetween(s.db, user.ID, parent.AuthorID); err != nil {
@@ -63,6 +63,20 @@ func (s *Server) handleCommentCreate(w http.ResponseWriter, r *http.Request) {
 		}
 		p := uint(v)
 		parentID = &p
+	}
+	// El error vuelve a la página del post con el formulario completo, no como
+	// texto plano: el usuario no pierde el hilo ni lo tipeado.
+	if content == "" {
+		s.renderPost(w, r, uint(id), commentDraft{
+			Err: "el comentario no puede estar vacío", ParentID: uintOf(parentID), Content: content,
+		}, http.StatusUnprocessableEntity)
+		return
+	}
+	if len([]rune(content)) > maxCommentLen {
+		s.renderPost(w, r, uint(id), commentDraft{
+			Err: "el comentario supera los 1.000 caracteres", ParentID: uintOf(parentID), Content: content,
+		}, http.StatusUnprocessableEntity)
+		return
 	}
 	cm := models.Comment{
 		PostID: uint(id), AuthorID: user.ID, ParentID: parentID,

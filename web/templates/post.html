@@ -42,6 +42,7 @@
   {{if .ParentID}}<input type="hidden" name="parent_id" value="{{.ParentID}}">
   <p class="meta mb-1">respondiendo al comentario No.{{.ParentID}}</p>{{end}}
   <textarea name="content" rows="4" maxlength="1000" placeholder="responder…" class="field mb-1">{{.Quote}}</textarea>
+  {{if .CommentErr}}<p class="form-error mb-1">{{.CommentErr}}</p>{{end}}
   <div class="flex justify-between items-center font-mono text-xs">
     <span>máximo 1.000 caracteres · usá &gt;&gt;número para citar</span>
     <button class="btn btn-primary">responder</button>

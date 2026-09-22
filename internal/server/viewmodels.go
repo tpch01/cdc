@@ -127,6 +127,14 @@ type CommentNode struct {
 	Children       []*CommentNode
 }
 
+// commentDraft conserva el comentario rechazado cuando el POST falla: el
+// detalle vuelve con el error, el padre y el texto tipeado (422).
+type commentDraft struct {
+	Err      string
+	ParentID uint
+	Content  string
+}
+
 type PostData struct {
 	Page
 	Post         PostView
@@ -134,6 +142,7 @@ type PostData struct {
 	Tree         []*CommentNode
 	ParentID     uint
 	Quote        string
+	CommentErr   string
 }
 
 type AuthData struct {
