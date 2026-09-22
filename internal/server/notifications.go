@@ -183,23 +183,23 @@ func (s *Server) notificationsPage(userID uint, page, limit int) ([]Notification
 		}
 		switch n.Kind {
 		case models.NotifyPostVote:
+			v.Text = "votó tu post"
 			if p, ok := posts[uintOf(n.PostID)]; ok {
-				v.Text = "votó tu post"
 				v.Target = postLabel(p)
 				v.URL = postURL(p.ID)
 			}
 		case models.NotifyCommentVote:
+			v.Text = "votó tu comentario"
 			if c, ok := comments[uintOf(n.CommentID)]; ok {
-				v.Text = "votó tu comentario"
 				v.Target = preview(c.Content, 60)
 				v.URL = commentURL(c)
 			}
 		case models.NotifyComment, models.NotifyReply:
+			v.Text = "comentó tu post"
+			if n.Kind == models.NotifyReply {
+				v.Text = "respondió tu comentario"
+			}
 			if c, ok := comments[uintOf(n.CommentID)]; ok {
-				v.Text = "comentó tu post"
-				if n.Kind == models.NotifyReply {
-					v.Text = "respondió tu comentario"
-				}
 				v.Target = preview(c.Content, 60)
 				v.URL = commentURL(c)
 			}
@@ -207,8 +207,10 @@ func (s *Server) notificationsPage(userID uint, page, limit int) ([]Notification
 			v.Text = "te empezó a seguir"
 			v.URL = "/u/" + actors[n.ActorID].Username
 		}
+		// Destino irresoluble (post o comentario borrado): el aviso se muestra
+		// sin enlace para que la página coincida con el total del pager.
 		if v.URL == "" {
-			continue // destino sin resolver: no hay nada para mostrar
+			v.Target = ""
 		}
 		out = append(out, v)
 	}
