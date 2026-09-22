@@ -3,11 +3,14 @@ package server
 import (
 	"compress/gzip"
 	"context"
+	"errors"
 	"log"
 	"net/http"
 	"runtime/debug"
 	"strings"
 	"time"
+
+	"gorm.io/gorm"
 
 	"cdc/internal/auth"
 	"cdc/internal/models"
@@ -123,8 +126,19 @@ func (s *Server) withSession(next http.Handler) http.Handler {
 		if c, err := r.Cookie(auth.CookieName); err == nil {
 			if sess, ok := auth.VerifySession(s.secret, c.Value); ok {
 				var u models.User
-				if err := s.db.First(&u, sess.UserID).Error; err == nil && u.SessionVersion == sess.Version {
-					user = &u
+				switch err := s.db.First(&u, sess.UserID).Error; {
+				case err == nil:
+					if u.SessionVersion == sess.Version {
+						user = &u
+					}
+				case errors.Is(err, gorm.ErrRecordNotFound):
+					// Usuario borrado o sesión vieja: sigue como anónimo.
+				default:
+					// Un fallo de la base no es una sesión inválida: sin esto,
+					// un error transitorio deslogueaba en silencio.
+					log.Printf("sesión: leer usuario %d: %v", sess.UserID, err)
+					s.serverError(w, r, err)
+					return
 				}
 			}
 		}
