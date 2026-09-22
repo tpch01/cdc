@@ -15,7 +15,7 @@ import (
 var pages = []string{
 	"feed", "login", "register", "post", "profile", "community", "search",
 	"error", "popular", "communities", "bienvenida", "faq", "reglas", "soporte",
-	"acerca", "legal", "noticias", "blog", "settings",
+	"acerca", "legal", "noticias", "blog", "settings", "notifications",
 }
 
 func newTemplates() (map[string]*template.Template, error) {

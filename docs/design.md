@@ -123,7 +123,7 @@ Cada página elige uno de tres esqueletos (`Page.Layout`, aplicado en `base.html
 
 | Layout | Estructura | Páginas |
 |---|---|---|
-| `tablon` | rail tuyo + main + rail del sitio | feed, comunidad, post, `/comunidades`, `/popular`, perfil, buscar |
+| `tablon` | rail tuyo + main + rail del sitio | feed, comunidad, post, `/comunidades`, `/popular`, perfil, buscar, notificaciones |
 | `documento` | columna centrada (`max-w-3xl`), sin rails | bienvenida, faq, reglas, soporte, acerca, legal, noticias, blog, ajustes |
 | `auth` | sin rails, con aside propio | login, registro, errores |
 
@@ -141,7 +141,7 @@ El main tiene el mismo ancho en todas las vistas del tablón y los rails caen de
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│ cdc.  Posts Comunidades Popular  [buscar…_______]    [ajustes] @yo     │ ← sticky
+│ cdc.  Posts Comunidades Popular  [buscar…_______] [ajustes] [🔔 3]       │ ← sticky
 ├──────────────────────────────────────────────────────────────────────┤
 │ …                                                                    │
 ├──────────────────────────────────────────────────────────────────────┤
@@ -252,6 +252,19 @@ COMUNIDADES                   4 comunidades                          ┌ estadí
 - Tres vistas con tabs: **todos** (alfabético), **popular** (más visitas de la semana) y **recomendadas** (último comentario; las comunidades sin posts quedan afuera).
 - **crear comunidad** vive en un `details` de la cabecera, que se abre solo con el form cuando hay un error de validación (solo con sesión; los anónimos entran desde el rail).
 - Las visitas son un contador agregado por día (`community_visits`), sin cookies ni datos de usuario: una vista de `/c/{slug}` suma una visita del día.
+
+### Notificaciones (`/notificaciones`)
+
+```
+NOTIFICACIONES                                        ┌ estadísticas ──┐
+────────────────────────────────────────────────      │ miembros/posts │
+ ▣ @tecla votó tu post  Índices y WAL: lo que aprendí ├ top usuarios ──┤
+ ▣ @gato comentó tu post  Dormí 18 horas…        hace 2 h            ├ comunidades ───┤
+ ▣ @retro te empezó a seguir                                        └────────────────┘
+```
+
+- Solo para sesión iniciada (un anónimo va a `/login`).
+- Los avisos se generan en las mismas transacciones que el voto a favor, el comentario nuevo (al autor del post y, si es respuesta, al autor del comentario) y el follow; nunca para uno mismo. Abrir la página los marca leídos y el badge del header (contador de no leídos) desaparece.
 
 ### Perfil (`/u/{username}`)
 

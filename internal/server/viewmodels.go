@@ -60,6 +60,8 @@ type VisitedPost struct {
 
 type Sidebar struct {
 	MePoints       int64
+	UnreadNotes    int64
+	UnreadMessages int64
 	FollowingUsers []models.User
 	MyCommunities  []models.Community
 	Suggestions    []models.User
@@ -204,6 +206,22 @@ type ProfileData struct {
 	Pagination Pagination
 	IsSelf     bool
 	Following  bool
+}
+
+type NotificationView struct {
+	ID            uint
+	ActorUsername string
+	ActorPoints   int64
+	Text          string
+	Target        string
+	URL           string
+	CreatedAt     int64
+}
+
+type NotificationsData struct {
+	Page
+	Items      []NotificationView
+	Pagination Pagination
 }
 
 type PopularData struct {

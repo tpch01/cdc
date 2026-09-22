@@ -89,6 +89,30 @@ type SavedPost struct {
 	CreatedAt int64 `gorm:"not null"`
 }
 
+// NotificationKind distingue el motivo del aviso.
+type NotificationKind string
+
+const (
+	NotifyPostVote    NotificationKind = "post_vote"
+	NotifyCommentVote NotificationKind = "comment_vote"
+	NotifyComment     NotificationKind = "comment"
+	NotifyReply       NotificationKind = "reply"
+	NotifyFollow      NotificationKind = "follow"
+)
+
+// Notification es un aviso para el autor de un post/comentario o para un
+// usuario seguido; nunca se genera para uno mismo.
+type Notification struct {
+	ID        uint             `gorm:"primaryKey"`
+	UserID    uint             `gorm:"not null"`
+	ActorID   uint             `gorm:"not null"`
+	Kind      NotificationKind `gorm:"not null;size:20"`
+	PostID    *uint
+	CommentID *uint
+	CreatedAt int64 `gorm:"not null"`
+	ReadAt    *int64
+}
+
 type HiddenPost struct {
 	UserID    uint  `gorm:"primaryKey"`
 	PostID    uint  `gorm:"primaryKey"`

@@ -103,6 +103,17 @@ CREATE TABLE hidden_posts (
     PRIMARY KEY (user_id, post_id)                -- oculto por usuario
 );
 
+CREATE TABLE notifications (
+    id         INTEGER PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    actor_id   INTEGER NOT NULL,
+    kind       TEXT    NOT NULL,                  -- post_vote|comment_vote|comment|reply|follow
+    post_id    INTEGER,
+    comment_id INTEGER,
+    created_at INTEGER NOT NULL,
+    read_at    INTEGER
+);
+
 CREATE TABLE community_visits (
     community_id INTEGER NOT NULL REFERENCES communities(id) ON DELETE CASCADE,
     day          TEXT    NOT NULL,                -- YYYY-MM-DD (hora local)
@@ -117,6 +128,7 @@ Notas:
 - `votes` y `comment_votes` con PK compuesta: votar dos veces = toggle a nivel de lógica de negocio.
 - `users.last_seen` (no listado arriba por brevedad) guarda la última actividad; alimenta el contador de online con ventana de 5 minutos.
 - Los `ON DELETE CASCADE` hacen que borrar un usuario limpie sus posts/votos/follows/comentarios.
+- `notifications` se crea en las transacciones de voto a favor, comentario y follow; `markNotificationsRead` marca todo al abrir la página y el badge del header cuenta las no leídas con el índice parcial.
 - `community_visits` es un contador por día: `registerCommunityVisit` hace un UPSERT (`visits + 1`) en cada vista de `/c/{slug}` y `communityWeeklyVisits` suma los últimos 7 días. Nunca guarda quién visitó (ADR-22).
 
 ## 3. Índices
@@ -137,6 +149,8 @@ CREATE INDEX idx_saved_user ON saved_posts(user_id, created_at DESC);   -- pesta
 CREATE INDEX idx_saved_created ON saved_posts(created_at DESC, post_id); -- perfil: pestaña de guardados (ADR-11)
 CREATE INDEX idx_hidden_user ON hidden_posts(user_id, created_at DESC); -- pestaña ocultos y filtros
 CREATE INDEX idx_community_visits_day ON community_visits(day, community_id); -- popular semanal de /comunidades
+CREATE INDEX idx_notifications_user ON notifications(user_id, created_at DESC, id DESC); -- listado de avisos
+CREATE INDEX idx_notifications_unread ON notifications(user_id) WHERE read_at IS NULL; -- badge de no leídos
 ```
 
 **Decisión documentada (ADR-8):** NO hay `idx_follows_follower`: la PK compuesta `(follower_id, followee_id)` ya cubre las búsquedas por `follower_id` como covering index (verificado con EXPLAIN QUERY PLAN — el feed "siguiendo" usa `SEARCH follows USING COVERING INDEX sqlite_autoindex_follows_1`). Igual razonamiento aplica a `community_follows`: la PK `(user_id, community_id)` cubre "mis comunidades".
