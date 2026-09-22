@@ -24,6 +24,8 @@ type Server struct {
 	searchLimit  *ipLimiter
 	messageLimit *ipLimiter
 	accountLimit *ipLimiter
+	contentLimit *ipLimiter
+	actionLimit  *ipLimiter
 	trustProxy   bool
 	baseURL      string
 }
@@ -48,6 +50,8 @@ func NewServer(gdb *gorm.DB, secret []byte, opts Options) *Server {
 		searchLimit:  newIPLimiter(searchLimitMax, searchLimitWindow),
 		messageLimit: newIPLimiter(messageLimitMax, messageLimitWindow),
 		accountLimit: newIPLimiter(accountLimitMax, accountLimitWindow),
+		contentLimit: newIPLimiter(contentLimitMax, contentLimitWindow),
+		actionLimit:  newIPLimiter(actionLimitMax, actionLimitWindow),
 		trustProxy:   opts.TrustProxy,
 		baseURL:      strings.TrimRight(opts.BaseURL, "/"),
 	}
@@ -80,21 +84,21 @@ func NewServer(gdb *gorm.DB, secret []byte, opts Options) *Server {
 	mux.HandleFunc("POST /settings/avisos", s.handleSettingsNotifications)
 	mux.HandleFunc("POST /settings/privacidad", s.handleSettingsPrivacy)
 	mux.HandleFunc("GET /settings/datos", s.handleSettingsExport)
-	mux.HandleFunc("POST /posts", s.handlePostCreate)
+	mux.HandleFunc("POST /posts", s.withContentRateLimit(s.handlePostCreate))
 	mux.HandleFunc("GET /posts/{id}", s.handlePost)
-	mux.HandleFunc("POST /posts/{id}/vote", s.handlePostVote)
-	mux.HandleFunc("POST /posts/{id}/save", s.handlePostSave)
-	mux.HandleFunc("POST /posts/{id}/hide", s.handlePostHide)
-	mux.HandleFunc("POST /posts/{id}/comments", s.handleCommentCreate)
-	mux.HandleFunc("POST /comments/{id}/vote", s.handleCommentVote)
+	mux.HandleFunc("POST /posts/{id}/vote", s.withActionRateLimit(s.handlePostVote))
+	mux.HandleFunc("POST /posts/{id}/save", s.withActionRateLimit(s.handlePostSave))
+	mux.HandleFunc("POST /posts/{id}/hide", s.withActionRateLimit(s.handlePostHide))
+	mux.HandleFunc("POST /posts/{id}/comments", s.withContentRateLimit(s.handleCommentCreate))
+	mux.HandleFunc("POST /comments/{id}/vote", s.withActionRateLimit(s.handleCommentVote))
 	mux.HandleFunc("GET /u/{username}", s.handleProfile)
 	mux.HandleFunc("GET /users/{username}", s.handleProfile)
-	mux.HandleFunc("POST /u/{username}/follow", s.handleUserFollow)
-	mux.HandleFunc("POST /users/{username}/follow", s.handleUserFollow)
-	mux.HandleFunc("POST /u/{username}/block", s.handleUserBlock)
-	mux.HandleFunc("POST /users/{username}/block", s.handleUserBlock)
+	mux.HandleFunc("POST /u/{username}/follow", s.withActionRateLimit(s.handleUserFollow))
+	mux.HandleFunc("POST /users/{username}/follow", s.withActionRateLimit(s.handleUserFollow))
+	mux.HandleFunc("POST /u/{username}/block", s.withActionRateLimit(s.handleUserBlock))
+	mux.HandleFunc("POST /users/{username}/block", s.withActionRateLimit(s.handleUserBlock))
 	mux.HandleFunc("GET /c/{slug}", s.handleCommunity)
-	mux.HandleFunc("POST /c/{slug}/follow", s.handleCommunityFollow)
+	mux.HandleFunc("POST /c/{slug}/follow", s.withActionRateLimit(s.handleCommunityFollow))
 	mux.HandleFunc("GET /avatars/{username}", s.handleAvatar)
 	mux.HandleFunc("GET /covers/{id}", s.handleCover)
 	mux.HandleFunc("GET /robots.txt", s.handleRobots)
