@@ -8,7 +8,12 @@
         <a href="/u/{{.Peer}}" class="btn ml-auto">ver perfil</a>
       </div>
     </div>
-    {{if .Pagination.PrevURL}}<p class="meta mb-0"><a href="{{.Pagination.PrevURL}}">« ver mensajes anteriores</a></p>{{end}}
+    {{if or .Pagination.PrevURL .Pagination.NextURL}}
+    <p class="meta mb-0 flex justify-between">
+      <span>{{if .Pagination.NextURL}}<a href="{{.Pagination.NextURL}}">« ver mensajes anteriores</a>{{end}}</span>
+      <span>{{if .Pagination.PrevURL}}<a href="{{.Pagination.PrevURL}}">ver mensajes más nuevos »</a>{{end}}</span>
+    </p>
+    {{end}}
     <div class="space-y-2">
       {{range .Items}}
       <article class="comment{{if .FromMe}} ml-8{{end}}">
