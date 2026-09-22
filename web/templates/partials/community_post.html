@@ -17,7 +17,7 @@
         <span class="text-tinta/70">{{num $t.CommentCount}} {{plural $t.CommentCount "comentario" "comentarios"}}</span>
         {{if $.User}}
         <span class="ml-auto flex items-center gap-1">
-          <form class="inline">
+          <form class="inline" method="post" action="/posts/{{$t.ID}}/save">
             <input type="hidden" name="csrf" value="{{$.CSRF}}">
             {{template "save_button" dict "PostID" $t.ID "Saved" $t.Saved}}
           </form>

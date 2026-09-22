@@ -10,12 +10,12 @@
       {{template "vote" dict "Post" .Post "CSRF" .CSRF "Me" (not (eq .User nil))}}
       {{if .User}}
       <span class="text-tinta/40">·</span>
-      <form class="inline">
+      <form class="inline" method="post" action="/posts/{{.Post.ID}}/save">
         <input type="hidden" name="csrf" value="{{.CSRF}}">
         {{template "save_button" dict "PostID" .Post.ID "Saved" .Post.Saved}}
       </form>
       <span class="text-tinta/40">·</span>
-      <form class="inline">
+      <form class="inline" method="post" action="/posts/{{.Post.ID}}/hide">
         <input type="hidden" name="csrf" value="{{.CSRF}}">
         {{template "hide_button" dict "PostID" .Post.ID "Hidden" .Post.Hidden}}
       </form>
