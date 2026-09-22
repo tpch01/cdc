@@ -3,6 +3,7 @@ package server
 import (
 	"errors"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -35,6 +36,12 @@ func (s *Server) handlePostSave(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		s.serverError(w, r, err)
+		return
+	}
+	// Sin HTMX el formulario clásico vuelve a la página de origen: un POST
+	// normal no debe terminar mostrando un fragmento suelto.
+	if r.Header.Get("HX-Request") != "true" {
+		redirectBack(w, r, postURL(postID))
 		return
 	}
 	if target := r.Header.Get("HX-Target"); isRowTarget(target) {
@@ -71,6 +78,12 @@ func (s *Server) handlePostHide(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	// Sin HTMX el formulario clásico vuelve a la página de origen: el post
+	// oculto desaparece del listado al recargar.
+	if r.Header.Get("HX-Request") != "true" {
+		redirectBack(w, r, postURL(postID))
+		return
+	}
 	// Si el target es la fila completa (post-N) htmx la elimina con
 	// outerHTML: el server responde vacío en vez del botón.
 	if target := r.Header.Get("HX-Target"); isRowTarget(target) {
@@ -79,6 +92,18 @@ func (s *Server) handlePostHide(w http.ResponseWriter, r *http.Request) {
 	}
 	data := postHideData{PostID: postID, Hidden: hidden}
 	s.renderPartial(w, r, "hide_button", data, http.StatusOK)
+}
+
+// redirectBack vuelve a la página de origen si el referer es del mismo host
+// (sin abrir redirects externos); si no, al fallback.
+func redirectBack(w http.ResponseWriter, r *http.Request, fallback string) {
+	target := fallback
+	if ref := r.Referer(); ref != "" {
+		if u, err := url.Parse(ref); err == nil && (u.Host == "" || u.Host == r.Host) && u.Path != "" {
+			target = u.RequestURI()
+		}
+	}
+	http.Redirect(w, r, target, http.StatusSeeOther)
 }
 
 // togglePostTx valida que el post exista (y no sea de un usuario bloqueado) y

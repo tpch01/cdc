@@ -65,6 +65,49 @@ func TestSaveToggle(t *testing.T) {
 	}
 }
 
+// Sin HTMX (formulario clásico) guardar y ocultar responden 303 de vuelta a
+// la página de origen en vez de devolver un fragmento suelto.
+func TestSaveWithoutHTMXRedirectsBack(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	au := seedUser(t, gdb, "autor")
+	id := seedPost(t, gdb, au, "short", "", "post clásico", 1, 0)
+	gdb.Create(&models.User{Username: "clasico", PasswordHash: mustHash(t, "clave12345"), CreatedAt: models.Now()})
+	token := loginAs(t, c, ts, "clasico", "clave12345")
+
+	post := func(path, referer string) (int, string) {
+		t.Helper()
+		req, err := stdhttp.NewRequest("POST", ts+path, strings.NewReader(url.Values{"csrf": {token}}.Encode()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		if referer != "" {
+			req.Header.Set("Referer", referer)
+		}
+		res, err := c.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res.StatusCode, res.Header.Get("Location")
+	}
+
+	if st, loc := post("/posts/"+itoa(id)+"/save", ts+"/"); st != stdhttp.StatusSeeOther || loc != "/" {
+		t.Fatalf("guardar sin htmx debería volver al origen: status=%d loc=%q", st, loc)
+	}
+	// Sin referer, el fallback es el detalle del post.
+	if st, loc := post("/posts/"+itoa(id)+"/hide", ""); st != stdhttp.StatusSeeOther || loc != "/posts/"+itoa(id) {
+		t.Fatalf("ocultar sin htmx debería caer en el post: status=%d loc=%q", st, loc)
+	}
+	var saved, hidden int64
+	gdb.Model(&models.SavedPost{}).Where("post_id = ?", id).Count(&saved)
+	gdb.Model(&models.HiddenPost{}).Where("post_id = ?", id).Count(&hidden)
+	if saved != 1 || hidden != 1 {
+		t.Fatalf("deberían haberse guardado y ocultado: saved=%d hidden=%d", saved, hidden)
+	}
+}
+
 func TestSaveMissingPost(t *testing.T) {
 	s, gdb := newTestServer(t)
 	c, ts := newClient(t, s)
