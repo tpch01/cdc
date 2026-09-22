@@ -8,7 +8,7 @@
     </div>
     <div class="mt-1 flex flex-wrap items-center gap-1">
       {{template "vote" dict "Post" .Post "CSRF" .CSRF "Me" (not (eq .User nil))}}
-      <span class="text-tinta/70">{{num .Post.CommentCount}} com</span>
+      <span class="text-tinta/70">{{num .Post.CommentCount}} {{plural .Post.CommentCount "comentario" "comentarios"}}</span>
       {{if .User}}
       <span class="ml-auto flex items-center gap-1">
         {{if eq .Ctx "saved"}}

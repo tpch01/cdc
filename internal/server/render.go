@@ -23,6 +23,7 @@ func newTemplates() (map[string]*template.Template, error) {
 		"relTime":   relTime,
 		"absTime":   absTime,
 		"dateOnly":  dateOnly,
+		"plural":    plural,
 		"num":       num,
 		"add":       func(a, b int) int { return a + b },
 		"avatar":    func(u string) string { return "/avatars/" + u + ".svg" },

@@ -27,7 +27,7 @@
         {{range .LastPosts}}
         <div class="community-post">
           <a href="/posts/{{.ID}}" class="font-bold no-underline">{{if eq .Kind "long"}}{{.Title}}{{else}}{{preview .Content 80}}{{end}}</a>
-          <div class="meta mt-0.5"><span class="{{rankClass .AuthorPoints}}">@{{.AuthorUsername}}</span>{{if .CommunitySlug}} · <a href="/c/{{.CommunitySlug}}" class="tag">#{{.CommunityName}}</a>{{end}} · {{num .CommentCount}} com · {{relTime .CreatedAt}}</div>
+          <div class="meta mt-0.5"><span class="{{rankClass .AuthorPoints}}">@{{.AuthorUsername}}</span>{{if .CommunitySlug}} · <a href="/c/{{.CommunitySlug}}" class="tag">#{{.CommunityName}}</a>{{end}} · {{num .CommentCount}} {{plural .CommentCount "comentario" "comentarios"}} · {{relTime .CreatedAt}}</div>
         </div>
         {{else}}<p class="empty border-0">todavía no hay posts</p>{{end}}
       </div>

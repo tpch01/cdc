@@ -17,7 +17,7 @@
       <li class="flex items-center gap-1">
         <span class="rank-num">{{add $i 1}}</span>
         <a href="/u/{{$u.Username}}" class="no-underline {{rankClass $u.Points}}">@{{$u.Username}}</a>
-        <span class="ml-auto">{{num $u.Points}} puntos</span>
+        <span class="ml-auto">{{num $u.Points}} {{plural $u.Points "punto" "puntos"}}</span>
       </li>
       {{end}}
     </ol>
