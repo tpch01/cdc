@@ -5,6 +5,7 @@ import (
 	"context"
 	"log"
 	"net/http"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -16,7 +17,7 @@ func (s *Server) withMiddleware(next http.Handler) http.Handler {
 	return chain(next,
 		s.withSecurityHeaders, // headers incluso en rechazos tempranos
 		withBodyLimit,
-		logger,        // loguea todo, incluidas las respuestas 4xx de CSRF/rate limit
+		s.logger,      // loguea todo con status, incluidas las respuestas 4xx de CSRF/rate limit
 		s.withRecover, // los panics de sesión/CSRF/gzip también dan 500
 		s.withGzip,
 		s.withSession,
@@ -70,11 +71,37 @@ func withBodyLimit(next http.Handler) http.Handler {
 	})
 }
 
-func logger(next http.Handler) http.Handler {
+// statusWriter recuerda el status para el access log: sin esto un 403 o un
+// 500 se ven igual que un 200 en los logs.
+type statusWriter struct {
+	http.ResponseWriter
+	status int
+}
+
+func (w *statusWriter) WriteHeader(code int) {
+	if w.status == 0 {
+		w.status = code
+	}
+	w.ResponseWriter.WriteHeader(code)
+}
+
+func (w *statusWriter) Write(b []byte) (int, error) {
+	if w.status == 0 {
+		w.status = http.StatusOK
+	}
+	return w.ResponseWriter.Write(b)
+}
+
+func (s *Server) logger(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
-		next.ServeHTTP(w, r)
-		log.Printf("%s %s %s", r.Method, r.URL.Path, time.Since(start))
+		sw := &statusWriter{ResponseWriter: w}
+		next.ServeHTTP(sw, r)
+		status := sw.status
+		if status == 0 {
+			status = http.StatusOK
+		}
+		log.Printf("%s %s %d %s %s", r.Method, r.URL.Path, status, time.Since(start), s.clientIP(r))
 	})
 }
 
@@ -82,8 +109,8 @@ func (s *Server) withRecover(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() {
 			if rec := recover(); rec != nil {
-				log.Printf("panic: %v", rec)
-				http.Error(w, "error interno", http.StatusInternalServerError)
+				log.Printf("panic: %v\n%s", rec, debug.Stack())
+				s.renderError(w, r, http.StatusInternalServerError, "algo salió mal")
 			}
 		}()
 		next.ServeHTTP(w, r)
