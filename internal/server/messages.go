@@ -38,21 +38,26 @@ func (s *Server) handleMessages(w http.ResponseWriter, r *http.Request) {
 }
 
 // conversations arma la bandeja: una fila por interlocutor con el último
-// mensaje y los no leídos (misma ventana SQL que lastComments).
+// mensaje y los no leídos (misma ventana SQL que lastComments). El interlocutor
+// sale de la clave de partición, no del autor del último mensaje: si el último
+// mensaje es propio, from_id es uno mismo y la fila mostraría el usuario
+// equivocado.
 func (s *Server) conversations(userID uint) ([]ConversationView, error) {
 	var rows []struct {
 		ID     uint
-		FromID uint
+		PeerID uint
 		Body   string
 	}
-	err := s.db.Raw(`SELECT id, from_id, body FROM (
-			SELECT m.id, m.from_id, m.body,
+	err := s.db.Raw(`SELECT id, peer_id, body FROM (
+			SELECT m.id,
+			       CASE WHEN m.from_id = ? THEN m.to_id ELSE m.from_id END AS peer_id,
+			       m.body,
 			       ROW_NUMBER() OVER (
 			           PARTITION BY CASE WHEN m.from_id = ? THEN m.to_id ELSE m.from_id END
 			           ORDER BY m.created_at DESC, m.id DESC
 			       ) AS rn
 			FROM messages m WHERE m.from_id = ? OR m.to_id = ?
-		) WHERE rn = 1 ORDER BY id DESC`, userID, userID, userID).Scan(&rows).Error
+		) WHERE rn = 1 ORDER BY id DESC`, userID, userID, userID, userID).Scan(&rows).Error
 	if err != nil {
 		return nil, err
 	}
@@ -61,7 +66,7 @@ func (s *Server) conversations(userID uint) ([]ConversationView, error) {
 	}
 	peerIDs := make([]uint, 0, len(rows))
 	for _, row := range rows {
-		peerIDs = append(peerIDs, row.FromID)
+		peerIDs = append(peerIDs, row.PeerID)
 	}
 	unread, err := s.unreadByPeer(userID)
 	if err != nil {
@@ -77,12 +82,12 @@ func (s *Server) conversations(userID uint) ([]ConversationView, error) {
 	}
 	out := make([]ConversationView, 0, len(rows))
 	for _, row := range rows {
-		peer := users[row.FromID]
+		peer := users[row.PeerID]
 		out = append(out, ConversationView{
 			PeerUsername: peer.Username,
-			PeerPoints:   points[row.FromID],
+			PeerPoints:   points[row.PeerID],
 			LastBody:     row.Body,
-			Unread:       unread[row.FromID],
+			Unread:       unread[row.PeerID],
 		})
 	}
 	return out, nil
