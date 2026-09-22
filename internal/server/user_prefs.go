@@ -1,8 +1,6 @@
 package server
 
 import (
-	"errors"
-
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
@@ -25,21 +23,21 @@ func defaultUserPrefs(uid uint) models.UserPrefs {
 }
 
 // userPrefs lee las preferencias del usuario; sin fila (o sin sesión) devuelve
-// los defaults.
+// los defaults. Usa Find y no First: un usuario sin fila es lo normal y no debe
+// ensuciar el log con "record not found".
 func userPrefs(db *gorm.DB, uid uint) (models.UserPrefs, error) {
 	p := defaultUserPrefs(uid)
 	if uid == 0 {
 		return p, nil
 	}
-	var row models.UserPrefs
-	err := db.First(&row, uid).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return p, nil
-	}
-	if err != nil {
+	var rows []models.UserPrefs
+	if err := db.Where("user_id = ?", uid).Limit(1).Find(&rows).Error; err != nil {
 		return p, err
 	}
-	return row, nil
+	if len(rows) == 0 {
+		return p, nil
+	}
+	return rows[0], nil
 }
 
 // saveUserPrefs guarda la fila completa (upsert): la primera vez la crea.
