@@ -107,8 +107,15 @@ func (s *Server) handlePost(w http.ResponseWriter, r *http.Request) {
 		s.notFound(w, r)
 		return
 	}
+	s.renderPost(w, r, uint(id), commentDraft{}, http.StatusOK)
+}
+
+// renderPost arma y renderiza el detalle. Con un borrador (comentario
+// rechazado) el formulario vuelve con el error y lo tipeado; en el alta normal
+// resuelve la cita de ?reply= y registra el post en "último visitado".
+func (s *Server) renderPost(w http.ResponseWriter, r *http.Request, id uint, draft commentDraft, status int) {
 	var post models.Post
-	if err := s.db.First(&post, uint(id)).Error; err != nil {
+	if err := s.db.First(&post, id).Error; err != nil {
 		s.notFound(w, r)
 		return
 	}
@@ -129,14 +136,14 @@ func (s *Server) handlePost(w http.ResponseWriter, r *http.Request) {
 	}
 	fp := enriched[0]
 	if uid != 0 {
-		hidden, err := s.hiddenForUser(uid, uint(id))
+		hidden, err := s.hiddenForUser(uid, id)
 		if err != nil {
 			s.serverError(w, r, err)
 			return
 		}
 		fp.Hidden = hidden
 	}
-	tree, err := s.commentsForPost(uint(id), uid)
+	tree, err := s.commentsForPost(id, uid)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -147,13 +154,20 @@ func (s *Server) handlePost(w http.ResponseWriter, r *http.Request) {
 		CommentCount: fp.CommentCount,
 		Tree:         tree,
 	}
-	if v := r.URL.Query().Get("reply"); v != "" {
-		if n, err := strconv.ParseUint(v, 10, 64); err == nil && n > 0 {
-			data.ParentID = uint(n)
-			// La cita automática es una preferencia de lectura: sin ella el
-			// comentario sigue siendo respuesta al mismo comentario.
-			if data.Prefs.Cita {
-				data.Quote = ">>" + v + "\n"
+	switch {
+	case draft.Err != "":
+		data.CommentErr = draft.Err
+		data.ParentID = draft.ParentID
+		data.Quote = draft.Content
+	default:
+		if v := r.URL.Query().Get("reply"); v != "" {
+			if n, err := strconv.ParseUint(v, 10, 64); err == nil && n > 0 {
+				data.ParentID = uint(n)
+				// La cita automática es una preferencia de lectura: sin ella el
+				// comentario sigue siendo respuesta al mismo comentario.
+				if data.Prefs.Cita {
+					data.Quote = ">>" + v + "\n"
+				}
 			}
 		}
 	}
@@ -163,8 +177,12 @@ func (s *Server) handlePost(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	pushRecent(w, r, uint(id))
-	s.render(w, r, "post", data, http.StatusOK)
+	// El post visitado se recuerda solo en el alta normal: un 422 no es una
+	// visita nueva.
+	if status == http.StatusOK {
+		pushRecent(w, r, id)
+	}
+	s.render(w, r, "post", data, status)
 }
 
 func postTitle(p PostView) string {
