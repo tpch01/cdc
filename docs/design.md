@@ -124,7 +124,7 @@ Cada página elige uno de tres esqueletos (`Page.Layout`, aplicado en `base.html
 | Layout | Estructura | Páginas |
 |---|---|---|
 | `tablon` | rail tuyo + main + rail del sitio | feed, comunidad, post, `/comunidades`, `/popular`, perfil, buscar, notificaciones, mensajes |
-| `documento` | columna centrada (`max-w-3xl`), sin rails | bienvenida, faq, reglas, soporte, acerca, legal, noticias, blog, ajustes |
+| `documento` | columna centrada (`max-w-3xl`), sin rails; para anónimos cierra con el card de la invitación | bienvenida, faq, reglas, soporte, acerca, legal, noticias, blog, ajustes |
 | `auth` | sin rails, con aside propio | login, registro, errores |
 
 El main tiene el mismo ancho en todas las vistas del tablón y los rails caen después del contenido en mobile. `TestPageLayouts` verifica que cada página siga en su layout.
@@ -167,7 +167,7 @@ El main tiene el mismo ancho en todas las vistas del tablón y los rails caen de
                                                                   [1] [2] [3] … »
 ```
 
-- **Rail izquierdo = tú** (logueado): perfil, siguiendo, mis comunidades, sugerencias. Anónimo: tarjeta "únete a cdc".
+- **Rail izquierdo = tú** (logueado): tarjeta con perfil, **mi perfil** y **salir**, después siguiendo, mis comunidades y sugerencias. Anónimo: tarjeta "únete a cdc" (también al pie de las páginas documento).
 - **Rail derecho = el sitio**: estadísticas, top usuarios, comunidades (top 8 por actividad) y **último visitado** (cookie de los últimos 5 posts).
 - Tabs del feed: **recientes · destacados · activos** (+ siguiendo con sesión). `activos` ordena por último comentario (bump).
 - Bloques plegables con `<details open>`; listas capadas. En mobile los rails caen después del contenido (primero el del sitio, después el tuyo).

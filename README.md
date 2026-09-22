@@ -65,7 +65,7 @@ make run     # build + servir
 - **Comunidades** (`/c/{slug}`) con vista **Lista** (OP + últimos comentarios) y **Catálogo** de portadas
 - **/comunidades** como grilla de tarjetas con **todos · popular · recomendadas**: nombre, visitas de la semana, descripción y botón para unirse; **crear comunidad** (slug automático, rate limit) desde la cabecera
 - **Popular** (`/popular`): los posts ordenados por **recientes · más puntos · destacados (última semana) · mejores (más comentados)**, con paginación numerada (`/tops` redirige a `/popular`)
-- **Puntos y rangos** (Novato → Leyenda) por usuario; rails estilo Reddit (izquierda: tu perfil, siguiendo, comunidades; derecha: estadísticas, top usuarios, comunidades y **último visitado**)
+- **Puntos y rangos** (Novato → Leyenda) por usuario; rails estilo Reddit (izquierda: tu perfil con **mi perfil** y **salir**, siguiendo, comunidades; derecha: estadísticas, top usuarios, comunidades y **último visitado**); el header solo lleva navegación, ajustes, notificaciones y mensajes
 - **Paletas y modo oscuro**: `azul`/`yotsuba`/`verde`/`morado`/`burichan`/`rojo`/`rosa`/`gris`/`cafe`/`naranja`, cada una con su modo `auto/claro/oscuro` propio, en `/settings` (cookies `cdc_tema`/`cdc_theme`)
 - **Páginas de información**: `/bienvenida`, `/faq`, `/reglas`, `/soporte`, `/acerca`, `/legal`, `/noticias`, `/blog`, enlazadas desde el footer
 - Portadas y avatares SVG generados (sin imágenes), con cache de 24 h

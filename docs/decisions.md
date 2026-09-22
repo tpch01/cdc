@@ -256,3 +256,13 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 **Decisión:** Tabla `messages(from_id, to_id, body, created_at, read_at)` con índices para la bandeja (`(to_id, created_at DESC, id DESC)`), la conversación (`(from_id, to_id, created_at DESC, id DESC)`) y los no leídos (parcial `(to_id) WHERE read_at IS NULL`). `/mensajes` arma la bandeja con `ROW_NUMBER()` (último mensaje por interlocutor, como `lastComments`) y los no leídos por remitente; `/mensajes/{username}` lista la conversación paginada de 20, se lee del más viejo al más nuevo y marca los entrantes al abrirse (mismo criterio que las notificaciones y que `last_seen`). No hay auto-mensajes, el cuerpo está acotado a 1.000 caracteres y el POST tiene rate limit por IP (20/hora). El composer responde 303 (PRG).
 
 **Consecuencias:** Mensajería directa sin WebSockets ni polling: se ve lo que está en la base al abrir la página, sin avisos en vivo ni "escribiendo…". La bandeja no pagina (lista las conversaciones por último mensaje, acotada al volumen del sitio); si creciera, el siguiente paso es paginar por cursor. Marcar como leído en un GET es una escritura en una lectura, aceptada por el precedente de `last_seen`.
+
+## ADR-26: La sesión vive en el rail, no en el header
+
+**Estado:** aceptada
+
+**Contexto:** El header tenía `[ajustes] [@usuario] [salir]` y, para anónimos, `[ingresar] [registrarse]`, mientras el rail del usuario mostraba la misma identidad (`@usuario`, rango, puntos) y un `[mi perfil]` que llevaba al mismo lugar que `@usuario`: dos accesos duplicados a la cuenta en la misma pantalla. Además el header se estaba llenando con los avisos.
+
+**Decisión:** El header queda para navegación y estado: logo, secciones, buscador y `[ajustes] [notificaciones] [mensajes]` (con badge). El acceso a la cuenta vive en el rail del usuario: tarjeta con avatar, `@usuario`, rango y puntos, más `[mi perfil] [salir]`. Los anónimos no ven botones de sesión en el header: la invitación "únete a cdc" del rail es el único acceso y, para que las páginas `documento` (que no tienen rail) no queden sin puerta, el layout agrega ese mismo card al pie de la columna cuando no hay sesión.
+
+**Consecuencias:** Un solo lugar para la cuenta y un header más corto, que en mobile deja de apilar botones de sesión. A cambio, un anónimo en mobile ve la invitación al final del contenido (el header ya no la ofrece) y las páginas de información dependen del card al pie para no ser un callejón sin salida. Si en el futuro se agrega un menú de cuenta desplegable, el lugar natural sigue siendo el rail.

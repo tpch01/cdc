@@ -92,3 +92,44 @@ func TestPageLayouts(t *testing.T) {
 		t.Error("la 404 es layout auth: no debería tener asides")
 	}
 }
+
+// El header ya no repite el acceso a la cuenta (eso vive en el rail del
+// usuario): con sesión muestra ajustes y los avisos; sin sesión, solo ajustes.
+func TestHeaderSessionLinks(t *testing.T) {
+	s, gdb := newTestServer(t)
+	_, _, _, autor := loginUser(t, s, gdb, "autor")
+
+	anon, tsAnon := newClient(t, s)
+	anonHTML := getBody(t, anon, tsAnon+"/")
+	headerAnon := anonHTML[:strings.Index(anonHTML, "</header>")]
+	for _, bad := range []string{"ingresar", "registrarse", "salir", "notificaciones", "mensajes"} {
+		if strings.Contains(headerAnon, bad) {
+			t.Errorf("el header anónimo no debería mostrar %q", bad)
+		}
+	}
+	if !strings.Contains(headerAnon, "ajustes") {
+		t.Error("el header anónimo debería mostrar ajustes")
+	}
+	if !strings.Contains(anonHTML, "únete a cdc") {
+		t.Error("el anónimo debería tener la invitación del rail")
+	}
+	// Las páginas documento también ofrecen el acceso para anónimos.
+	if doc := getBody(t, anon, tsAnon+"/faq"); !strings.Contains(doc, "únete a cdc") {
+		t.Error("las páginas de info deberían ofrecer la invitación para anónimos")
+	}
+
+	c, ts := newClient(t, s)
+	loginAs(t, c, ts, "autor", "clave12345")
+	html := getBody(t, c, ts+"/")
+	header := html[:strings.Index(html, "</header>")]
+	if !strings.Contains(header, "notificaciones") || !strings.Contains(header, "mensajes") {
+		t.Error("el header con sesión debería mostrar avisos y mensajes")
+	}
+	if strings.Contains(header, "@autor") || strings.Contains(header, "salir") {
+		t.Error("el header no debería repetir el usuario ni el logout")
+	}
+	if !strings.Contains(html, "mi perfil") || !strings.Contains(html, `action="/logout"`) {
+		t.Error("el rail debería tener mi perfil y salir")
+	}
+	_ = autor
+}
