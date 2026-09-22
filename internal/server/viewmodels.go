@@ -51,6 +51,11 @@ type SettingsData struct {
 	Palettes       []string
 	PerPageOptions []int
 	FeedTabs       []string
+	// Bio es la bio enviada (vuelve al formulario si hay error).
+	Bio         string
+	ProfileErr  string
+	PasswordErr string
+	DeleteErr   string
 }
 
 type PostView struct {

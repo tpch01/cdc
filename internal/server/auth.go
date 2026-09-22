@@ -55,7 +55,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		s.renderLoginError(w, r)
 		return
 	}
-	s.setSession(w, r, u.ID)
+	s.setSession(w, r, u.ID, u.SessionVersion)
 	http.Redirect(
 		w, r,
 		"/",
@@ -114,7 +114,7 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	log.Printf("usuario registrado: %s", username)
-	s.setSession(w, r, u.ID)
+	s.setSession(w, r, u.ID, u.SessionVersion)
 	http.Redirect(
 		w, r,
 		"/",
@@ -123,10 +123,7 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
-	http.SetCookie(w, &http.Cookie{
-		Name: auth.CookieName, Value: "", Path: "/",
-		HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: -1,
-	})
+	s.clearSession(w)
 	http.Redirect(
 		w, r,
 		"/",
@@ -134,8 +131,16 @@ func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 	)
 }
 
-func (s *Server) setSession(w http.ResponseWriter, r *http.Request, userID uint) {
-	token, err := auth.SignSession(s.secret, userID, auth.SessionTTL)
+// clearSession borra la cookie de sesión (logout y borrado de cuenta).
+func (s *Server) clearSession(w http.ResponseWriter) {
+	http.SetCookie(w, &http.Cookie{
+		Name: auth.CookieName, Value: "", Path: "/",
+		HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: -1,
+	})
+}
+
+func (s *Server) setSession(w http.ResponseWriter, r *http.Request, userID uint, version int64) {
+	token, err := auth.SignSession(s.secret, userID, version, auth.SessionTTL)
 	if err != nil {
 		log.Printf("error firmando sesión: %v", err)
 		return

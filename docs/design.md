@@ -312,11 +312,22 @@ AJUSTES
 │ los últimos posts visitados viven en este navegador.      │
 │ [limpiar último visitado]                                 │
 └──────────────────────────────────────────────────────────┘
+┌ cuenta (solo con sesión) ────────────────────────────────┐
+│ @user · en cdc desde 14/09/2026                          │
+│ bio [______________________________________]             │
+│ [guardar bio]                                            │
+│ contraseña actual [______] nueva [______] repetir [___]  │
+│ [cambiar contraseña]  (cierra las demás sesiones)        │
+├ datos ───────────────────────────────────────────────────┤
+│ [descargar mis datos]                                    │
+│ borrar cuenta: escribí tu usuario [________] [borrar]    │
+└──────────────────────────────────────────────────────────┘
 ```
 
-- Layout `documento` para todos (con sesión o sin ella): las secciones de presentación funcionan anónimo y las de cuenta/avisos/privacidad aparecen solo con sesión.
-- Cada sección es un `<form>` que responde 303 a `/settings`; los valores se validan contra allowlist y caen al default si vienen manipulados.
-- Las preferencias de presentación son del dispositivo (cookies); la cuenta, avisos y privacidad viven en `user_prefs` (ADR-27).
+- Layout `documento` para todos (con sesión o sin ella): las secciones de presentación funcionan anónimo y las de cuenta aparecen solo con sesión.
+- Cada sección es un `<form>` que responde 303 a `/settings` (o 422 con el error en la misma página); los valores se validan contra allowlist y caen al default si vienen manipulados.
+- Las preferencias de presentación son del dispositivo (cookies); la cuenta, avisos y privacidad viven en la base (ADR-27).
+- **Cuenta**: la bio es el `users.bio` que ya se muestra en el perfil; cambiar la contraseña sube `session_version` y cierra las demás sesiones (ADR-28); borrar la cuenta pide escribir el usuario y elimina posts, comentarios, votos, follows, guardados, ocultos, avisos y mensajes en una transacción, ajustando los puntos denormalizados; la descarga es un JSON con lo que escribió el usuario.
 
 ### Perfil (`/u/{username}`)
 
@@ -348,6 +359,10 @@ overview → posts:        ▣ fila de post…                     12 puntos · 
 | Comentar | `POST /posts/{id}/comments` (con `parent_id` y `csrf`) | 303 al post |
 | Guardar preferencias | `POST /settings` (paleta, modo y preferencias de lectura; cada una con su allowlist) | 303 a `/settings` (cookies) — ADR-27 |
 | Limpiar historial | `POST /settings/historial` | 303 a `/settings`; borra `cdc_recent` |
+| Guardar bio | `POST /settings/perfil` (`bio` ≤ 200) | 303 a `/settings`; 422 con el error |
+| Cambiar contraseña | `POST /settings/password` (`actual`, `nueva`, `repetir`) | 303 a `/settings`; sube `session_version` (ADR-28) |
+| Borrar cuenta | `POST /settings/cuenta` (`confirmar` = usuario) | 303 a `/`; cascada en transacción y sesión cerrada |
+| Descargar datos | `GET /settings/datos` | JSON como adjunto (`cdc-{usuario}.json`) |
 | Buscar al tipear | `GET /buscar/sugerencias?q=…` (HTMX, debounce 250 ms) | partial `suggestions`: hasta 5 usuarios + 5 posts + "ver todos"; cuerpo vacío si la query tiene menos de 2 caracteres |
 | Paginar | `GET /?tab=…&pagina=N`, `GET /c/{slug}?pagina=N`, `GET /u/{u}?tab=…&pagina=N`, `GET /buscar?q=…&pagina=N` | página completa numerada |
 
