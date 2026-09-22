@@ -35,7 +35,10 @@ func (s *Server) handleUserFollow(w http.ResponseWriter, r *http.Request) {
 			func() *models.Follow {
 				return &models.Follow{FollowerID: user.ID, FolloweeID: target.ID, CreatedAt: models.Now()}
 			})
-		return err
+		if err != nil || !following {
+			return err
+		}
+		return notify(tx, target.ID, user.ID, models.NotifyFollow, nil, nil)
 	})
 	if err != nil {
 		s.serverError(w, r, err)

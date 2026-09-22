@@ -33,14 +33,16 @@ func (s *Server) handleCommentCreate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "comentario inválido", http.StatusUnprocessableEntity)
 		return
 	}
-	var parentID *uint
+	var (
+		parentID *uint
+		parent   models.Comment
+	)
 	if pid := r.FormValue("parent_id"); pid != "" {
 		v, err := strconv.ParseUint(pid, 10, 64)
 		if err != nil {
 			http.Error(w, "respuesta inválida", http.StatusUnprocessableEntity)
 			return
 		}
-		var parent models.Comment
 		if err := s.db.Where("id = ? AND post_id = ?", v, id).First(&parent).Error; err != nil {
 			http.Error(w, "respuesta inválida", http.StatusUnprocessableEntity)
 			return
@@ -52,11 +54,20 @@ func (s *Server) handleCommentCreate(w http.ResponseWriter, r *http.Request) {
 		PostID: uint(id), AuthorID: user.ID, ParentID: parentID,
 		Content: content, CreatedAt: models.Now(),
 	}
+	postID := uint(id)
 	err = s.db.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(&cm).Error; err != nil {
 			return err
 		}
-		return tx.Model(&models.Post{}).Where("id = ?", uint(id)).
+		if err := notify(tx, post.AuthorID, user.ID, models.NotifyComment, &postID, &cm.ID); err != nil {
+			return err
+		}
+		if parentID != nil && parent.AuthorID != post.AuthorID {
+			if err := notify(tx, parent.AuthorID, user.ID, models.NotifyReply, &postID, &cm.ID); err != nil {
+				return err
+			}
+		}
+		return tx.Model(&models.Post{}).Where("id = ?", postID).
 			UpdateColumn("last_comment_at", cm.CreatedAt).Error
 	})
 	if err != nil {

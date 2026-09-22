@@ -36,14 +36,19 @@ func (s *Server) handleCommentVote(w http.ResponseWriter, r *http.Request) {
 	commentID := uint(id)
 
 	var view voteView
+	var (
+		authorID uint
+		postID   uint
+	)
 	err = s.db.Transaction(func(tx *gorm.DB) error {
-		var n int64
-		if e := tx.Model(&models.Comment{}).Where("id = ?", commentID).Count(&n).Error; e != nil {
+		var cm models.Comment
+		if e := tx.Select("id, author_id, post_id").Where("id = ?", commentID).First(&cm).Error; e != nil {
+			if errors.Is(e, gorm.ErrRecordNotFound) {
+				return errCommentNotFound
+			}
 			return e
 		}
-		if n == 0 {
-			return errCommentNotFound
-		}
+		authorID, postID = cm.AuthorID, cm.PostID
 		remove, delta, e := toggleVote[models.CommentVote](tx,
 			"comment_id = ? AND user_id = ?", []any{commentID, user.ID},
 			func() *models.CommentVote {
@@ -57,6 +62,11 @@ func (s *Server) handleCommentVote(w http.ResponseWriter, r *http.Request) {
 		view.MyVote = value
 		if remove {
 			view.MyVote = 0
+		}
+		if !remove && value == 1 {
+			if e := notify(tx, authorID, user.ID, models.NotifyCommentVote, &postID, &commentID); e != nil {
+				return e
+			}
 		}
 		if e := tx.Model(&models.Comment{}).Where("id = ?", commentID).
 			UpdateColumn("points", gorm.Expr("points + ?", delta)).Error; e != nil {

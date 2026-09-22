@@ -79,14 +79,16 @@ func (s *Server) handlePostVote(w http.ResponseWriter, r *http.Request) {
 	postID := uint(id)
 
 	var view voteView
+	var authorID uint
 	err = s.db.Transaction(func(tx *gorm.DB) error {
-		var n int64
-		if e := tx.Model(&models.Post{}).Where("id = ?", postID).Count(&n).Error; e != nil {
+		var post models.Post
+		if e := tx.Select("id, author_id").Where("id = ?", postID).First(&post).Error; e != nil {
+			if errors.Is(e, gorm.ErrRecordNotFound) {
+				return errPostNotFound
+			}
 			return e
 		}
-		if n == 0 {
-			return errPostNotFound
-		}
+		authorID = post.AuthorID
 		remove, delta, e := toggleVote[models.Vote](tx,
 			"post_id = ? AND user_id = ?", []any{postID, user.ID},
 			func() *models.Vote {
@@ -100,6 +102,12 @@ func (s *Server) handlePostVote(w http.ResponseWriter, r *http.Request) {
 		view.MyVote = value
 		if remove {
 			view.MyVote = 0
+		}
+		// Solo el voto a favor avisa: el negativo no suma ruido al autor.
+		if !remove && value == 1 {
+			if e := notify(tx, authorID, user.ID, models.NotifyPostVote, &postID, nil); e != nil {
+				return e
+			}
 		}
 		if e := tx.Model(&models.Post{}).Where("id = ?", postID).
 			UpdateColumn("points", gorm.Expr("points + ?", delta)).Error; e != nil {

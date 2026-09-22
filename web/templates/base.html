@@ -35,6 +35,7 @@
     <nav class="ml-auto flex shrink-0 items-center gap-1 font-mono text-xs">
       <a href="/settings" class="btn">ajustes</a>
       {{if .User}}
+      <a href="/notificaciones" class="btn">notificaciones{{if .UnreadNotes}} <b>{{num .UnreadNotes}}</b>{{end}}</a>
       <a href="/u/{{.User.Username}}" class="btn">@{{.User.Username}}</a>
       <form method="post" action="/logout" class="inline">
         <input type="hidden" name="csrf" value="{{.CSRF}}">

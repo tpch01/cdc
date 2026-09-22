@@ -1,0 +1,29 @@
+{{define "content"}}
+<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
+  <div class="order-1 min-w-0 space-y-3 lg:order-none">
+    <div class="page-head">
+      <div class="page-head-bar">
+        <h1 class="page-head-title">notificaciones</h1>
+        <span class="meta">votos, comentarios y seguidores</span>
+      </div>
+    </div>
+    <div class="border border-borde bg-white">
+      {{range .Items}}
+      <div class="community-post">
+        <div class="flex flex-wrap items-center gap-2">
+          <img class="thumb" src="{{avatar .ActorUsername}}" width="20" height="20" alt="">
+          <a href="/u/{{.ActorUsername}}" class="no-underline {{rankClass .ActorPoints}}">@{{.ActorUsername}}</a>
+          <span>{{.Text}}</span>
+          {{if .Target}}<a href="{{.URL}}" class="min-w-0 truncate">{{.Target}}</a>{{end}}
+          <span class="meta ml-auto">{{relTime .CreatedAt}}</span>
+        </div>
+      </div>
+      {{else}}<p class="empty border-0">todavía no hay notificaciones</p>{{end}}
+    </div>
+    {{template "pager" .}}
+  </div>
+  <aside class="order-2 space-y-3 lg:order-none lg:sticky lg:top-14 lg:self-start">
+    {{template "rail_site" .}}
+  </aside>
+</div>
+{{end}}
