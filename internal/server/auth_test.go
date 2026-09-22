@@ -87,6 +87,7 @@ func TestRegisterValidation(t *testing.T) {
 		{"usuario con espacios", "nombre con espacios", "clave12345", stdhttp.StatusUnprocessableEntity},
 		{"usuario con símbolo", "tester!", "clave12345", stdhttp.StatusUnprocessableEntity},
 		{"clave corta", "tester", "corta", stdhttp.StatusUnprocessableEntity},
+		{"clave corta multibyte", "tester", "áéíó", stdhttp.StatusUnprocessableEntity},
 		{"registro válido", "Tester", "clave12345", stdhttp.StatusSeeOther},
 		{"usuario duplicado", "Tester", "clave12345", stdhttp.StatusUnprocessableEntity},
 	}

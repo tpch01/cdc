@@ -92,7 +92,12 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if perr := validateRegister(username, password, password2, s.db); perr != "" {
+	perr, err := validateRegister(username, password, password2, s.db)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	if perr != "" {
 		data.Error = perr
 		s.render(w, r, "register", data, http.StatusUnprocessableEntity)
 		return
@@ -104,12 +109,15 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 	}
 	u := models.User{Username: username, PasswordHash: hash, CreatedAt: models.Now()}
 	if err := s.db.Create(&u).Error; err != nil {
-		log.Printf("registrar %s: %v", username, err)
-		msg := "no se pudo crear el usuario"
-		if strings.Contains(err.Error(), "UNIQUE") {
-			msg = "ese usuario ya existe"
+		// La carrera entre el chequeo previo y el INSERT la resuelve el índice
+		// único: gorm.ErrDuplicatedKey no depende del texto del driver.
+		if errors.Is(err, gorm.ErrDuplicatedKey) {
+			data.Error = "ese usuario ya existe"
+			s.render(w, r, "register", data, http.StatusUnprocessableEntity)
+			return
 		}
-		data.Error = msg
+		log.Printf("registrar %s: %v", username, err)
+		data.Error = "no se pudo crear el usuario"
 		s.render(w, r, "register", data, http.StatusUnprocessableEntity)
 		return
 	}
@@ -153,20 +161,24 @@ func (s *Server) setSession(w http.ResponseWriter, r *http.Request, userID uint,
 	})
 }
 
-func validateRegister(username, password, password2 string, gdb *gorm.DB) string {
+func validateRegister(username, password, password2 string, gdb *gorm.DB) (string, error) {
 	if !usernameRe.MatchString(username) {
-		return "el usuario debe tener 3-20 caracteres: minúsculas, números y _"
+		return "el usuario debe tener 3-20 caracteres: minúsculas, números y _", nil
 	}
-	if len(password) < 8 {
-		return "la contraseña debe tener al menos 8 caracteres"
+	// En runas, como el cambio de contraseña: medir en bytes deja pasar
+	// "contraseñas" de 4 caracteres multibyte.
+	if len([]rune(password)) < 8 {
+		return "la contraseña debe tener al menos 8 caracteres", nil
 	}
 	if password != password2 {
-		return "las contraseñas no coinciden"
+		return "las contraseñas no coinciden", nil
 	}
 	var count int64
-	gdb.Model(&models.User{}).Where("username = ?", username).Count(&count)
-	if count > 0 {
-		return "ese usuario ya existe"
+	if err := gdb.Model(&models.User{}).Where("username = ?", username).Count(&count).Error; err != nil {
+		return "", err
 	}
-	return ""
+	if count > 0 {
+		return "ese usuario ya existe", nil
+	}
+	return "", nil
 }
