@@ -3,17 +3,17 @@
   <input type="hidden" name="csrf" value="{{.CSRF}}">
   <input type="hidden" name="community_id" value="{{.Community.ID}}">
   <div class="flex items-center gap-3 font-mono text-xs mb-2">
-    <input type="radio" name="kind" value="short" id="k-short" checked class="kind-radio sr-only">
+    <input type="radio" name="kind" value="short" id="k-short" {{if ne .Composer.Kind "long"}}checked{{end}} class="kind-radio sr-only">
     <label for="k-short" class="kind-option">corto</label>
-    <input type="radio" name="kind" value="long" id="k-long" class="kind-radio sr-only">
+    <input type="radio" name="kind" value="long" id="k-long" {{if eq .Composer.Kind "long"}}checked{{end}} class="kind-radio sr-only">
     <label for="k-long" class="kind-option">largo</label>
     <span class="text-tinta/60">publicando en <a href="/c/{{.Community.Slug}}" class="tag">#{{.Community.Name}}</a></span>
   </div>
   <div class="kind-long-fields space-y-1 mb-2">
-    <input name="title" maxlength="120" placeholder="título" class="field font-bold">
+    <input name="title" maxlength="120" placeholder="título" class="field font-bold" value="{{.Composer.Title}}">
   </div>
-  <textarea name="content" rows="3" maxlength="10000" placeholder="¿qué estás pensando?" class="field mb-1"></textarea>
-  {{if .ComposerErr}}<p class="form-error mb-1">{{.ComposerErr}}</p>{{end}}
+  <textarea name="content" rows="3" maxlength="10000" placeholder="¿qué estás pensando?" class="field mb-1">{{.Composer.Content}}</textarea>
+  {{if .Composer.Err}}<p class="form-error mb-1">{{.Composer.Err}}</p>{{end}}
   <div class="flex justify-between items-center font-mono text-xs">
     <span>corto: 300 / largo: 10.000 caracteres</span>
     <button class="btn btn-primary">publicar</button>

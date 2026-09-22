@@ -53,7 +53,12 @@ func (s *Server) handlePostCreate(w http.ResponseWriter, r *http.Request) {
 		perr = "tipo de post inválido"
 	}
 	if perr != "" {
-		s.renderCommunity(w, r, com.Slug, "lista", 1, perr, http.StatusUnprocessableEntity)
+		s.renderCommunity(w, r, com.Slug, "lista", 1, composerDraft{
+			Err:     perr,
+			Kind:    kind,
+			Title:   title,
+			Content: content,
+		}, http.StatusUnprocessableEntity)
 		return
 	}
 	// El título es solo de los largos: en los cortos se descarta aunque el

@@ -102,6 +102,40 @@ func TestPublishValidation(t *testing.T) {
 	}
 }
 
+// Un error de validación devuelve el composer con lo tipeado: kind, título y
+// contenido no se pierden.
+func TestPublishErrorKeepsDraft(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	gdb.Create(usermodel(t, "autor8", "clave12345"))
+	token := loginAs(t, c, ts, "autor8", "clave12345")
+	com := models.Community{Slug: "juegos", Name: "Juegos", CreatedAt: models.Now()}
+	if err := gdb.Create(&com).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	res, body := publishForm(c, ts, token, url.Values{
+		"kind": {"long"}, "title": {"título en borrador"},
+		"content": {strings.Repeat("x", 10001)}, "community_id": {itoa(com.ID)},
+	})
+	if res.StatusCode != stdhttp.StatusUnprocessableEntity {
+		t.Fatalf("se esperaba 422, status=%d", res.StatusCode)
+	}
+	html := string(body)
+	if !strings.Contains(html, `value="long" id="k-long" checked`) {
+		t.Errorf("el 422 debería conservar el kind largo; body: %.400s", html)
+	}
+	if !strings.Contains(html, `value="título en borrador"`) {
+		t.Errorf("el 422 debería conservar el título; body: %.400s", html)
+	}
+	if !strings.Contains(html, strings.Repeat("x", 10001)) {
+		t.Error("el 422 debería conservar el contenido")
+	}
+	if !strings.Contains(html, "supera los 10.000") {
+		t.Errorf("el 422 debería mostrar el motivo; body: %.400s", html)
+	}
+}
+
 func TestPublishRequiresLogin(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)

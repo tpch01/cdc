@@ -190,6 +190,15 @@ type CommunityPost struct {
 	LastComments []CommentPreview
 }
 
+// composerDraft conserva lo tipeado en el composer cuando la publicación
+// falla: en el 422 el usuario no pierde kind, título ni contenido.
+type composerDraft struct {
+	Err     string
+	Kind    string
+	Title   string
+	Content string
+}
+
 type CommunityData struct {
 	Page
 	Community       *models.Community
@@ -200,7 +209,7 @@ type CommunityData struct {
 	Posts           []CommunityPost
 	Pagination      Pagination
 	TopContributors []UserWithPoints
-	ComposerErr     string
+	Composer        composerDraft
 }
 
 type ProfileStats struct {

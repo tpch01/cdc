@@ -10,10 +10,10 @@ import (
 )
 
 func (s *Server) handleCommunity(w http.ResponseWriter, r *http.Request) {
-	s.renderCommunity(w, r, r.PathValue("slug"), r.URL.Query().Get("vista"), parsePage(r), "", http.StatusOK)
+	s.renderCommunity(w, r, r.PathValue("slug"), r.URL.Query().Get("vista"), parsePage(r), composerDraft{}, http.StatusOK)
 }
 
-func (s *Server) renderCommunity(w http.ResponseWriter, r *http.Request, slug, view string, page int, composerErr string, status int) {
+func (s *Server) renderCommunity(w http.ResponseWriter, r *http.Request, slug, view string, page int, composer composerDraft, status int) {
 	var com models.Community
 	if err := s.db.Where("slug = ?", slug).First(&com).Error; err != nil {
 		s.notFound(w, r)
@@ -84,7 +84,7 @@ func (s *Server) renderCommunity(w http.ResponseWriter, r *http.Request, slug, v
 		Posts:           views,
 		Pagination:      p,
 		TopContributors: contribs,
-		ComposerErr:     composerErr,
+		Composer:        composer,
 	}
 	data.Nav = "comunidades"
 	if err := s.siteSidebarData(r, &data.Page); err != nil {
