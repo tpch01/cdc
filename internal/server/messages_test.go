@@ -50,6 +50,29 @@ func TestMessagesSendAndConversation(t *testing.T) {
 	}
 }
 
+// La bandeja debe listar al interlocutor de la conversación aunque el último
+// mensaje lo haya mandado el propio usuario.
+func TestMessagesInboxUsesPeerWhenLastMessageIsMine(t *testing.T) {
+	s, gdb := newTestServer(t)
+	cA, ts, tokA, _ := loginUser(t, s, gdb, "ana")
+	cB, tsB, tokB, _ := loginUser(t, s, gdb, "beto")
+
+	if st := sendMessage(t, cA, ts, tokA, "beto", "hola beto"); st != stdhttp.StatusSeeOther {
+		t.Fatalf("ana: status=%d", st)
+	}
+	if st := sendMessage(t, cB, tsB, tokB, "ana", "hola ana"); st != stdhttp.StatusSeeOther {
+		t.Fatalf("beto: status=%d", st)
+	}
+
+	inbox := getBody(t, cB, tsB+"/mensajes")
+	if !strings.Contains(inbox, `href="/mensajes/ana"`) {
+		t.Fatalf("la bandeja de beto debería enlazar a /mensajes/ana; body: %.400s", inbox)
+	}
+	if strings.Contains(inbox, `href="/mensajes/beto"`) {
+		t.Fatalf("la bandeja no debería enlazar al propio usuario; body: %.400s", inbox)
+	}
+}
+
 func TestConversationShowsBothSides(t *testing.T) {
 	s, gdb := newTestServer(t)
 	cA, ts, tokA, _ := loginUser(t, s, gdb, "ana")
