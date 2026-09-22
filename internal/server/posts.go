@@ -14,14 +14,14 @@ const (
 	maxLongLen  = 10000
 )
 
-func (s *Server) handlePublish(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handlePostCreate(w http.ResponseWriter, r *http.Request) {
 	user := ctxUser(r)
 	if user == nil {
 		http.Error(w, "inicia sesión", http.StatusUnauthorized)
 		return
 	}
 	// Publicar es dentro de una comunidad (ADR-16): se resuelve primero para
-	// poder devolver cualquier error en el board.
+	// poder devolver cualquier error en la comunidad.
 	com, ok := s.communityFromForm(r.FormValue("community_id"))
 	if !ok {
 		s.renderError(w, r, http.StatusUnprocessableEntity, "para publicar elegí una comunidad")
@@ -96,7 +96,7 @@ func (s *Server) communityFromForm(cid string) (models.Community, bool) {
 	return com, true
 }
 
-func (s *Server) handlePostDetail(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handlePost(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseUint(r.PathValue("id"), 10, 64)
 	if err != nil {
 		s.notFound(w, r)
@@ -135,7 +135,7 @@ func (s *Server) handlePostDetail(w http.ResponseWriter, r *http.Request) {
 	}
 	if v := r.URL.Query().Get("reply"); v != "" {
 		if n, err := strconv.ParseUint(v, 10, 64); err == nil && n > 0 {
-			data.ReplyTo = uint(n)
+			data.ParentID = uint(n)
 			data.Quote = ">>" + v + "\n"
 		}
 	}
@@ -149,7 +149,7 @@ func (s *Server) handlePostDetail(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, "post", data, http.StatusOK)
 }
 
-func postTitle(p FeedPost) string {
+func postTitle(p PostView) string {
 	if p.Kind == models.KindLong && p.Title != "" {
 		return p.Title
 	}

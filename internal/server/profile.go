@@ -63,12 +63,12 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 	if u.Bio != "" {
 		data.Description = u.Bio
 	}
-	karma, stats, err := s.profileStats(u.ID)
+	points, stats, err := s.profileStats(u.ID)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	data.Karma, data.Stats = karma, stats
+	data.Points, data.Stats = points, stats
 	if me != nil && !isSelf {
 		var n int64
 		if err := s.db.Model(&models.Follow{}).
@@ -175,6 +175,10 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if err := s.siteSidebarData(r, &data.Page); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	s.render(w, r, "profile", data, http.StatusOK)
 }
 
@@ -201,7 +205,7 @@ func (s *Server) profilePostsBase(authorID uint) *gorm.DB {
 		Order("created_at DESC, id DESC")
 }
 
-func (s *Server) profilePosts(authorID uint, page, limit int, viewer uint) ([]FeedPost, int64, error) {
+func (s *Server) profilePosts(authorID uint, page, limit int, viewer uint) ([]PostView, int64, error) {
 	base := func() *gorm.DB { return s.profilePostsBase(authorID) }
 	posts, total, err := paginate[models.Post](sameQuery(base), page, limit)
 	if err != nil {
@@ -215,7 +219,7 @@ func (s *Server) profilePosts(authorID uint, page, limit int, viewer uint) ([]Fe
 }
 
 // profilePostsOverview arma la sección de posts del overview sin COUNT.
-func (s *Server) profilePostsOverview(authorID uint, limit int, viewer uint) ([]FeedPost, error) {
+func (s *Server) profilePostsOverview(authorID uint, limit int, viewer uint) ([]PostView, error) {
 	posts, err := queryPage[models.Post](func() *gorm.DB { return s.profilePostsBase(authorID) }, 1, limit)
 	if err != nil {
 		return nil, err
@@ -223,17 +227,17 @@ func (s *Server) profilePostsOverview(authorID uint, limit int, viewer uint) ([]
 	return s.enrich(posts, viewer)
 }
 
-// profileStats carga karma y contadores del perfil en una sola query.
+// profileStats carga puntos y contadores del perfil en una sola query.
 func (s *Server) profileStats(userID uint) (int64, ProfileStats, error) {
 	var row struct {
-		Karma     int64
+		Points    int64
 		Posts     int64
 		Comments  int64
 		Followers int64
 		Following int64
 	}
 	err := s.db.Raw(`SELECT
-		COALESCE((SELECT SUM(points) FROM posts WHERE author_id = ?), 0) AS karma,
+		COALESCE((SELECT SUM(points) FROM posts WHERE author_id = ?), 0) AS points,
 		(SELECT COUNT(*) FROM posts WHERE author_id = ?) AS posts,
 		(SELECT COUNT(*) FROM comments WHERE author_id = ?) AS comments,
 		(SELECT COUNT(*) FROM follows WHERE followee_id = ?) AS followers,
@@ -242,7 +246,7 @@ func (s *Server) profileStats(userID uint) (int64, ProfileStats, error) {
 	if err != nil {
 		return 0, ProfileStats{}, err
 	}
-	return row.Karma, ProfileStats{
+	return row.Points, ProfileStats{
 		Posts: row.Posts, Comments: row.Comments, Followers: row.Followers, Following: row.Following,
 	}, nil
 }
@@ -271,7 +275,7 @@ type joinedQuery struct {
 	order string
 }
 
-func (s *Server) profileJoined(q joinedQuery, page int, viewer uint) ([]FeedPost, int64, error) {
+func (s *Server) profileJoined(q joinedQuery, page int, viewer uint) ([]PostView, int64, error) {
 	countBase := func() *gorm.DB {
 		return s.db.Model(&models.Post{}).Joins(q.join, q.args...)
 	}

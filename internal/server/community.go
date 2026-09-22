@@ -12,7 +12,7 @@ func (s *Server) handleCommunity(w http.ResponseWriter, r *http.Request) {
 	s.renderCommunity(w, r, r.PathValue("slug"), r.URL.Query().Get("vista"), parsePage(r), "", http.StatusOK)
 }
 
-func (s *Server) renderCommunity(w http.ResponseWriter, r *http.Request, slug, vista string, page int, postErr string, status int) {
+func (s *Server) renderCommunity(w http.ResponseWriter, r *http.Request, slug, view string, page int, composerErr string, status int) {
 	var com models.Community
 	if err := s.db.Where("slug = ?", slug).First(&com).Error; err != nil {
 		s.notFound(w, r)
@@ -34,10 +34,10 @@ func (s *Server) renderCommunity(w http.ResponseWriter, r *http.Request, slug, v
 		s.serverError(w, r, err)
 		return
 	}
-	if vista != "catalogo" {
-		vista = "lista"
+	if view != "catalogo" {
+		view = "lista"
 	}
-	p := pagination(page, total, feedLimit, communityURL(slug, vista))
+	p := pagination(page, total, feedLimit, communityURL(slug, view))
 	if page > p.TotalPages {
 		s.notFound(w, r)
 		return
@@ -47,15 +47,15 @@ func (s *Server) renderCommunity(w http.ResponseWriter, r *http.Request, slug, v
 		s.serverError(w, r, err)
 		return
 	}
-	replies, err := s.lastReplies(postIDs(posts), 3)
+	comments, err := s.lastComments(postIDs(posts), 3)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	threads := make([]ThreadView, 0, len(enriched))
+	views := make([]CommunityPost, 0, len(enriched))
 	for _, fp := range enriched {
-		threads = append(threads, ThreadView{
-			FeedPost: fp, LastReplies: replies[fp.ID],
+		views = append(views, CommunityPost{
+			PostView: fp, LastComments: comments[fp.ID],
 		})
 	}
 	members, err := s.communityMembers(com.ID)
@@ -74,11 +74,11 @@ func (s *Server) renderCommunity(w http.ResponseWriter, r *http.Request, slug, v
 		Total:           total,
 		Members:         members,
 		Following:       following,
-		Vista:           vista,
-		Threads:         threads,
+		View:            view,
+		Posts:           views,
 		Pagination:      p,
 		TopContributors: contribs,
-		PostErr:         postErr,
+		ComposerErr:     composerErr,
 	}
 	data.Nav = "comunidades"
 	if err := s.siteSidebarData(r, &data.Page); err != nil {
@@ -99,11 +99,11 @@ func (s *Server) communityMembers(communityID uint) (int64, error) {
 func (s *Server) topCommunityContributors(communityID uint, limit int) ([]UserWithPoints, error) {
 	var out []UserWithPoints
 	err := s.db.Model(&models.User{}).
-		Select("users.*, COALESCE(SUM(posts.points), 0) AS karma").
+		Select("users.*, COALESCE(SUM(posts.points), 0) AS points").
 		Joins("JOIN posts ON posts.author_id = users.id").
 		Where("posts.community_id = ?", communityID).
 		Group("users.id").
-		Order("karma DESC, users.id ASC").
+		Order("points DESC, users.id ASC").
 		Limit(limit).
 		Scan(&out).Error
 	return out, err

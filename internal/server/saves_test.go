@@ -126,7 +126,7 @@ func TestHideRemovesFromFeedAndSearch(t *testing.T) {
 	}
 }
 
-func TestHideThreadRowRemovesRow(t *testing.T) {
+func TestHideCommunityPostRemovesRow(t *testing.T) {
 	s, gdb := newTestServer(t)
 	c, ts := newClient(t, s)
 	au := seedUser(t, gdb, "autor")
@@ -134,9 +134,9 @@ func TestHideThreadRowRemovesRow(t *testing.T) {
 	gdb.Create(&models.User{Username: "ocultador", PasswordHash: mustHash(t, "clave12345"), CreatedAt: models.Now()})
 	token := loginAs(t, c, ts, "ocultador", "clave12345")
 
-	// En un board el target del swap es la fila del hilo (thread-N): el
+	// En un board el target del swap es la fila del post (post-N): el
 	// server debe responder vacío para que htmx la elimine completa.
-	st, body := hxPost(t, c, ts, "/posts/"+itoa(id)+"/hide", token, "thread-"+itoa(id))
+	st, body := hxPost(t, c, ts, "/posts/"+itoa(id)+"/hide", token, "post-"+itoa(id))
 	if st != stdhttp.StatusOK || strings.TrimSpace(body) != "" {
 		t.Fatalf("ocultar desde board debería responder vacío: status=%d body=%q", st, body)
 	}

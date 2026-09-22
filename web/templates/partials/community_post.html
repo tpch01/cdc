@@ -1,27 +1,27 @@
-{{define "thread_row"}}
-{{$t := .Thread}}
-<article class="thread-row" id="thread-{{$t.ID}}">
+{{define "community_post"}}
+{{$t := .Post}}
+<article class="community-post" id="post-{{$t.ID}}">
   <div class="flex gap-2">
     <a href="/posts/{{$t.ID}}" class="no-underline"><img class="thumb" src="{{cover $t.ID}}" width="72" height="54" alt=""></a>
     <div class="min-w-0 flex-1">
       <a href="/posts/{{$t.ID}}" class="row-title">{{if eq $t.Kind "long"}}{{$t.Title}}{{else}}{{preview $t.Content 90}}{{end}}</a>
       <div class="meta mt-0.5">
-        @{{$t.AuthorUsername}} · No.{{$t.ID}} · {{relTime $t.CreatedAt}} · <a href="/posts/{{$t.ID}}" class="no-underline">R: {{num $t.CommentCount}}</a>
+        <span class="{{rankClass $t.AuthorPoints}}">@{{$t.AuthorUsername}}</span> · No.{{$t.ID}} · {{relTime $t.CreatedAt}}
       </div>
-      <div class="thread-replies">
-        {{range $t.LastReplies}}<div class="truncate"><a href="/posts/{{$t.ID}}#c{{.ID}}" class="quote-link no-underline">&gt;&gt;{{.ID}}</a> @{{.AuthorUsername}}: {{preview .Content 70}}</div>
-        {{else}}<div class="text-tinta/50">sin respuestas todavía</div>{{end}}
+      <div class="community-post-comments">
+        {{range $t.LastComments}}<div class="truncate"><a href="/posts/{{$t.ID}}#c{{.ID}}" class="quote-link no-underline">&gt;&gt;{{.ID}}</a> @{{.AuthorUsername}}: {{preview .Content 70}}</div>
+        {{else}}<div class="text-tinta/50">sin comentarios todavía</div>{{end}}
       </div>
       <div class="mt-1 flex flex-wrap items-center gap-1">
         {{template "vote" dict "Post" $t "CSRF" $.CSRF "Me" (not (eq $.User nil))}}
-        <span class="text-tinta/70">{{num $t.CommentCount}} com</span>
+        <span class="text-tinta/70">{{num $t.CommentCount}} {{plural $t.CommentCount "comentario" "comentarios"}}</span>
         {{if $.User}}
         <span class="ml-auto flex items-center gap-1">
           <form class="inline">
             <input type="hidden" name="csrf" value="{{$.CSRF}}">
             {{template "save_button" dict "PostID" $t.ID "Saved" $t.Saved}}
           </form>
-          <form class="inline" method="post" action="/posts/{{$t.ID}}/hide" hx-disabled-elt="find button" hx-post="/posts/{{$t.ID}}/hide" hx-target="#thread-{{$t.ID}}" hx-swap="outerHTML">
+          <form class="inline" method="post" action="/posts/{{$t.ID}}/hide" hx-disabled-elt="find button" hx-post="/posts/{{$t.ID}}/hide" hx-target="#post-{{$t.ID}}" hx-swap="outerHTML">
             <input type="hidden" name="csrf" value="{{$.CSRF}}">
             <button class="icon-btn" aria-label="ocultar post" title="ocultar post">✕</button>
           </form>

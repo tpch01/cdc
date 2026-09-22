@@ -3,7 +3,7 @@
 <div class="order-1 min-w-0 space-y-3 lg:order-none">
 <article class="post" id="p{{.Post.ID}}">
   <div class="post-head">
-    <span class="{{rankClass .Post.AuthorKarma}} font-bold">{{.Post.AuthorUsername}}</span>
+    <span class="{{rankClass .Post.AuthorPoints}} font-bold">{{.Post.AuthorUsername}}</span>
     <span class="meta">· {{absTime .Post.CreatedAt}} · No.{{.Post.ID}}</span>
     {{if .Post.CommunitySlug}}<a href="/c/{{.Post.CommunitySlug}}" class="tag">#{{.Post.CommunityName}}</a>{{end}}
     <span class="ml-auto flex items-center gap-1">
@@ -33,22 +33,22 @@
   </div>
 </article>
 <section>
-  <h2 class="font-mono text-sm mb-2">respuestas ({{num .CommentCount}})</h2>
+  <h2 class="font-mono text-sm mb-2">comentarios ({{num .CommentCount}})</h2>
   {{range .Tree}}{{template "comment" (dict "Comment" . "CSRF" $.CSRF "User" $.User "Depth" 0)}}{{end}}
 </section>
 {{if .User}}
 <form id="reply" method="post" action="/posts/{{.Post.ID}}/comments" class="post mt-3">
   <input type="hidden" name="csrf" value="{{.CSRF}}">
-  {{if .ReplyTo}}<input type="hidden" name="parent_id" value="{{.ReplyTo}}">
-  <p class="meta mb-1">respondiendo al comentario No.{{.ReplyTo}}</p>{{end}}
+  {{if .ParentID}}<input type="hidden" name="parent_id" value="{{.ParentID}}">
+  <p class="meta mb-1">respondiendo al comentario No.{{.ParentID}}</p>{{end}}
   <textarea name="content" rows="4" maxlength="1000" placeholder="responder…" class="field mb-1">{{.Quote}}</textarea>
   <div class="flex justify-between items-center font-mono text-xs">
-    <span>máximo 1.000 caracteres · usa &gt;&gt;número para citar</span>
+    <span>máximo 1.000 caracteres · usá &gt;&gt;número para citar</span>
     <button class="btn btn-primary">responder</button>
   </div>
 </form>
 {{else}}
-<p class="empty mt-3"><a href="/login">ingresa</a> para responder</p>
+<p class="empty mt-3"><a href="/login">ingresá</a> para responder</p>
 {{end}}
 </div>
 <aside class="order-2 space-y-3 lg:order-none lg:sticky lg:top-14 lg:self-start">

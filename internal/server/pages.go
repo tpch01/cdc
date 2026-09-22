@@ -19,8 +19,9 @@ func (s *Server) barePage(r *http.Request, title string) Page {
 		CSRF:        tokenOf(s.secret, currentUserID(r)),
 		Query:       r.URL.Query().Get("q"),
 		Description: siteDescription,
-		Theme:       themeOf(r),
-		Tema:        temaOf(r),
+		ThemeMode:   modeOf(r),
+		Palette:     paletteOf(r),
+		Layout:      layoutTablon,
 	}
 }
 
@@ -32,9 +33,11 @@ func (s *Server) page(r *http.Request, title string) Page {
 	return p
 }
 
-func (s *Server) communities() ([]models.Community, error) {
+// communityDirectory trae todas las comunidades (nombre asc): alimenta el
+// directorio de /comunidades y el bloque del rail del sitio.
+func (s *Server) communityDirectory() ([]models.Community, error) {
 	var cs []models.Community
-	err := s.db.Order("name ASC").Limit(50).Find(&cs).Error
+	err := s.db.Order("name ASC").Find(&cs).Error
 	return cs, err
 }
 

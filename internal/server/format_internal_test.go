@@ -56,10 +56,10 @@ func TestFormatBodyIn(t *testing.T) {
 
 func TestRankThresholds(t *testing.T) {
 	cases := []struct {
-		desc  string
-		karma int64
-		name  string
-		class string
+		desc   string
+		points int64
+		name   string
+		class  string
 	}{
 		{"novato", 0, "Novato", "rank-novato"},
 		{"aprendiz", 10, "Aprendiz", "rank-novato"},
@@ -69,11 +69,11 @@ func TestRankThresholds(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.desc, func(t *testing.T) {
-			if got := rankName(tc.karma); got != tc.name {
-				t.Errorf("rankName(%d)=%q, esperaba %q", tc.karma, got, tc.name)
+			if got := rankName(tc.points); got != tc.name {
+				t.Errorf("rankName(%d)=%q, esperaba %q", tc.points, got, tc.name)
 			}
-			if got := rankClass(tc.karma); got != tc.class {
-				t.Errorf("rankClass(%d)=%q, esperaba %q", tc.karma, got, tc.class)
+			if got := rankClass(tc.points); got != tc.class {
+				t.Errorf("rankClass(%d)=%q, esperaba %q", tc.points, got, tc.class)
 			}
 		})
 	}
@@ -222,6 +222,36 @@ func TestAbsTime(t *testing.T) {
 	want := tm.Format("02/01/06") + "(" + diasSemana[tm.Weekday()] + ")" + tm.Format("15:04:05")
 	if got := absTime(unix); got != want {
 		t.Errorf("absTime=%q, esperaba %q", got, want)
+	}
+}
+
+func TestDateOnly(t *testing.T) {
+	unix := time.Now().Unix()
+	want := time.Unix(unix, 0).Format("02/01/2006")
+	if got := dateOnly(unix); got != want {
+		t.Errorf("dateOnly=%q, esperaba %q", got, want)
+	}
+	if got := dateOnly(unix); strings.Contains(got, ":") {
+		t.Errorf("dateOnly no debería incluir hora: %q", got)
+	}
+}
+
+func TestPlural(t *testing.T) {
+	cases := []struct {
+		n    any
+		want string
+	}{
+		{0, "puntos"},
+		{1, "punto"},
+		{2, "puntos"},
+		{int64(1), "punto"},
+		{uint(1), "punto"},
+		{"x", "puntos"},
+	}
+	for _, tc := range cases {
+		if got := plural(tc.n, "punto", "puntos"); got != tc.want {
+			t.Errorf("plural(%v)=%q, esperaba %q", tc.n, got, tc.want)
+		}
 	}
 }
 

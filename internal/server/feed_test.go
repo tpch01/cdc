@@ -105,7 +105,7 @@ func TestFeedActivosOrder(t *testing.T) {
 	}
 }
 
-func TestFeedPopularesOrder(t *testing.T) {
+func TestFeedDestacadosOrder(t *testing.T) {
 	s, gdb := newTestServer(t)
 	c, ts := newClient(t, s)
 	au := seedUser(t, gdb, "autor")
@@ -113,11 +113,11 @@ func TestFeedPopularesOrder(t *testing.T) {
 	seedPost(t, gdb, au, "short", "", "más votado", 11, 9)
 	seedPost(t, gdb, au, "short", "", "medio", 12, 5)
 
-	res, _ := c.Get(ts + "/?tab=populares")
+	res, _ := c.Get(ts + "/?tab=destacados")
 	body, _ := io.ReadAll(res.Body)
 	res.Body.Close()
 	if strings.Index(string(body), "más votado") > strings.Index(string(body), "menos votado") {
-		t.Fatal("populares debería ordenar por puntos desc")
+		t.Fatal("destacados debería ordenar por puntos desc")
 	}
 }
 
@@ -133,7 +133,7 @@ func TestFeedSiguiendoRequiresLogin(t *testing.T) {
 	if strings.Contains(string(body), "solo para seguidores") {
 		t.Fatal("sin login, el tab siguiendo no debería mostrar posts")
 	}
-	if !strings.Contains(string(body), "regístrate") {
+	if !strings.Contains(string(body), "registrate") {
 		t.Fatal("sin login debería invitar a registrarse")
 	}
 }
@@ -164,5 +164,18 @@ func TestFeedSiguiendoMuestraSeguidos(t *testing.T) {
 	}
 	if strings.Contains(string(body), "del ajeno") {
 		t.Fatal("siguiendo no debería mostrar posts de no seguidos")
+	}
+}
+
+func TestFeedShowsTopCommunities(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	gdb.Create(&models.Community{Slug: "juegos", Name: "Juegos", CreatedAt: models.Now()})
+
+	res, _ := c.Get(ts + "/")
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if !strings.Contains(string(body), "#Juegos") {
+		t.Fatal("el home debería listar las comunidades en sidebar y footer")
 	}
 }

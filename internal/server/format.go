@@ -10,28 +10,28 @@ import (
 	"time"
 )
 
-func rankName(karma int64) string {
+func rankName(points int64) string {
 	switch {
-	case karma >= 2000:
+	case points >= 2000:
 		return "Leyenda"
-	case karma >= 500:
+	case points >= 500:
 		return "Veterano"
-	case karma >= 100:
+	case points >= 100:
 		return "Colaborador"
-	case karma >= 10:
+	case points >= 10:
 		return "Aprendiz"
 	default:
 		return "Novato"
 	}
 }
 
-func rankClass(karma int64) string {
+func rankClass(points int64) string {
 	switch {
-	case karma >= 2000:
+	case points >= 2000:
 		return "rank-leyenda"
-	case karma >= 500:
+	case points >= 500:
 		return "rank-veterano"
-	case karma >= 100:
+	case points >= 100:
 		return "rank-colaborador"
 	default:
 		return "rank-novato"
@@ -45,13 +45,18 @@ func absTime(unix int64) string {
 	return t.Format("02/01/06") + "(" + diasSemana[t.Weekday()] + ")" + t.Format("15:04:05")
 }
 
+// dateOnly es la fecha sin hora ni día de la semana: para "en cdc desde".
+func dateOnly(unix int64) string {
+	return time.Unix(unix, 0).Format("02/01/2006")
+}
+
 var quoteRe = regexp.MustCompile(`&gt;&gt;(\d+)`)
 
 // formatBody escapa el contenido y recién después decora greentext y quotelinks.
 func formatBody(s string) template.HTML { return formatBodyIn(0, s) }
 
 // formatBodyIn es formatBody con los quotelinks apuntando a
-// /posts/{postID}#cN: en vistas donde el hilo no está completo (perfil) el
+// /posts/{postID}#cN: en vistas donde el post no está completo (perfil) el
 // ancla local no existe.
 func formatBodyIn(postID uint, s string) template.HTML {
 	href := "#c$1"
@@ -92,17 +97,8 @@ func relTime(unix int64) string {
 }
 
 func num(v any) string {
-	var n int64
-	switch x := v.(type) {
-	case int:
-		n = int64(x)
-	case int64:
-		n = x
-	case uint:
-		n = int64(x)
-	case uint64:
-		n = int64(x)
-	default:
+	n, ok := asInt(v)
+	if !ok {
 		return fmt.Sprintf("%v", v)
 	}
 	s := strconv.FormatInt(n, 10)
@@ -125,6 +121,30 @@ func num(v any) string {
 		b.WriteByte(s[i])
 	}
 	return b.String()
+}
+
+// plural devuelve la forma singular si la cantidad es 1 y la plural en
+// cualquier otro caso: "1 punto" / "2 puntos". Acepta los mismos tipos que num.
+func plural(n any, singular, pluralForm string) string {
+	if v, ok := asInt(n); ok && v == 1 {
+		return singular
+	}
+	return pluralForm
+}
+
+// asInt normaliza los tipos numéricos que llegan desde las vistas.
+func asInt(v any) (int64, bool) {
+	switch x := v.(type) {
+	case int:
+		return int64(x), true
+	case int64:
+		return x, true
+	case uint:
+		return int64(x), true
+	case uint64:
+		return int64(x), true
+	}
+	return 0, false
 }
 
 func preview(s string, n int) string {

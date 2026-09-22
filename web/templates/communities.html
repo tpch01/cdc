@@ -1,54 +1,40 @@
 {{define "content"}}
 <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
   <div class="order-1 min-w-0 space-y-3 lg:order-none">
-    <div class="border border-borde bg-bloque p-2">
-      <div class="flex flex-wrap items-center gap-2">
-        <h1 class="font-mono text-lg">comunidades</h1>
-        <span class="meta">{{num (len .Communities)}} comunidades</span>
-        {{if .User}}<a href="#crear" class="btn ml-auto">crear comunidad</a>{{end}}
+    <div class="page-head">
+      <div class="page-head-bar">
+        <h1 class="page-head-title">comunidades</h1>
+        {{if eq .Tab "directorio"}}
+        <span class="meta">{{num (len .Communities)}} {{plural (len .Communities) "comunidad" "comunidades"}}</span>
+        {{else}}
+        <span class="meta">posts y comentarios recientes</span>
+        {{end}}
       </div>
+      <nav class="tabs" aria-label="vista de comunidades">
+        <a href="/comunidades" {{if eq .Tab "directorio"}}aria-current="page"{{end}} class="tab {{if eq .Tab "directorio"}}tab-active{{end}}">directorio</a>
+        <a href="/comunidades?tab=actividad" {{if eq .Tab "actividad"}}aria-current="page"{{end}} class="tab {{if eq .Tab "actividad"}}tab-active{{end}}">actividad</a>
+      </nav>
     </div>
+    {{if eq .Tab "directorio"}}
     <section class="post" id="crear">
       <h2 class="font-mono text-sm mb-1">crear comunidad</h2>
       {{if .User}}
       <form method="post" action="/comunidades" class="flex flex-wrap items-center gap-1">
         <input type="hidden" name="csrf" value="{{.CSRF}}">
-        <input name="name" maxlength="60" value="{{.CreateName}}" placeholder="nombre" aria-label="nombre de la comunidad" class="field sm:max-w-48" required>
-        <input name="description" maxlength="200" value="{{.CreateDesc}}" placeholder="descripción (opcional)" aria-label="descripción de la comunidad" class="field min-w-40 flex-1">
+        <input name="name" maxlength="60" value="{{.FormName}}" placeholder="nombre" aria-label="nombre de la comunidad" class="field sm:max-w-48" required>
+        <input name="description" maxlength="200" value="{{.FormDesc}}" placeholder="descripción (opcional)" aria-label="descripción de la comunidad" class="field min-w-40 flex-1">
         <button class="btn btn-primary">crear</button>
       </form>
-      {{if .CreateErr}}<p class="form-error mt-1 mb-0">{{.CreateErr}}</p>{{end}}
+      {{if .FormErr}}<p class="form-error mt-1 mb-0">{{.FormErr}}</p>{{end}}
       {{else}}
       <p class="font-mono text-xs text-tinta/70"><a href="/login">entrá</a> para crear tu comunidad.</p>
       {{end}}
     </section>
     <section>
-      <h2 class="font-mono text-sm mb-1">últimos temas</h2>
-      <div class="border border-borde bg-white">
-        {{range .LastTopics}}
-        <div class="thread-row">
-          <a href="/posts/{{.ID}}" class="font-bold no-underline">{{if eq .Kind "long"}}{{.Title}}{{else}}{{preview .Content 80}}{{end}}</a>
-          <div class="meta mt-0.5">@{{.AuthorUsername}}{{if .CommunitySlug}} · <a href="/c/{{.CommunitySlug}}" class="tag">#{{.CommunityName}}</a>{{end}} · {{num .CommentCount}} com · {{relTime .CreatedAt}}</div>
-        </div>
-        {{else}}<p class="empty border-0">todavía no hay temas</p>{{end}}
-      </div>
-    </section>
-    <section>
-      <h2 class="font-mono text-sm mb-1">últimas respuestas</h2>
-      <div class="border border-borde bg-white">
-        {{range .LastReplies}}
-        <div class="thread-row">
-          <a href="/posts/{{.PostID}}#c{{.ID}}" class="no-underline">{{preview .Content 90}}</a>
-          <div class="meta mt-0.5">@{{.AuthorUsername}}{{if .CommunitySlug}} en <a href="/c/{{.CommunitySlug}}" class="tag">#{{.CommunityName}}</a>{{end}} · <a href="/posts/{{.PostID}}" class="no-underline">{{.PostTitle}}</a> · {{relTime .CreatedAt}}</div>
-        </div>
-        {{else}}<p class="empty border-0">todavía no hay respuestas</p>{{end}}
-      </div>
-    </section>
-    <section>
       <h2 class="font-mono text-sm mb-1">todas las comunidades</h2>
       <div class="border border-borde bg-white">
         {{range .Communities}}
-        <div class="thread-row">
+        <div class="community-post">
           <div class="flex flex-wrap items-center gap-2">
             <a href="/c/{{.Slug}}" class="font-bold no-underline">#{{.Name}}</a>
             <span class="meta">posts: {{num .Posts}} · miembros: {{num .Members}}</span>
@@ -56,16 +42,40 @@
           </div>
           {{if .Description}}<p class="text-xs mt-0.5">{{.Description}}</p>{{end}}
         </div>
-        {{else}}<p class="empty border-0">no hay comunidades todavía</p>{{end}}
+        {{else}}<p class="empty border-0">todavía no hay comunidades</p>{{end}}
       </div>
     </section>
+    {{else}}
+    <section>
+      <h2 class="font-mono text-sm mb-1">últimos posts</h2>
+      <div class="border border-borde bg-white">
+        {{range .LastPosts}}
+        <div class="community-post">
+          <a href="/posts/{{.ID}}" class="font-bold no-underline">{{if eq .Kind "long"}}{{.Title}}{{else}}{{preview .Content 80}}{{end}}</a>
+          <div class="meta mt-0.5"><span class="{{rankClass .AuthorPoints}}">@{{.AuthorUsername}}</span>{{if .CommunitySlug}} · <a href="/c/{{.CommunitySlug}}" class="tag">#{{.CommunityName}}</a>{{end}} · {{num .CommentCount}} {{plural .CommentCount "comentario" "comentarios"}} · {{relTime .CreatedAt}}</div>
+        </div>
+        {{else}}<p class="empty border-0">todavía no hay posts</p>{{end}}
+      </div>
+    </section>
+    <section>
+      <h2 class="font-mono text-sm mb-1">últimos comentarios</h2>
+      <div class="border border-borde bg-white">
+        {{range .LastComments}}
+        <div class="community-post">
+          <a href="/posts/{{.PostID}}#c{{.ID}}" class="no-underline">{{preview .Content 90}}</a>
+          <div class="meta mt-0.5"><span class="{{rankClass .AuthorPoints}}">@{{.AuthorUsername}}</span>{{if .CommunitySlug}} en <a href="/c/{{.CommunitySlug}}" class="tag">#{{.CommunityName}}</a>{{end}} · <a href="/posts/{{.PostID}}" class="no-underline">{{.PostTitle}}</a> · {{relTime .CreatedAt}}</div>
+        </div>
+        {{else}}<p class="empty border-0">todavía no hay comentarios</p>{{end}}
+      </div>
+    </section>
+    {{end}}
   </div>
   <aside class="order-2 space-y-3 lg:order-none lg:self-start">
     {{if .Featured}}
     <details class="sidebar-card" open>
       <summary>destacadas</summary>
       <ul class="mt-1 space-y-0.5 font-mono text-xs">
-        {{range .Featured}}<li class="flex justify-between gap-2"><a href="/c/{{.Slug}}" class="no-underline">#{{.Name}}</a><span class="text-tinta/50">{{num .Posts}}</span></li>{{end}}
+        {{range .Featured}}<li class="flex justify-between gap-2"><a href="/c/{{.Slug}}" class="no-underline">#{{.Name}}</a><span class="text-tinta/50">{{num .Posts}} {{plural .Posts "post" "posts"}}</span></li>{{end}}
       </ul>
     </details>
     {{end}}

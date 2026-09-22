@@ -13,7 +13,7 @@
     <input name="title" maxlength="120" placeholder="título" class="field font-bold">
   </div>
   <textarea name="content" rows="3" maxlength="10000" placeholder="¿qué estás pensando?" class="field mb-1"></textarea>
-  {{if .PostErr}}<p class="form-error mb-1">{{.PostErr}}</p>{{end}}
+  {{if .ComposerErr}}<p class="form-error mb-1">{{.ComposerErr}}</p>{{end}}
   <div class="flex justify-between items-center font-mono text-xs">
     <span>corto: 300 / largo: 10.000 caracteres</span>
     <button class="btn btn-primary">publicar</button>

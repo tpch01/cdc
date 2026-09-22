@@ -11,7 +11,7 @@ import (
 	"cdc/internal/models"
 )
 
-func (s *Server) handleSave(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handlePostSave(w http.ResponseWriter, r *http.Request) {
 	user := ctxUser(r)
 	if user == nil {
 		http.Error(w, "inicia sesión", http.StatusUnauthorized)
@@ -41,11 +41,11 @@ func (s *Server) handleSave(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		return
 	}
-	data := saveButtonData{PostID: postID, Saved: saved}
+	data := postSaveData{PostID: postID, Saved: saved}
 	s.renderPartial(w, r, "save_button", data, http.StatusOK)
 }
 
-func (s *Server) handleHide(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handlePostHide(w http.ResponseWriter, r *http.Request) {
 	user := ctxUser(r)
 	if user == nil {
 		http.Error(w, "inicia sesión", http.StatusUnauthorized)
@@ -71,13 +71,13 @@ func (s *Server) handleHide(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	// Si el target es la fila completa (thread-N en boards) htmx la elimina
-	// con outerHTML: el server responde vacío en vez del botón.
+	// Si el target es la fila completa (post-N) htmx la elimina con
+	// outerHTML: el server responde vacío en vez del botón.
 	if target := r.Header.Get("HX-Target"); isRowTarget(target) {
 		w.WriteHeader(http.StatusOK)
 		return
 	}
-	data := hideButtonData{PostID: postID, Hidden: hidden}
+	data := postHideData{PostID: postID, Hidden: hidden}
 	s.renderPartial(w, r, "hide_button", data, http.StatusOK)
 }
 
@@ -101,9 +101,9 @@ func togglePostTx[T any](gdb *gorm.DB, postID uint, where string, args []any, bu
 }
 
 // isRowTarget indica si el swap de htmx apunta a una fila completa que debe
-// desaparecer (post-N en feeds, perfil y pestañas, thread-N en boards).
+// desaparecer (post-N en feeds, boards, perfil y pestañas).
 func isRowTarget(target string) bool {
-	return strings.HasPrefix(target, "post-") || strings.HasPrefix(target, "thread-")
+	return strings.HasPrefix(target, "post-")
 }
 
 // hiddenForUser resuelve si el post está oculto para el usuario. Solo lo

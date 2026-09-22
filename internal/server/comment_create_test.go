@@ -35,8 +35,8 @@ func TestCommentFlow(t *testing.T) {
 	if !strings.Contains(string(body), "primer comentario") {
 		t.Fatal("el detalle debería mostrar el comentario")
 	}
-	if !strings.Contains(string(body), "respuestas (1)") {
-		t.Fatal("el contador de respuestas debería ser 1")
+	if !strings.Contains(string(body), "comentarios (1)") {
+		t.Fatal("el contador de comentarios debería ser 1")
 	}
 }
 

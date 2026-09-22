@@ -55,7 +55,7 @@ func toggleVote[V any](tx *gorm.DB, where string, args []any, build func() *V, v
 	return remove, delta, nil
 }
 
-func (s *Server) handleVote(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handlePostVote(w http.ResponseWriter, r *http.Request) {
 	user := ctxUser(r)
 	if user == nil {
 		http.Error(w, "inicia sesión", http.StatusUnauthorized)

@@ -18,38 +18,36 @@ const (
 	communityDescMax     = 200
 )
 
+// Vistas de /comunidades: el directorio (crear + todas) y la actividad
+// (últimos posts y comentarios). Cada vista carga solo lo que muestra.
+const (
+	communitiesTabDirectorio = "directorio"
+	communitiesTabActividad  = "actividad"
+)
+
+func isCommunitiesTab(tab string) bool {
+	return tab == communitiesTabDirectorio || tab == communitiesTabActividad
+}
+
 func (s *Server) handleCommunities(w http.ResponseWriter, r *http.Request) {
 	s.renderCommunities(w, r, CommunitiesData{}, http.StatusOK)
 }
 
 func (s *Server) renderCommunities(w http.ResponseWriter, r *http.Request, data CommunitiesData, status int) {
 	uid := currentUserID(r)
-	var communities []models.Community
-	if err := s.db.Order("name ASC").Find(&communities).Error; err != nil {
-		s.serverError(w, r, err)
-		return
+	if !isCommunitiesTab(data.Tab) {
+		data.Tab = r.URL.Query().Get("tab")
 	}
+	if !isCommunitiesTab(data.Tab) {
+		data.Tab = communitiesTabDirectorio
+	}
+
 	postCounts, err := s.countByCommunity(&models.Post{})
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	memberCounts, err := s.countByCommunity(&models.CommunityFollow{})
-	if err != nil {
-		s.serverError(w, r, err)
-		return
-	}
-	following := map[uint]bool{}
-	if uid != 0 {
-		var cfs []models.CommunityFollow
-		if err := s.db.Where("user_id = ?", uid).Find(&cfs).Error; err != nil {
-			s.serverError(w, r, err)
-			return
-		}
-		for _, cf := range cfs {
-			following[cf.CommunityID] = true
-		}
-	}
+	// El rail muestra destacadas y recientes en las dos vistas.
 	featured, err := s.featuredCommunities(communitiesSideLimit)
 	if err != nil {
 		s.serverError(w, r, err)
@@ -60,23 +58,47 @@ func (s *Server) renderCommunities(w http.ResponseWriter, r *http.Request, data 
 		s.serverError(w, r, err)
 		return
 	}
-	topics, err := s.lastTopics(uid)
-	if err != nil {
-		s.serverError(w, r, err)
-		return
-	}
-	replies, err := s.lastRepliesGlobal(uid)
-	if err != nil {
-		s.serverError(w, r, err)
-		return
+	data.Featured = communityViews(featured, postCounts, nil, nil)
+	data.RecentCommunities = communityViews(recent, postCounts, nil, nil)
+
+	if data.Tab == communitiesTabActividad {
+		posts, err := s.lastPosts(uid)
+		if err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		comments, err := s.lastCommentsGlobal(uid)
+		if err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		data.LastPosts, data.LastComments = posts, comments
+	} else {
+		communities, err := s.communityDirectory()
+		if err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		memberCounts, err := s.countByCommunity(&models.CommunityFollow{})
+		if err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		following := map[uint]bool{}
+		if uid != 0 {
+			var cfs []models.CommunityFollow
+			if err := s.db.Where("user_id = ?", uid).Find(&cfs).Error; err != nil {
+				s.serverError(w, r, err)
+				return
+			}
+			for _, cf := range cfs {
+				following[cf.CommunityID] = true
+			}
+		}
+		data.Communities = communityViews(communities, postCounts, memberCounts, following)
 	}
 
 	data.Page = s.page(r, "comunidades")
-	data.Communities = communityViews(communities, postCounts, memberCounts, following)
-	data.Featured = communityViews(featured, postCounts, memberCounts, following)
-	data.RecentCommunities = communityViews(recent, postCounts, memberCounts, following)
-	data.LastTopics = topics
-	data.LastReplies = replies
 	data.Nav = "comunidades"
 	if err := s.siteSidebarData(r, &data.Page); err != nil {
 		s.serverError(w, r, err)
@@ -93,12 +115,12 @@ func (s *Server) handleCommunityCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	name := strings.TrimSpace(r.FormValue("name"))
 	desc := strings.TrimSpace(r.FormValue("description"))
-	data := CommunitiesData{CreateName: name, CreateDesc: desc}
-	data.CreateErr = validateCommunity(name, desc)
-	if data.CreateErr == "" && slugify(name) == "" {
-		data.CreateErr = "el nombre necesita letras o números"
+	data := CommunitiesData{FormName: name, FormDesc: desc}
+	data.FormErr = validateCommunity(name, desc)
+	if data.FormErr == "" && slugify(name) == "" {
+		data.FormErr = "el nombre necesita letras o números"
 	}
-	if data.CreateErr != "" {
+	if data.FormErr != "" {
 		s.renderCommunities(w, r, data, http.StatusUnprocessableEntity)
 		return
 	}
@@ -179,8 +201,8 @@ func (s *Server) recentCommunities(limit int) ([]models.Community, error) {
 	return out, err
 }
 
-// lastTopics trae los últimos posts de todos los boards, sin los ocultos.
-func (s *Server) lastTopics(uid uint) ([]FeedPost, error) {
+// lastPosts trae los últimos posts de todas las comunidades, sin los ocultos.
+func (s *Server) lastPosts(uid uint) ([]PostView, error) {
 	var posts []models.Post
 	q := postsVisibleTo(s.db.Model(&models.Post{}), uid).
 		Order("created_at DESC, id DESC").
@@ -191,7 +213,7 @@ func (s *Server) lastTopics(uid uint) ([]FeedPost, error) {
 	return s.enrich(posts, uid)
 }
 
-type replyRow struct {
+type commentRow struct {
 	ID          uint
 	PostID      uint
 	AuthorID    uint
@@ -202,10 +224,10 @@ type replyRow struct {
 	CommunityID *uint
 }
 
-// lastRepliesGlobal trae los últimos comentarios de todos los boards con el
+// lastCommentsGlobal trae los últimos comentarios de todas las comunidades con el
 // contexto mínimo del post (título o preview y comunidad). El CASE evita
 // cargar el cuerpo de los posts largos, que ya tienen título.
-func (s *Server) lastRepliesGlobal(uid uint) ([]ReplyView, error) {
+func (s *Server) lastCommentsGlobal(uid uint) ([]CommentView, error) {
 	q := s.db.Model(&models.Comment{}).
 		Select("comments.id, comments.post_id, comments.author_id, comments.content, comments.created_at, " +
 			"posts.title AS post_title, " +
@@ -217,7 +239,7 @@ func (s *Server) lastRepliesGlobal(uid uint) ([]ReplyView, error) {
 	if uid != 0 {
 		q = q.Where("posts.id NOT IN (SELECT post_id FROM hidden_posts WHERE user_id = ?)", uid)
 	}
-	var rows []replyRow
+	var rows []commentRow
 	if err := q.Scan(&rows).Error; err != nil {
 		return nil, err
 	}
@@ -233,19 +255,24 @@ func (s *Server) lastRepliesGlobal(uid uint) ([]ReplyView, error) {
 	if err != nil {
 		return nil, err
 	}
+	points, err := s.pointsByUser(authorIDs)
+	if err != nil {
+		return nil, err
+	}
 	comms, err := s.communitiesByID(commIDs)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]ReplyView, 0, len(rows))
+	out := make([]CommentView, 0, len(rows))
 	for _, r := range rows {
 		title := r.PostTitle
 		if title == "" {
 			title = preview(r.PostContent, 60)
 		}
-		v := ReplyView{
+		v := CommentView{
 			ID: r.ID, PostID: r.PostID, PostTitle: title,
-			AuthorUsername: authors[r.AuthorID].Username, Content: r.Content, CreatedAt: r.CreatedAt,
+			AuthorUsername: authors[r.AuthorID].Username, AuthorPoints: points[r.AuthorID],
+			Content: r.Content, CreatedAt: r.CreatedAt,
 		}
 		if r.CommunityID != nil {
 			if c, ok := comms[*r.CommunityID]; ok {
