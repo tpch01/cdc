@@ -33,7 +33,7 @@
     <a href="/comunidades" class="meta mt-1 inline-block">ver todas »</a>
   </details>
   {{end}}
-  {{if .LastVisited}}
+  {{if and .Prefs.Historial .LastVisited}}
   <details class="sidebar-card" open>
     <summary>último visitado</summary>
     <ul class="mt-1 space-y-0.5 font-mono text-xs">

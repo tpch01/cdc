@@ -1,7 +1,7 @@
 {{define "content"}}
 <h1 class="font-mono text-lg mb-2">ajustes</h1>
-<div class="post p-0">
-  <form method="post" action="/settings" class="space-y-3 p-2">
+<div class="space-y-3">
+  <form method="post" action="/settings" class="post">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <fieldset>
       <legend class="meta mb-1">paleta</legend>
@@ -13,7 +13,7 @@
       </label>
       {{end}}
     </fieldset>
-    <fieldset>
+    <fieldset class="mt-3">
       <legend class="meta mb-1">modo</legend>
       <label class="flex items-center gap-2 font-mono text-xs">
         <input type="radio" name="theme" value="auto" {{if eq .ThemeMode "auto"}}checked{{end}}>
@@ -28,7 +28,219 @@
         oscuro
       </label>
     </fieldset>
-    <button class="btn btn-primary">guardar</button>
+    <fieldset class="mt-3">
+      <legend class="meta mb-1">densidad</legend>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="radio" name="densidad" value="comoda" {{if eq .Prefs.Densidad "comoda"}}checked{{end}}>
+        cómoda
+      </label>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="radio" name="densidad" value="compacta" {{if eq .Prefs.Densidad "compacta"}}checked{{end}}>
+        compacta
+      </label>
+    </fieldset>
+    <fieldset class="mt-3">
+      <legend class="meta mb-1">ancho</legend>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="radio" name="ancho" value="fijo" {{if eq .Prefs.Ancho "fijo"}}checked{{end}}>
+        fijo
+      </label>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="radio" name="ancho" value="fluido" {{if eq .Prefs.Ancho "fluido"}}checked{{end}}>
+        fluido (todo el ancho de la pantalla)
+      </label>
+    </fieldset>
+    <fieldset class="mt-3">
+      <legend class="meta mb-1">tamaño de texto</legend>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="radio" name="fuente" value="12" {{if eq .Prefs.Fuente "12"}}checked{{end}}>
+        12
+      </label>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="radio" name="fuente" value="13" {{if eq .Prefs.Fuente "13"}}checked{{end}}>
+        13 (base)
+      </label>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="radio" name="fuente" value="15" {{if eq .Prefs.Fuente "15"}}checked{{end}}>
+        15
+      </label>
+    </fieldset>
+    <fieldset class="mt-3">
+      <legend class="meta mb-1">lectura</legend>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="radio" name="links" value="si" {{if .Prefs.Links}}checked{{end}}>
+        links subrayados
+      </label>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="radio" name="links" value="no" {{if not .Prefs.Links}}checked{{end}}>
+        links sin subrayar
+      </label>
+    </fieldset>
+    <fieldset class="mt-3">
+      <legend class="meta mb-1">imágenes</legend>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="radio" name="imagenes" value="si" {{if .Prefs.Imagenes}}checked{{end}}>
+        mostrar portadas y avatares
+      </label>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="radio" name="imagenes" value="no" {{if not .Prefs.Imagenes}}checked{{end}}>
+        ocultar portadas y avatares
+      </label>
+    </fieldset>
+    <fieldset class="mt-3">
+      <legend class="meta mb-1">rails</legend>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="radio" name="rails" value="si" {{if .Prefs.Rails}}checked{{end}}>
+        mostrar los rails
+      </label>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="radio" name="rails" value="no" {{if not .Prefs.Rails}}checked{{end}}>
+        ocultar los rails (solo el tablón)
+      </label>
+    </fieldset>
+    <fieldset class="mt-3">
+      <legend class="meta mb-1">feed</legend>
+      <p class="meta mb-1">al entrar a / abre en</p>
+      {{range .FeedTabs}}
+      {{if or $.User (ne . "siguiendo")}}
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="radio" name="tab" value="{{.}}" {{if eq $.Prefs.Tab .}}checked{{end}}>
+        {{.}}
+      </label>
+      {{end}}
+      {{end}}
+      <p class="meta mt-2 mb-1">posts por página</p>
+      {{range .PerPageOptions}}
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="radio" name="por_pagina" value="{{.}}" {{if eq $.Prefs.PerPage .}}checked{{end}}>
+        {{.}}
+      </label>
+      {{end}}
+    </fieldset>
+    <fieldset class="mt-3">
+      <legend class="meta mb-1">comentarios y historial</legend>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="radio" name="cita" value="si" {{if .Prefs.Cita}}checked{{end}}>
+        precargar la cita &gt;&gt; al responder
+      </label>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="radio" name="cita" value="no" {{if not .Prefs.Cita}}checked{{end}}>
+        responder sin cita precargada
+      </label>
+      <label class="flex items-center gap-2 font-mono text-xs mt-1">
+        <input type="radio" name="historial" value="si" {{if .Prefs.Historial}}checked{{end}}>
+        mostrar "último visitado" en el rail
+      </label>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="radio" name="historial" value="no" {{if not .Prefs.Historial}}checked{{end}}>
+        ocultar "último visitado"
+      </label>
+    </fieldset>
+    <button class="btn btn-primary mt-3">guardar</button>
   </form>
+  <section class="post">
+    <h2 class="font-mono text-sm mb-1">historial</h2>
+    <p class="meta mb-2">los últimos posts visitados se guardan en este navegador (cookie <code>cdc_recent</code>).</p>
+    <form method="post" action="/settings/historial">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button class="btn">limpiar último visitado</button>
+    </form>
+  </section>
+  {{if .User}}
+  <section class="post">
+    <h2 class="font-mono text-sm mb-1">cuenta</h2>
+    <p class="meta mb-2">@{{.User.Username}} · en cdc desde {{dateOnly .User.CreatedAt}}</p>
+    <form method="post" action="/settings/perfil" class="space-y-2">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <label class="meta block" for="bio">bio (hasta 200 caracteres)</label>
+      <input id="bio" name="bio" maxlength="200" value="{{.Bio}}" class="field">
+      {{if .ProfileErr}}<p class="form-error">{{.ProfileErr}}</p>{{end}}
+      <button class="btn">guardar bio</button>
+    </form>
+    <form method="post" action="/settings/password" class="mt-4 space-y-2">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <p class="meta">cambiar la contraseña cierra las demás sesiones.</p>
+      <input type="password" name="actual" placeholder="contraseña actual" class="field" autocomplete="current-password">
+      <input type="password" name="nueva" placeholder="nueva (mínimo 8 caracteres)" class="field" autocomplete="new-password">
+      <input type="password" name="repetir" placeholder="repetir la nueva" class="field" autocomplete="new-password">
+      {{if .PasswordErr}}<p class="form-error">{{.PasswordErr}}</p>{{end}}
+      <button class="btn">cambiar contraseña</button>
+    </form>
+  </section>
+  <section class="post">
+    <h2 class="font-mono text-sm mb-1">notificaciones</h2>
+    <p class="meta mb-2">elegí qué avisos querés recibir.</p>
+    <form method="post" action="/settings/avisos" class="space-y-1">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="checkbox" name="notify_post_vote" value="si" {{if .UserPrefs.NotifyPostVote}}checked{{end}}>
+        votos a mis posts
+      </label>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="checkbox" name="notify_comment_vote" value="si" {{if .UserPrefs.NotifyCommentVote}}checked{{end}}>
+        votos a mis comentarios
+      </label>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="checkbox" name="notify_comment" value="si" {{if .UserPrefs.NotifyComment}}checked{{end}}>
+        comentarios en mis posts
+      </label>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="checkbox" name="notify_reply" value="si" {{if .UserPrefs.NotifyReply}}checked{{end}}>
+        comentarios que responden a los míos
+      </label>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="checkbox" name="notify_follow" value="si" {{if .UserPrefs.NotifyFollow}}checked{{end}}>
+        seguidores nuevos
+      </label>
+      <button class="btn mt-2">guardar avisos</button>
+    </form>
+  </section>
+  <section class="post">
+    <h2 class="font-mono text-sm mb-1">privacidad</h2>
+    <form method="post" action="/settings/privacidad" class="space-y-2">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <label class="meta block" for="who_can_message">quién puede mandarme mensajes</label>
+      <select id="who_can_message" name="who_can_message" class="select">
+        <option value="todos" {{if eq .UserPrefs.WhoCanMessage "todos"}}selected{{end}}>todos</option>
+        <option value="seguidos" {{if eq .UserPrefs.WhoCanMessage "seguidos"}}selected{{end}}>solo a quienes sigo</option>
+        <option value="nadie" {{if eq .UserPrefs.WhoCanMessage "nadie"}}selected{{end}}>nadie</option>
+      </select>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="checkbox" name="profile_noindex" value="si" {{if .UserPrefs.ProfileNoindex}}checked{{end}}>
+        no indexar mi perfil (robots y sitemap)
+      </label>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="checkbox" name="hide_online" value="si" {{if .UserPrefs.HideOnline}}checked{{end}}>
+        no aparecer como online
+      </label>
+      <button class="btn">guardar privacidad</button>
+    </form>
+  </section>
+  <section class="post" id="bloqueados">
+    <h2 class="font-mono text-sm mb-1">bloqueados</h2>
+    <p class="meta mb-2">no ves el contenido de estas cuentas ni ellas el tuyo, y no pueden escribirte.</p>
+    {{range .Blocked}}
+    <div class="flex items-center gap-2 font-mono text-xs">
+      <span>@{{.Username}}</span>
+      <form method="post" action="/u/{{.Username}}/block" class="ml-auto">
+        <input type="hidden" name="csrf" value="{{$.CSRF}}">
+        <button class="link-btn">desbloquear</button>
+      </form>
+    </div>
+    {{else}}<p class="meta">no bloqueaste a nadie.</p>{{end}}
+  </section>
+  <section class="post">
+    <h2 class="font-mono text-sm mb-1">datos</h2>
+    <p class="meta mb-2">descargá una copia de lo que escribiste o borrá tu cuenta.</p>
+    <a href="/settings/datos" class="btn">descargar mis datos</a>
+    <form method="post" action="/settings/cuenta" class="mt-4 space-y-2">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <p class="meta">borrar la cuenta elimina tus posts, comentarios, votos, mensajes y guardados. no se puede deshacer.</p>
+      <input name="confirmar" placeholder="escribí {{.User.Username}} para confirmar" class="field" autocomplete="off">
+      {{if .DeleteErr}}<p class="form-error">{{.DeleteErr}}</p>{{end}}
+      <button class="btn text-alerta">borrar mi cuenta</button>
+    </form>
+  </section>
+  {{end}}
 </div>
 {{end}}

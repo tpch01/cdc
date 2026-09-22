@@ -34,7 +34,7 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 
 **Decisión:** La cookie `cdc_session` contiene `{userID, expiración}` en base64, firmada con HMAC-SHA256 usando `CDC_SECRET`. Cookie `HttpOnly`, `SameSite=Lax`, TTL 30 días.
 
-**Consecuencias:** Cero almacenamiento de sesiones; invalidar una sesión requiere rotar el secreto (aceptable para v1). El usuario se resuelve en cada request con un `SELECT` por PK (cubierto por `PRAGMA` e índice de PK). Alternativa futura: sesiones en BD si se necesita revocación selectiva.
+**Consecuencias:** Cero almacenamiento de sesiones; invalidar todas las sesiones de un usuario requiere subir su `session_version` (ADR-28) y, sin eso, rotar el secreto. El usuario se resuelve en cada request con un `SELECT` por PK (cubierto por `PRAGMA` e índice de PK). Alternativa futura: sesiones en BD si se necesita revocación selectiva.
 
 ## ADR-4: Puntos denormalizados en `posts.points`
 
@@ -245,7 +245,7 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 
 **Decisión:** Tabla `notifications(user_id, actor_id, kind, post_id, comment_id, created_at, read_at)` con dos índices (`(user_id, created_at DESC, id DESC)` para el listado y uno parcial `(user_id) WHERE read_at IS NULL` para el badge). Los avisos se insertan **dentro de las transacciones que ya existen**: voto a favor de post y de comentario (el negativo no avisa), comentario nuevo (al autor del post y, si es respuesta, también al autor del comentario padre) y follow (solo al crear, no al dejar de seguir). `notify()` descarta los avisos a uno mismo. `/notificaciones` lista 20 por página desde el rail del sitio y marca todo como leído al abrirse; el header muestra el contador de no leídas (1 `COUNT` por request con sesión).
 
-**Consecuencias:** Los avisos son consistentes con la acción que los genera (si la transacción falla, no queda aviso) y no hay background jobs. A cambio: el autor de un post recibe un aviso por cada comentario nuevo de su post, incluidas las respuestas (es su hilo, pero puede ser ruidoso); no hay agrupación ("3 personas votaron tu post"), ni correo, ni preferencias para silenciar tipos. `read_at` es por usuario y se marca al abrir la página, no por aviso.
+**Consecuencias:** Los avisos son consistentes con la acción que los genera (si la transacción falla, no queda aviso) y no hay background jobs. A cambio: el autor de un post recibe un aviso por cada comentario nuevo de su post, incluidas las respuestas (es su hilo, pero puede ser ruidoso); no hay agrupación ("3 personas votaron tu post") ni correo. Los toggles por tipo y el silencio llegaron con ADR-27 (`user_prefs`). `read_at` es por usuario y se marca al abrir la página, no por aviso.
 
 ## ADR-25: Mensajes privados 1 a 1
 
@@ -266,3 +266,43 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 **Decisión:** El header queda para navegación y estado: logo, secciones, buscador y `[ajustes] [notificaciones] [mensajes]` (con badge). El acceso a la cuenta vive en el rail del usuario: tarjeta con avatar, `@usuario`, rango y puntos, más `[mi perfil] [salir]`. Los anónimos no ven botones de sesión en el header: la invitación "únete a cdc" del rail es el único acceso y, para que las páginas `documento` (que no tienen rail) no queden sin puerta, el layout agrega ese mismo card al pie de la columna cuando no hay sesión.
 
 **Consecuencias:** Un solo lugar para la cuenta y un header más corto, que en mobile deja de apilar botones de sesión. A cambio, un anónimo en mobile ve la invitación al final del contenido (el header ya no la ofrece) y las páginas de información dependen del card al pie para no ser un callejón sin salida. Si en el futuro se agrega un menú de cuenta desplegable, el lugar natural sigue siendo el rail.
+
+## ADR-27: Preferencias de presentación en cookies y de cuenta en `user_prefs`
+
+**Estado:** aceptada
+
+**Contexto:** `/settings` solo ofrecía paleta y modo (cookies, ADR-12). El resto de la experiencia no era configurable y había decisiones nuevas por tomar: apariencia y lectura (densidad, ancho, tipografía, rails, tab inicial del feed, posts por página), cuenta (bio, contraseña, sesiones, borrado) y avisos/privacidad. Guardar todo en cookies ataría la cuenta al navegador; guardar todo en la BD obligaría a migrar hasta lo que hoy funciona anónimo.
+
+**Decisión:** Dos almacenamientos según el alcance.
+
+- **Presentación y lectura: cookies por dispositivo** (`cdc_densidad`, `cdc_ancho`, `cdc_fuente`, `cdc_links`, `cdc_imagenes`, `cdc_rails`, `cdc_historial`, `cdc_tab`, `cdc_cita`, `cdc_por_pagina`), con el mismo patrón que paleta y modo: allowlist en el servidor, default en código y `HttpOnly`/`Lax`/1 año. Funcionan sin sesión; el servidor las baja a atributos `data-*` de `<html>` y las resuelve el CSS (sin JS nuevo).
+- **Cuenta, avisos y privacidad: `user_prefs`** (una fila por usuario, PK `user_id`), con los defaults en código cuando la fila no existe (no se crea al registrarse).
+- El panel `/settings` es **una sola página con secciones** y un `<form>` por acción (`/settings` presentación, `/settings/historial`, y con sesión `/settings/perfil`, `/settings/password`, `/settings/cuenta`). Los anónimos ven solo las secciones de presentación.
+
+**Consecuencias:** Cada preferencia vive donde corresponde: la presentación no ensucia la BD ni exige sesión, y la cuenta/avisos siguen al usuario entre dispositivos. A cambio, la presentación **no viaja** entre dispositivos (decisión deliberada, es del navegador), cada preferencia nueva paga validación server-side y su regla CSS, y el HTML suma unos pocos atributos. Los rails apagados también saltean sus queries (el rail del usuario no corre sus 4 consultas y el del sitio devuelve vacío).
+
+## ADR-28: Versionado de sesión para cerrar todas las sesiones
+
+**Estado:** aceptada
+
+**Contexto:** Las sesiones son cookies firmadas sin estado (ADR-3): cambiar la contraseña no cerraba las demás sesiones (la firma seguía siendo válida hasta expirar) y no había forma de revocarlas sin rotar `CDC_SECRET`, que cierra las de todo el mundo. Con cuenta y contraseña editables en `/settings` hacía falta una revocación real.
+
+**Decisión:** `users.session_version` (default 0) y `Session.Version` en el payload firmado; `withSession` solo acepta la cookie si `sess.Version` coincide con la fila del usuario. Cambiar la contraseña sube la versión y **re-firma la cookie actual**, así la sesión que hizo el cambio sigue viva y las demás quedan invalidadas al instante. Un usuario borrado tampoco puede volver a entrar (la fila no existe). No hay listado de sesiones ni revocación individual.
+
+**Consecuencias:** Revocación global barata sin tabla de sesiones y sin tocar `CDC_SECRET`. Las cookies emitidas antes de este cambio tienen `Version` 0 y siguen valiendo (el default de la columna es 0), así que el deploy no desloguea a nadie. A cambio, no se puede cerrar una sola sesión ajena ni ver cuántas hay; si eso hiciera falta, el paso siguiente es una tabla de sesiones (ver ADR-3).
+
+## ADR-29: Bloqueos mutuos con filtrado en las consultas
+
+**Estado:** aceptada
+
+**Contexto:** Faltaba una forma de cortar el contacto con otra cuenta: `who_can_message` (ADR-27) tapa los mensajes, pero no el contenido ni los avisos. Un bloqueo tiene que ser de efecto mutuo (si A bloquea a B, ninguno ve al otro) y barato de consultar en un sitio con SQLite y `MaxOpenConns(1)`.
+
+**Decisión:** Tabla `blocks(blocker_id, blocked_id, created_at)` con PK compuesta `(blocker_id, blocked_id)`, `CHECK blocker_id <> blocked_id` e índice `idx_blocks_blocked(blocked_id, created_at DESC)` para la dirección inversa. El bloqueo es dirigido en la fila pero **mutuo en el efecto**: los filtros se aplican en las dos direcciones con subconsultas `NOT IN` en las consultas que ya existían:
+
+- `visiblePosts` (ocultos propios + autores bloqueados) en feed, comunidad, búsqueda, popular y sugerencias; `notBlockedPosts` en las pestañas del perfil (ahí los ocultos se listan a propósito).
+- `visibleComments` en el árbol de comentarios.
+- `visibleUsers` en top usuarios y sugerencias del rail.
+
+Además: perfil y detalle de post de un bloqueado dan 404; seguir, votar, guardar, ocultar, comentar y responder validan el bloqueo antes de ejecutar; `notify()` descarta avisos entre bloqueados; y al crear el bloqueo se borran en la transacción los follows y los avisos entre ambos (sin ellos, lo ya escrito seguiría apareciendo en el rail o en los avisos). El bloqueo se activa desde el perfil (`POST /u/{username}/block`, partial `block_button` con HTMX) y se deshace desde la sección "bloqueados" de `/settings`.
+
+**Consecuencias:** El bloqueo es inmediato y completo sin tocar cada handler de contenido: alcanza con que las consultas pasen por los helpers. A cambio, cada consulta de listado paga dos subconsultas más (cubiertas por los índices de `blocks`, verificado con los tests de EXPLAIN) y los comentarios de un bloqueado desaparecen del árbol aunque tengan respuestas de terceros: las respuestas quedan huérfanas y se muestran como raíz del árbol, que es preferible a dejar el hueco visible. No hay lista de "quién me bloqueó" (a propósito) ni bloqueo parcial (silenciar sin cortar el perfil); si se necesitara, sería una fila más con otro tipo.

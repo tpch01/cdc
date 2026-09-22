@@ -28,6 +28,13 @@ func (s *Server) handleCommentCreate(w http.ResponseWriter, r *http.Request) {
 		s.notFound(w, r)
 		return
 	}
+	if blocked, err := blockedBetween(s.db, user.ID, post.AuthorID); err != nil {
+		s.serverError(w, r, err)
+		return
+	} else if blocked {
+		s.notFound(w, r)
+		return
+	}
 	content := strings.TrimSpace(r.FormValue("content"))
 	if content == "" || len([]rune(content)) > maxCommentLen {
 		http.Error(w, "comentario inválido", http.StatusUnprocessableEntity)
@@ -45,6 +52,13 @@ func (s *Server) handleCommentCreate(w http.ResponseWriter, r *http.Request) {
 		}
 		if err := s.db.Where("id = ? AND post_id = ?", v, id).First(&parent).Error; err != nil {
 			http.Error(w, "respuesta inválida", http.StatusUnprocessableEntity)
+			return
+		}
+		if blocked, err := blockedBetween(s.db, user.ID, parent.AuthorID); err != nil {
+			s.serverError(w, r, err)
+			return
+		} else if blocked {
+			s.notFound(w, r)
 			return
 		}
 		p := uint(v)
@@ -81,10 +95,12 @@ func (s *Server) handleCommentCreate(w http.ResponseWriter, r *http.Request) {
 	)
 }
 
-// commentsForPost arma el árbol de comentarios con autor, puntos y mi voto.
+// commentsForPost arma el árbol de comentarios con autor, puntos y mi voto,
+// sin los comentarios de usuarios bloqueados.
 func (s *Server) commentsForPost(postID uint, uid uint) ([]*CommentNode, error) {
 	var comments []models.Comment
-	if err := s.db.Where("post_id = ?", postID).Order("created_at ASC, id ASC").Find(&comments).Error; err != nil {
+	if err := visibleComments(s.db.Where("post_id = ?", postID), uid).
+		Order("created_at ASC, id ASC").Find(&comments).Error; err != nil {
 		return nil, err
 	}
 	if len(comments) == 0 {

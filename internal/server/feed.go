@@ -17,28 +17,40 @@ func isFeedTab(tab string) bool {
 	return slices.Contains(feedTabs, tab)
 }
 
+// feedTab resuelve el tab del feed: manda el de la URL y, sin él, el default
+// del dispositivo; la preferencia "siguiendo" cae a recientes sin sesión.
+func feedTab(r *http.Request, uid uint) string {
+	if tab := r.URL.Query().Get("tab"); isFeedTab(tab) {
+		return tab
+	}
+	tab := prefsOf(r).Tab
+	if !isFeedTab(tab) || (tab == "siguiendo" && uid == 0) {
+		return tabDefault
+	}
+	return tab
+}
+
 // handleFeed renderiza el feed general (feed.html) con la pestaña pedida.
 func (s *Server) handleFeed(w http.ResponseWriter, r *http.Request) {
-	tab := r.URL.Query().Get("tab")
-	if !isFeedTab(tab) {
-		tab = "recientes"
-	}
-	page := parsePage(r)
 	uid := currentUserID(r)
+	tab := feedTab(r, uid)
+	page := parsePage(r)
+	limit := limitOf(r)
 
 	var posts []models.Post
 	var total int64
 	if tab == "siguiendo" && uid == 0 {
+		// Un anónimo no tiene a quién seguir: la pestaña queda vacía.
 		posts, total = []models.Post{}, 0
 	} else {
 		var err error
-		posts, total, err = s.feedQuery(tab, page, uid)
+		posts, total, err = s.feedQuery(tab, page, uid, limit)
 		if err != nil {
 			s.serverError(w, r, err)
 			return
 		}
 	}
-	p := pagination(page, total, feedLimit, "/?tab="+tab)
+	p := pagination(page, total, limit, "/?tab="+tab)
 	if page > p.TotalPages {
 		s.notFound(w, r)
 		return
@@ -61,10 +73,7 @@ func (s *Server) handleFeed(w http.ResponseWriter, r *http.Request) {
 
 // feedBase arma la consulta del feed según el tab (filtros y orden).
 func (s *Server) feedBase(tab string, uid uint) *gorm.DB {
-	q := s.db.Model(&models.Post{})
-	if uid != 0 {
-		q = q.Where("posts.id NOT IN (SELECT post_id FROM hidden_posts WHERE user_id = ?)", uid)
-	}
+	q := visiblePosts(s.db.Model(&models.Post{}), uid)
 	switch tab {
 	case "destacados":
 		return q.Order("points DESC, id DESC")
@@ -79,23 +88,20 @@ func (s *Server) feedBase(tab string, uid uint) *gorm.DB {
 }
 
 // feedQuery devuelve una página de posts y el total para el pager.
-func (s *Server) feedQuery(tab string, page int, uid uint) ([]models.Post, int64, error) {
+func (s *Server) feedQuery(tab string, page int, uid uint, limit int) ([]models.Post, int64, error) {
 	base := func() *gorm.DB { return s.feedBase(tab, uid) }
-	return paginate[models.Post](sameQuery(base), page, feedLimit)
+	return paginate[models.Post](sameQuery(base), page, limit)
 }
 
 // communityBase arma la consulta de la comunidad (orden por bump).
 func (s *Server) communityBase(communityID, uid uint) *gorm.DB {
-	q := s.db.Model(&models.Post{}).Where("community_id = ?", communityID)
-	if uid != 0 {
-		q = q.Where("posts.id NOT IN (SELECT post_id FROM hidden_posts WHERE user_id = ?)", uid)
-	}
+	q := visiblePosts(s.db.Model(&models.Post{}).Where("community_id = ?", communityID), uid)
 	return q.Order("last_comment_at DESC, id DESC")
 }
 
-func (s *Server) communityPosts(communityID uint, page int, uid uint) ([]models.Post, int64, error) {
+func (s *Server) communityPosts(communityID uint, page int, uid uint, limit int) ([]models.Post, int64, error) {
 	base := func() *gorm.DB { return s.communityBase(communityID, uid) }
-	return paginate[models.Post](sameQuery(base), page, feedLimit)
+	return paginate[models.Post](sameQuery(base), page, limit)
 }
 
 // enrich agrega autor, puntos, comunidad, contador de comentarios y mi voto.
@@ -231,14 +237,14 @@ func (s *Server) userPoints(userID uint) (int64, error) {
 	return row.Points, nil
 }
 
-func (s *Server) topUsers(limit int) ([]UserWithPoints, error) {
+func (s *Server) topUsers(limit int, uid uint) ([]UserWithPoints, error) {
 	var out []UserWithPoints
-	err := s.db.Model(&models.User{}).
+	err := visibleUsers(s.db.Model(&models.User{}).
 		Select("users.*, COALESCE(SUM(posts.points), 0) AS points").
 		Joins("LEFT JOIN posts ON posts.author_id = users.id").
 		Group("users.id").
 		Order("points DESC, users.id ASC").
-		Limit(limit).
+		Limit(limit), uid).
 		Scan(&out).Error
 	return out, err
 }
@@ -249,7 +255,8 @@ func (s *Server) loadStats() (Stats, error) {
 		(SELECT COUNT(*) FROM users) AS members,
 		(SELECT COUNT(*) FROM posts) AS posts,
 		(SELECT COUNT(*) FROM comments) AS comments,
-		(SELECT COUNT(*) FROM users WHERE last_seen >= ?) AS online`,
+		(SELECT COUNT(*) FROM users WHERE last_seen >= ?
+			AND id NOT IN (SELECT user_id FROM user_prefs WHERE hide_online)) AS online`,
 		models.Now()-onlineWindow).Scan(&st).Error
 	return st, err
 }

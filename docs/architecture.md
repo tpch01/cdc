@@ -64,7 +64,8 @@ internal/server/errors.go     páginas 404/500 y logging de errores
 internal/server/seo.go        robots.txt y sitemap.xml
 internal/server/              auth.go, posts.go, comments.go, post_votes.go, comment_votes.go,
                               follows.go, community.go, communities.go, popular.go, slug.go,
-                              profile.go, search.go, avatar.go, covers.go, settings.go
+                              profile.go, search.go, avatar.go, covers.go, settings.go,
+                              settings_account.go, user_prefs.go
 internal/identicon/identicon.go  generador de avatares SVG
 internal/cover/cover.go       generador de portadas SVG por ID
 web/embed.go                  go:embed de templates y estáticos (paquete cdc/web)
@@ -93,7 +94,7 @@ Cuatro endpoints devuelven partials (HTML fragmentado, no JSON); la navegación 
 
 ## 5. Paginación numerada
 
-Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LIMIT feedLimit (20) OFFSET (pagina-1)*20` + un `COUNT(*)` para el total:
+Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LIMIT n OFFSET (pagina-1)*n` + un `COUNT(*)` para el total, con `n` = 20 por defecto o el tamaño pedido en `/settings` (20/30/50, cookie `cdc_por_pagina` — ADR-27):
 
 - **Recientes:** `ORDER BY created_at DESC, id DESC` (`idx_posts_created`).
 - **Destacados:** `ORDER BY points DESC, id DESC` (`idx_posts_popular`).
@@ -116,7 +117,7 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 ## 7. Seguridad
 
 - **Contraseñas:** argon2id (`m=64MiB, t=3, p=4`), formato `argon2id$m=…,t=…,p=…$salt$hash` con sal aleatoria de 16 bytes; verificación con `hmac.Equal` (tiempo constante).
-- **Sesiones:** cookie firmada HMAC-SHA256 (`HttpOnly`, `SameSite=Lax`, TTL 30 días, `Secure` automático bajo TLS o `X-Forwarded-Proto: https`). La firma detecta manipulación y expiración.
+- **Sesiones:** cookie firmada HMAC-SHA256 (`HttpOnly`, `SameSite=Lax`, TTL 30 días, `Secure` automático bajo TLS o `X-Forwarded-Proto: https`). La firma detecta manipulación y expiración, y el payload lleva la versión de sesión del usuario (ADR-28): cambiando la contraseña sube `users.session_version` y las demás cookies quedan invalidadas.
 - **CSRF:** token determinístico por usuario (`HMAC(secret, userID)`), validado en todo POST autenticado. Formularios clásicos e HTMX lo incluyen.
 - **Headers:** CSP restrictiva (htmx con `allowEval:false` e `includeIndicatorStyles:false`, sin estilos inline), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin` y HSTS bajo HTTPS.
 - **Inyección SQL:** 100% queries parametrizadas (GORM); nombres de tablas/columnas fijos en el código. Checks `kind`, `value` y longitud en la BD como segunda línea.
@@ -124,6 +125,7 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 - **Validación de entrada:** username `^[a-z0-9_]{3,20}$` (normalizado a minúsculas), password ≥ 8, short ≤ 300, título ≤ 120, largo ≤ 10.000, comentario ≤ 1.000, bio ≤ 200 (runas), nombre de comunidad 3–60 y descripción ≤ 200.
 - **Contenido rico:** `formatBody` (y `bodyIn` para el perfil) escapa primero y recién después convierte `>>123` en links y las líneas `>` en greentext; nunca se inyecta HTML del usuario (tests con `<script>`).
 - **Recientes:** la cookie `cdc_recent` guarda los últimos 5 posts visitados (`HttpOnly`, `SameSite=Lax`, 30 días, `Secure` bajo TLS). No va firmada: los IDs se validan contra la base al renderizar el rail (ADR-10).
+- **Preferencias:** presentación y lectura en cookies por dispositivo (allowlist en `settings.go`, default en código) que solo cambian atributos `data-*` de `<html>`; cuenta, avisos y privacidad en `user_prefs` (ADR-27). Nada de lo que llega del formulario se guarda sin validar.
 - **Sin información interna en errores:** los mensajes de error al usuario nunca exponen detalles de la BD.
 
 ## 8. Rendimiento
@@ -141,6 +143,9 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 - Rails: el rail del usuario son 4 queries (puntos, siguiendo, comunidades y sugerencias) y el del sitio 5 (stats en 1 query, top usuarios, comunidades y último visitado), que usan el feed, el post, `/popular` y `/comunidades`; las páginas sin rail no consultan ninguno.
 - `MaxOpenConns(1)` en SQLite (evita contención de escritura; WAL permite lecturas concurrentes igual).
 - `last_seen` se escribe con throttle de 60 s por usuario (evita un write por request).
+- Notificaciones: `notify()` lee `user_prefs` por PK dentro de la transacción (una lectura por aviso candidato); sin fila rige el default y el aviso se crea igual.
+- Bloqueos: los filtros de visibilidad son subconsultas `NOT IN` sobre `blocks` (autores bloqueados) dentro de las consultas existentes; la PK `(blocker_id, blocked_id)` y `idx_blocks_blocked` cubren las dos direcciones (ADR-29).
+- Sitemap: los perfiles con `profile_noindex` se excluyen de la consulta y la página del perfil agrega `meta robots noindex`.
 - Binario único: templates y estáticos embebidos; `data/cdc.db` es el único archivo mutable.
 
 ## 9. Operación

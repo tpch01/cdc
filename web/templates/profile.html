@@ -1,5 +1,5 @@
 {{define "content"}}
-<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
+<div class="con-rail grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
   <div class="order-1 min-w-0 space-y-3 lg:order-none">
     <div class="page-head">
       <div class="page-head-bar items-start gap-3">
@@ -9,7 +9,7 @@
           {{if .Profile.Bio}}<p class="text-xs mt-1">{{.Profile.Bio}}</p>{{end}}
           <p class="meta mt-1">posts: {{num .Stats.Posts}} · comentarios: {{num .Stats.Comments}} · seguidores: {{num .Stats.Followers}} · siguiendo: {{num .Stats.Following}} · en cdc desde {{dateOnly .Profile.CreatedAt}}</p>
         </div>
-        <span class="ml-auto">{{template "follow_button" dict "Username" .Profile.Username "Me" (not (eq .User nil)) "IsSelf" .IsSelf "Following" .Following "CSRF" $.CSRF}}</span>
+        <span class="ml-auto flex items-center gap-1">{{template "follow_button" dict "Username" .Profile.Username "Me" (not (eq .User nil)) "IsSelf" .IsSelf "Following" .Following "CSRF" $.CSRF}}{{template "block_button" dict "Username" .Profile.Username "Me" (not (eq .User nil)) "IsSelf" .IsSelf "Blocked" .Blocked "CSRF" $.CSRF}}</span>
       </div>
       <nav class="tabs" aria-label="secciones del perfil">
         {{range .Tabs}}<a href="{{.URL}}" class="tab {{if .Active}}tab-active{{end}}" {{if .Active}}aria-current="page"{{end}}>{{.Label}}</a>{{end}}
@@ -51,7 +51,7 @@
     {{template "pager" .}}
     {{end}}
   </div>
-  <aside class="order-2 space-y-3 lg:order-none lg:sticky lg:top-14 lg:self-start">
+  <aside class="rail order-2 space-y-3 lg:order-none lg:sticky lg:top-14 lg:self-start">
     {{template "rail_site" .}}
   </aside>
 </div>

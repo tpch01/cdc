@@ -37,7 +37,7 @@ func TestVerifyPasswordRejectsBadParams(t *testing.T) {
 
 func TestSessionSignVerify(t *testing.T) {
 	secret := []byte("test-secret")
-	token, err := SignSession(secret, 42, time.Hour)
+	token, err := SignSession(secret, 42, 0, time.Hour)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +49,7 @@ func TestSessionSignVerify(t *testing.T) {
 
 func TestSessionTamperDetected(t *testing.T) {
 	secret := []byte("test-secret")
-	token, _ := SignSession(secret, 42, time.Hour)
+	token, _ := SignSession(secret, 42, 0, time.Hour)
 	tampered := token[:len(token)-3] + "abc"
 	if _, ok := VerifySession(secret, tampered); ok {
 		t.Fatal("un token manipulado no debería verificar")
@@ -61,7 +61,7 @@ func TestSessionTamperDetected(t *testing.T) {
 
 func TestSessionExpired(t *testing.T) {
 	secret := []byte("test-secret")
-	token, err := SignSession(secret, 1, -time.Minute)
+	token, err := SignSession(secret, 1, 0, -time.Minute)
 	if err != nil {
 		t.Fatal(err)
 	}

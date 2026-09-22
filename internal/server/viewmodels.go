@@ -11,6 +11,21 @@ const (
 	layoutAuth      = "auth"
 )
 
+// Prefs son las preferencias de presentación y lectura del dispositivo,
+// guardadas en cookies (ADR-27): funcionan sin sesión y no tocan la BD.
+type Prefs struct {
+	Densidad  string // comoda | compacta
+	Ancho     string // fijo | fluido
+	Fuente    string // 12 | 13 | 15
+	Links     bool   // subrayar links
+	Imagenes  bool   // mostrar portadas y avatares
+	Rails     bool   // mostrar los rails del tablón
+	Historial bool   // mostrar "último visitado"
+	Tab       string // tab inicial del feed
+	Cita      bool   // precargar >>123 al responder
+	PerPage   int    // posts por página
+}
+
 type Page struct {
 	Title       string
 	User        *models.User
@@ -19,14 +34,34 @@ type Page struct {
 	Description string
 	OGType      string
 	Nav         string
-	ThemeMode   string
-	Palette     string
-	Palettes    []string
+	// NoIndex pide a los buscadores que no indexen la página (perfil privado).
+	NoIndex   bool
+	ThemeMode string
+	Palette   string
+	Prefs     Prefs
 	// Layout elige el esqueleto de base.html: tablón (rail tuyo + contenido +
 	// rail del sitio), documento (columna centrada, sin rails) o auth (login,
 	// registro y errores, que traen su propio aside).
 	Layout string
 	Sidebar
+}
+
+// SettingsData es el panel de ajustes: presentación (cookies) y, con sesión,
+// cuenta, avisos y privacidad.
+type SettingsData struct {
+	Page
+	Palettes       []string
+	PerPageOptions []int
+	FeedTabs       []string
+	// Bio es la bio enviada (vuelve al formulario si hay error).
+	Bio         string
+	ProfileErr  string
+	PasswordErr string
+	DeleteErr   string
+	// UserPrefs son las preferencias de cuenta (avisos y privacidad).
+	UserPrefs models.UserPrefs
+	// Blocked son los usuarios que bloqueé (se pueden desbloquear desde acá).
+	Blocked []models.User
 }
 
 type PostView struct {
@@ -206,6 +241,7 @@ type ProfileData struct {
 	Pagination Pagination
 	IsSelf     bool
 	Following  bool
+	Blocked    bool
 }
 
 type NotificationView struct {
@@ -243,6 +279,10 @@ type ConversationData struct {
 	PeerPoints int64
 	Items      []MessageView
 	Pagination Pagination
+	// CanSend es false cuando la política del destinatario bloquea el mensaje;
+	// SendNote explica el motivo y reemplaza al composer.
+	CanSend  bool
+	SendNote string
 }
 
 type NotificationsData struct {
@@ -285,6 +325,14 @@ type followButtonData struct {
 	IsSelf    bool
 	Following bool
 	CSRF      string
+}
+
+type blockButtonData struct {
+	Username string
+	Me       bool
+	IsSelf   bool
+	Blocked  bool
+	CSRF     string
 }
 
 type followCommunityData struct {

@@ -39,6 +39,7 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
 	esc := "%" + likeEscape(q) + "%"
 	uid := currentUserID(r)
 	page := parsePage(r)
+	limit := limitOf(r)
 
 	if err := s.db.Where("username LIKE ? ESCAPE '\\'", esc).
 		Order("username ASC").Limit(10).Find(&data.Users).Error; err != nil {
@@ -47,20 +48,16 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
 	}
 
 	base := func() *gorm.DB {
-		pq := s.db.Model(&models.Post{}).
+		return postsVisibleTo(s.db.Model(&models.Post{}).
 			Where("content LIKE ? ESCAPE '\\' OR title LIKE ? ESCAPE '\\'", esc, esc).
-			Order("created_at DESC, id DESC")
-		if uid != 0 {
-			pq = pq.Where("posts.id NOT IN (SELECT post_id FROM hidden_posts WHERE user_id = ?)", uid)
-		}
-		return pq
+			Order("created_at DESC, id DESC"), uid)
 	}
-	posts, total, err := paginate[models.Post](sameQuery(base), page, feedLimit)
+	posts, total, err := paginate[models.Post](sameQuery(base), page, limit)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	data.Pagination = pagination(page, total, feedLimit, searchURL(q))
+	data.Pagination = pagination(page, total, limit, searchURL(q))
 	if page > data.Pagination.TotalPages {
 		s.notFound(w, r)
 		return

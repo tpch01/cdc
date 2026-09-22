@@ -78,11 +78,12 @@ func VerifyPassword(encoded, password string) bool {
 
 type Session struct {
 	UserID  uint
+	Version int64
 	Expires int64
 }
 
-func SignSession(secret []byte, userID uint, ttl time.Duration) (string, error) {
-	raw, err := json.Marshal(Session{UserID: userID, Expires: time.Now().Add(ttl).Unix()})
+func SignSession(secret []byte, userID uint, version int64, ttl time.Duration) (string, error) {
+	raw, err := json.Marshal(Session{UserID: userID, Version: version, Expires: time.Now().Add(ttl).Unix()})
 	if err != nil {
 		return "", err
 	}
