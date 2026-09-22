@@ -158,7 +158,7 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 - **Seed:** solo con `CDC_DEV=1`, idempotente (6 usuarios, 4 comunidades, 15 posts, comentarios anidados, votos de comentarios y guardados demo).
 - **Presencia:** online = `last_seen >= now-300`; alimenta el bloque de estadísticas.
 - **Backups:** `sqlite3 data/cdc.db "VACUUM INTO 'backup.db'"` — seguro en caliente con WAL.
-- **Logs:** access log (método, path, duración), errores internos, eventos de registro/seed.
+- **Logs:** access log (método, path, status, duración e IP), errores internos, panics con stack y eventos de registro/seed.
 - **SEO:** `GET /robots.txt` y `GET /sitemap.xml` (posts, usuarios y comunidades). La URL base sale de `CDC_BASE_URL` (si no está, del request) y ambos se cachean 1 h.
 
 ## 10. Sistema visual

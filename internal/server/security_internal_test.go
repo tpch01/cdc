@@ -5,6 +5,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"cdc/internal/dbtest"
 )
 
 func TestIsHTTPS(t *testing.T) {
@@ -28,7 +30,7 @@ func TestIsHTTPS(t *testing.T) {
 }
 
 func TestWithRecoverCatchesPanic(t *testing.T) {
-	s := &Server{}
+	s := NewServer(dbtest.OpenTest(t), []byte("test-secret"), Options{})
 	h := s.withRecover(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		panic("boom")
 	}))
@@ -37,7 +39,7 @@ func TestWithRecoverCatchesPanic(t *testing.T) {
 	if w.Code != http.StatusInternalServerError {
 		t.Fatalf("un panic debería dar 500, status=%d", w.Code)
 	}
-	if !strings.Contains(w.Body.String(), "error interno") {
-		t.Fatalf("mensaje inesperado: %q", w.Body.String())
+	if !strings.Contains(w.Body.String(), "algo salió mal") {
+		t.Fatalf("debería renderizar la página 500, body: %q", w.Body.String())
 	}
 }
