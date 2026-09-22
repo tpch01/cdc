@@ -95,14 +95,14 @@ func TestPopularUsesIndexes(t *testing.T) {
 	}
 }
 
-// Las comunidades destacadas deben resolver el último bump por comunidad con
-// el índice de boards, sin escanear posts por cada una.
-func TestFeaturedCommunitiesUsesIndex(t *testing.T) {
+// La pestaña "recomendadas" de /comunidades debe resolver el último bump por
+// comunidad con el índice de comunidades, sin escanear posts por cada una.
+func TestCommunitiesByActivityUsesIndex(t *testing.T) {
 	gdb := dbtest.OpenTest(t)
 
-	sql := drySQL(t, gdb, func(s *Server) *gorm.DB { return s.featuredCommunitiesQuery(communitiesSideLimit) })
+	sql := drySQL(t, gdb, func(s *Server) *gorm.DB { return s.communitiesByActivityQuery() })
 	if plan := explainPlan(t, gdb, sql); !strings.Contains(plan, "idx_posts_comm_bump") {
-		t.Fatalf("destacadas debería usar idx_posts_comm_bump; plan: %s\nsql: %s", plan, sql)
+		t.Fatalf("recomendadas debería usar idx_posts_comm_bump; plan: %s\nsql: %s", plan, sql)
 	}
 }
 

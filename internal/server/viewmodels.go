@@ -113,34 +113,19 @@ type SearchData struct {
 
 type CommunityView struct {
 	models.Community
-	Posts     int64
-	Members   int64
-	Following bool
-}
-
-type CommentView struct {
-	ID             uint
-	PostID         uint
-	PostTitle      string
-	CommunitySlug  string
-	CommunityName  string
-	AuthorUsername string
-	AuthorPoints   int64
-	Content        string
-	CreatedAt      int64
+	Posts        int64
+	Members      int64
+	Following    bool
+	WeeklyVisits int64
 }
 
 type CommunitiesData struct {
 	Page
-	Tab               string
-	Communities       []CommunityView
-	Featured          []CommunityView
-	RecentCommunities []CommunityView
-	LastPosts         []PostView
-	LastComments      []CommentView
-	FormName          string
-	FormDesc          string
-	FormErr           string
+	Tab         string
+	Communities []CommunityView
+	FormName    string
+	FormDesc    string
+	FormErr     string
 }
 
 type CommentPreview struct {

@@ -4,89 +4,41 @@
     <div class="page-head">
       <div class="page-head-bar">
         <h1 class="page-head-title">comunidades</h1>
-        {{if eq .Tab "directorio"}}
         <span class="meta">{{num (len .Communities)}} {{plural (len .Communities) "comunidad" "comunidades"}}</span>
-        {{else}}
-        <span class="meta">posts y comentarios recientes</span>
+        {{if .User}}
+        <details class="ml-auto" {{if .FormErr}}open{{end}}>
+          <summary class="btn">crear comunidad</summary>
+          <form method="post" action="/comunidades" class="mt-2 flex flex-wrap items-center gap-1">
+            <input type="hidden" name="csrf" value="{{.CSRF}}">
+            <input name="name" maxlength="60" value="{{.FormName}}" placeholder="nombre" aria-label="nombre de la comunidad" class="field sm:max-w-48" required>
+            <input name="description" maxlength="200" value="{{.FormDesc}}" placeholder="descripción (opcional)" aria-label="descripción de la comunidad" class="field min-w-40 flex-1">
+            <button class="btn btn-primary">crear</button>
+          </form>
+          {{if .FormErr}}<p class="form-error mt-1 mb-0">{{.FormErr}}</p>{{end}}
+        </details>
         {{end}}
       </div>
       <nav class="tabs" aria-label="vista de comunidades">
-        <a href="/comunidades" {{if eq .Tab "directorio"}}aria-current="page"{{end}} class="tab {{if eq .Tab "directorio"}}tab-active{{end}}">directorio</a>
-        <a href="/comunidades?tab=actividad" {{if eq .Tab "actividad"}}aria-current="page"{{end}} class="tab {{if eq .Tab "actividad"}}tab-active{{end}}">actividad</a>
+        <a href="/comunidades" {{if eq .Tab "todos"}}aria-current="page"{{end}} class="tab {{if eq .Tab "todos"}}tab-active{{end}}">todos</a>
+        <a href="/comunidades?tab=popular" {{if eq .Tab "popular"}}aria-current="page"{{end}} class="tab {{if eq .Tab "popular"}}tab-active{{end}}">popular</a>
+        <a href="/comunidades?tab=recomendadas" {{if eq .Tab "recomendadas"}}aria-current="page"{{end}} class="tab {{if eq .Tab "recomendadas"}}tab-active{{end}}">recomendadas</a>
       </nav>
     </div>
-    {{if eq .Tab "directorio"}}
-    <section class="post" id="crear">
-      <h2 class="font-mono text-sm mb-1">crear comunidad</h2>
-      {{if .User}}
-      <form method="post" action="/comunidades" class="flex flex-wrap items-center gap-1">
-        <input type="hidden" name="csrf" value="{{.CSRF}}">
-        <input name="name" maxlength="60" value="{{.FormName}}" placeholder="nombre" aria-label="nombre de la comunidad" class="field sm:max-w-48" required>
-        <input name="description" maxlength="200" value="{{.FormDesc}}" placeholder="descripción (opcional)" aria-label="descripción de la comunidad" class="field min-w-40 flex-1">
-        <button class="btn btn-primary">crear</button>
-      </form>
-      {{if .FormErr}}<p class="form-error mt-1 mb-0">{{.FormErr}}</p>{{end}}
-      {{else}}
-      <p class="font-mono text-xs text-tinta/70"><a href="/login">entrá</a> para crear tu comunidad.</p>
-      {{end}}
-    </section>
-    <section>
-      <h2 class="font-mono text-sm mb-1">todas las comunidades</h2>
-      <div class="border border-borde bg-white">
-        {{range .Communities}}
-        <div class="community-post">
-          <div class="flex flex-wrap items-center gap-2">
-            <a href="/c/{{.Slug}}" class="font-bold no-underline">#{{.Name}}</a>
-            <span class="meta">posts: {{num .Posts}} · miembros: {{num .Members}}</span>
-            <span class="ml-auto">{{template "follow_community_button" dict "Slug" .Slug "Me" (not (eq $.User nil)) "Following" .Following "CSRF" $.CSRF}}</span>
-          </div>
-          {{if .Description}}<p class="text-xs mt-0.5">{{.Description}}</p>{{end}}
+    <div class="community-grid">
+      {{range .Communities}}
+      <article class="community-card">
+        <div class="flex flex-wrap items-center gap-2">
+          <a href="/c/{{.Slug}}" class="font-bold no-underline">#{{.Name}}</a>
+          <span class="ml-auto">{{template "follow_community_button" dict "Slug" .Slug "Me" (not (eq $.User nil)) "Following" .Following "CSRF" $.CSRF}}</span>
         </div>
-        {{else}}<p class="empty border-0">todavía no hay comunidades</p>{{end}}
-      </div>
-    </section>
-    {{else}}
-    <section>
-      <h2 class="font-mono text-sm mb-1">últimos posts</h2>
-      <div class="border border-borde bg-white">
-        {{range .LastPosts}}
-        <div class="community-post">
-          <a href="/posts/{{.ID}}" class="font-bold no-underline">{{if eq .Kind "long"}}{{.Title}}{{else}}{{preview .Content 80}}{{end}}</a>
-          <div class="meta mt-0.5"><span class="{{rankClass .AuthorPoints}}">@{{.AuthorUsername}}</span>{{if .CommunitySlug}} · <a href="/c/{{.CommunitySlug}}" class="tag">#{{.CommunityName}}</a>{{end}} · {{num .CommentCount}} {{plural .CommentCount "comentario" "comentarios"}} · {{relTime .CreatedAt}}</div>
-        </div>
-        {{else}}<p class="empty border-0">todavía no hay posts</p>{{end}}
-      </div>
-    </section>
-    <section>
-      <h2 class="font-mono text-sm mb-1">últimos comentarios</h2>
-      <div class="border border-borde bg-white">
-        {{range .LastComments}}
-        <div class="community-post">
-          <a href="/posts/{{.PostID}}#c{{.ID}}" class="no-underline">{{preview .Content 90}}</a>
-          <div class="meta mt-0.5"><span class="{{rankClass .AuthorPoints}}">@{{.AuthorUsername}}</span>{{if .CommunitySlug}} en <a href="/c/{{.CommunitySlug}}" class="tag">#{{.CommunityName}}</a>{{end}} · <a href="/posts/{{.PostID}}" class="no-underline">{{.PostTitle}}</a> · {{relTime .CreatedAt}}</div>
-        </div>
-        {{else}}<p class="empty border-0">todavía no hay comentarios</p>{{end}}
-      </div>
-    </section>
-    {{end}}
+        <p class="meta mt-1">{{num .WeeklyVisits}} {{plural .WeeklyVisits "visita" "visitas"}} esta semana</p>
+        {{if .Description}}<p class="text-xs mt-1">{{.Description}}</p>{{end}}
+        <p class="meta mt-1">posts: {{num .Posts}} · miembros: {{num .Members}}</p>
+      </article>
+      {{else}}<p class="empty">todavía no hay comunidades</p>{{end}}
+    </div>
   </div>
   <aside class="order-2 space-y-3 lg:order-none lg:self-start">
-    {{if .Featured}}
-    <details class="sidebar-card" open>
-      <summary>destacadas</summary>
-      <ul class="mt-1 space-y-0.5 font-mono text-xs">
-        {{range .Featured}}<li class="flex justify-between gap-2"><a href="/c/{{.Slug}}" class="no-underline">#{{.Name}}</a><span class="text-tinta/50">{{num .Posts}} {{plural .Posts "post" "posts"}}</span></li>{{end}}
-      </ul>
-    </details>
-    {{end}}
-    {{if .RecentCommunities}}
-    <details class="sidebar-card" open>
-      <summary>recientes</summary>
-      <ul class="mt-1 space-y-0.5 font-mono text-xs">
-        {{range .RecentCommunities}}<li class="flex justify-between gap-2"><a href="/c/{{.Slug}}" class="no-underline">#{{.Name}}</a><span class="text-tinta/50">{{relTime .CreatedAt}}</span></li>{{end}}
-      </ul>
-    </details>
-    {{end}}
     {{template "rail_site" .}}
   </aside>
 </div>
