@@ -119,4 +119,4 @@ La imagen es multi-stage (Go alpine → alpine), corre como usuario no root y gu
 
 ## Roadmap (v2)
 
-Imágenes subidas, búsqueda full-text (FTS5), notificaciones, edición/borrado de posts, moderación, migraciones SQL versionadas (goose).
+Imágenes subidas, búsqueda full-text (FTS5), edición/borrado de posts, moderación, migraciones SQL versionadas (goose).

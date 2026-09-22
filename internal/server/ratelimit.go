@@ -28,7 +28,37 @@ const (
 	// intentos por hora alcanzan para una persona.
 	accountLimitWindow = time.Hour
 	accountLimitMax    = 10
+
+	// Publicar posts y comentarios: un tope holgado para una persona que
+	// conversa y corto para un flood automatizado.
+	contentLimitWindow = time.Hour
+	contentLimitMax    = 60
+
+	// Acciones sobre contenido (votar, guardar, ocultar, seguir, bloquear):
+	// se hacen en ráfaga al recorrer un hilo, así que el tope es más alto.
+	actionLimitWindow = time.Hour
+	actionLimitMax    = 600
 )
+
+func (s *Server) withContentRateLimit(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !s.contentLimit.allow(s.clientIP(r), time.Now()) {
+			http.Error(w, "demasiadas publicaciones seguidas, esperá un momento", http.StatusTooManyRequests)
+			return
+		}
+		next(w, r)
+	}
+}
+
+func (s *Server) withActionRateLimit(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !s.actionLimit.allow(s.clientIP(r), time.Now()) {
+			http.Error(w, "demasiadas acciones seguidas, esperá un momento", http.StatusTooManyRequests)
+			return
+		}
+		next(w, r)
+	}
+}
 
 func (s *Server) withAccountRateLimit(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {

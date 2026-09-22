@@ -122,6 +122,7 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 - **Headers:** CSP restrictiva (htmx con `allowEval:false` e `includeIndicatorStyles:false`, sin estilos inline), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin` y HSTS cuando `isHTTPS` (TLS directo o XFP con proxy confiable).
 - **Inyección SQL:** 100% queries parametrizadas (GORM); nombres de tablas/columnas fijos en el código. Checks `kind`, `value` y longitud en la BD como segunda línea.
 - **XSS:** `html/template` autoescapa todo; los posts son texto plano (sin HTML), así que no hay markdown que sanitizar.
+- **Rate limit:** por IP con ventana deslizante en auth (10/min), creación de comunidades (5/h), sugerencias (90/min), mensajes (20/h), cuenta (10/h), publicaciones y comentarios (60/h) y acciones sobre contenido —votos, guardar, ocultar, seguir y bloquear— (600/h).
 - **Validación de entrada:** username `^[a-z0-9_]{3,20}$` (normalizado a minúsculas), password ≥ 8, short ≤ 300, título ≤ 120, largo ≤ 10.000, comentario ≤ 1.000, bio ≤ 200 (runas), nombre de comunidad 3–60 y descripción ≤ 200.
 - **Contenido rico:** `formatBody` (y `bodyIn` para el perfil) escapa primero y recién después convierte `>>123` en links y las líneas `>` en greentext; nunca se inyecta HTML del usuario (tests con `<script>`).
 - **Recientes:** la cookie `cdc_recent` guarda los últimos 5 posts visitados (`HttpOnly`, `SameSite=Lax`, 30 días, `Secure` bajo TLS). No va firmada: los IDs se validan contra la base al renderizar el rail (ADR-10).
@@ -172,4 +173,4 @@ Reglas: sin sombras ni radius, bordes 1px, base 13px, meta en mono 11px, título
 
 ## 11. Fuera de alcance (v2)
 
-Imágenes subidas, búsqueda full-text (FTS5), notificaciones, edición/borrado de posts, rate limiting general (hoy login/registro y creación de comunidades), moderación, API JSON pública.
+Imágenes subidas, búsqueda full-text (FTS5), edición/borrado de posts, moderación y API JSON pública.
