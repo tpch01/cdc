@@ -49,7 +49,10 @@ func NewServer(gdb *gorm.DB, secret []byte, opts Options) *Server {
 
 	mux.HandleFunc("GET /{$}", s.handleFeed)
 	mux.HandleFunc("GET /buscar", s.handleSearch)
-	mux.HandleFunc("GET /tops", s.handleTops)
+	mux.HandleFunc("GET /popular", s.handlePopular)
+	mux.HandleFunc("GET /tops", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/popular", http.StatusMovedPermanently)
+	})
 	mux.HandleFunc("GET /comunidades", s.handleCommunities)
 	mux.HandleFunc("POST /comunidades", s.withCreateRateLimit(s.handleCommunityCreate))
 	mux.HandleFunc("GET /login", s.handleLoginForm)

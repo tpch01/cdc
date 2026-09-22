@@ -130,7 +130,7 @@ func Seed(gdb *gorm.DB) error {
 	if err := gdb.Create(&communityFollows).Error; err != nil {
 		return err
 	}
-	// Guardados demo: alimentan la sección "guardados" de /tops.
+	// Guardados demo: alimentan la pestaña de guardados del perfil.
 	saved := []models.SavedPost{
 		{UserID: users[0].ID, PostID: posts[4].ID, CreatedAt: t(39)},
 		{UserID: users[1].ID, PostID: posts[4].ID, CreatedAt: t(38)},
