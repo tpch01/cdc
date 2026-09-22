@@ -69,9 +69,11 @@ func (s *Server) handleCommentVote(w http.ResponseWriter, r *http.Request) {
 			view.MyVote = 0
 		}
 		if !remove && value == 1 {
-			if e := notify(tx, authorID, user.ID, models.NotifyCommentVote, &postID, &commentID); e != nil {
+			if e := notifyVoteOnce(tx, authorID, user.ID, models.NotifyCommentVote, &postID, &commentID); e != nil {
 				return e
 			}
+		} else if e := clearVoteNotification(tx, authorID, user.ID, models.NotifyCommentVote, &postID, &commentID); e != nil {
+			return e
 		}
 		if e := tx.Model(&models.Comment{}).Where("id = ?", commentID).
 			UpdateColumn("points", gorm.Expr("points + ?", delta)).Error; e != nil {

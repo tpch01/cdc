@@ -109,10 +109,14 @@ func (s *Server) handlePostVote(w http.ResponseWriter, r *http.Request) {
 			view.MyVote = 0
 		}
 		// Solo el voto a favor avisa: el negativo no suma ruido al autor.
+		// Alternar el voto no duplica el aviso y, si el voto a favor se va,
+		// el aviso se retira.
 		if !remove && value == 1 {
-			if e := notify(tx, authorID, user.ID, models.NotifyPostVote, &postID, nil); e != nil {
+			if e := notifyVoteOnce(tx, authorID, user.ID, models.NotifyPostVote, &postID, nil); e != nil {
 				return e
 			}
+		} else if e := clearVoteNotification(tx, authorID, user.ID, models.NotifyPostVote, &postID, nil); e != nil {
+			return e
 		}
 		if e := tx.Model(&models.Post{}).Where("id = ?", postID).
 			UpdateColumn("points", gorm.Expr("points + ?", delta)).Error; e != nil {

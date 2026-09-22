@@ -41,6 +41,42 @@ func notify(tx *gorm.DB, userID, actorID uint, kind models.NotificationKind, pos
 	}).Error
 }
 
+// notifyVoteOnce avisa de un voto a favor una sola vez: alternar el voto
+// (arriba/abajo/arriba) no debe duplicar el aviso.
+func notifyVoteOnce(tx *gorm.DB, userID, actorID uint, kind models.NotificationKind, postID, commentID *uint) error {
+	var n int64
+	if err := voteNotificationQuery(tx, userID, actorID, kind, postID, commentID).Count(&n).Error; err != nil {
+		return err
+	}
+	if n > 0 {
+		return nil
+	}
+	return notify(tx, userID, actorID, kind, postID, commentID)
+}
+
+// clearVoteNotification borra el aviso de un voto a favor que se fue (cambio a
+// negativo o desvoto): no debe quedar un aviso colgado.
+func clearVoteNotification(tx *gorm.DB, userID, actorID uint, kind models.NotificationKind, postID, commentID *uint) error {
+	return voteNotificationQuery(tx, userID, actorID, kind, postID, commentID).
+		Delete(&models.Notification{}).Error
+}
+
+func voteNotificationQuery(tx *gorm.DB, userID, actorID uint, kind models.NotificationKind, postID, commentID *uint) *gorm.DB {
+	q := tx.Model(&models.Notification{}).
+		Where("user_id = ? AND actor_id = ? AND kind = ?", userID, actorID, kind)
+	if postID != nil {
+		q = q.Where("post_id = ?", *postID)
+	} else {
+		q = q.Where("post_id IS NULL")
+	}
+	if commentID != nil {
+		q = q.Where("comment_id = ?", *commentID)
+	} else {
+		q = q.Where("comment_id IS NULL")
+	}
+	return q
+}
+
 // unreadNotifications cuenta los avisos sin leer del usuario (badge del header).
 func (s *Server) unreadNotifications(userID uint) (int64, error) {
 	var n int64
