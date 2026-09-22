@@ -306,3 +306,15 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 Además: perfil y detalle de post de un bloqueado dan 404; seguir, votar, guardar, ocultar, comentar y responder validan el bloqueo antes de ejecutar; `notify()` descarta avisos entre bloqueados; y al crear el bloqueo se borran en la transacción los follows y los avisos entre ambos (sin ellos, lo ya escrito seguiría apareciendo en el rail o en los avisos). El bloqueo se activa desde el perfil (`POST /u/{username}/block`, partial `block_button` con HTMX) y se deshace desde la sección "bloqueados" de `/settings`.
 
 **Consecuencias:** El bloqueo es inmediato y completo sin tocar cada handler de contenido: alcanza con que las consultas pasen por los helpers. A cambio, cada consulta de listado paga dos subconsultas más (cubiertas por los índices de `blocks`, verificado con los tests de EXPLAIN) y los comentarios de un bloqueado desaparecen del árbol aunque tengan respuestas de terceros: las respuestas quedan huérfanas y se muestran como raíz del árbol, que es preferible a dejar el hueco visible. No hay lista de "quién me bloqueó" (a propósito) ni bloqueo parcial (silenciar sin cortar el perfil); si se necesitara, sería una fila más con otro tipo.
+
+---
+
+## ADR-30: Topes del árbol de comentarios en el detalle
+
+**Estado:** aceptada
+
+**Contexto:** El detalle cargaba y renderizaba **todos** los comentarios del post, con recursión de template y sin profundidad máxima: un hilo con miles de comentarios o una cadena muy profunda castigaba la memoria, el HTML y el navegador.
+
+**Decisión:** `commentsForPost` carga como máximo los **últimos 500** comentarios (`maxCommentsPerPost`, `ORDER BY created_at DESC LIMIT 500` y luego se invierte para mostrar el hilo del más viejo al más nuevo) y el detalle avisa "mostrando los últimos N de M" cuando recorta; M sale de un COUNT con el mismo filtro de visibilidad que el árbol, así el aviso no se dispara por comentarios de bloqueados. La profundidad se acota en el armado del árbol (`maxCommentDepth = 8`): las respuestas más profundas se cuelgan del **mismo nivel** que su padre en el tope, de modo que no se pierde contenido y la indentación no crece sin límite. Los comentarios fuera de la ventana siguen accesibles por ancla (`#c{id}`) y los huérfanos (padre fuera de la ventana, padre de otro post o autor bloqueado) se muestran como raíz, como ya hacía ADR-29.
+
+**Consecuencias:** El costo del detalle queda acotado por post y la indentación por 8 niveles. A cambio, un hilo viejo puede no mostrar sus primeros comentarios (el enlace `>>N` a un comentario fuera de la ventana sigue linkificado pero no resuelve a un ancla presente) y el árbol se arma en memoria con los nodos cargados. Si un hilo necesitara todo su historial, el paso siguiente es paginar el hilo o cargar por ramas; si la profundidad real importara más que el costo visual, alcanza con subir `maxCommentDepth`.

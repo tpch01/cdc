@@ -34,6 +34,7 @@
 </article>
 <section>
   <h2 class="font-mono text-sm mb-2">comentarios ({{num .CommentCount}})</h2>
+  {{if lt .CommentsShown .CommentCount}}<p class="meta mb-2">mostrando los últimos {{num .CommentsShown}} de {{num .CommentCount}} comentarios</p>{{end}}
   {{range .Tree}}{{template "comment" (dict "Comment" . "CSRF" $.CSRF "User" $.User "Depth" 0)}}{{end}}
 </section>
 {{if .User}}
