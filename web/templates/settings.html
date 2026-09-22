@@ -168,6 +168,55 @@
     </form>
   </section>
   <section class="post">
+    <h2 class="font-mono text-sm mb-1">notificaciones</h2>
+    <p class="meta mb-2">elegí qué avisos querés recibir.</p>
+    <form method="post" action="/settings/avisos" class="space-y-1">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="checkbox" name="notify_post_vote" value="si" {{if .UserPrefs.NotifyPostVote}}checked{{end}}>
+        votos a mis posts
+      </label>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="checkbox" name="notify_comment_vote" value="si" {{if .UserPrefs.NotifyCommentVote}}checked{{end}}>
+        votos a mis comentarios
+      </label>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="checkbox" name="notify_comment" value="si" {{if .UserPrefs.NotifyComment}}checked{{end}}>
+        comentarios en mis posts
+      </label>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="checkbox" name="notify_reply" value="si" {{if .UserPrefs.NotifyReply}}checked{{end}}>
+        comentarios que responden a los míos
+      </label>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="checkbox" name="notify_follow" value="si" {{if .UserPrefs.NotifyFollow}}checked{{end}}>
+        seguidores nuevos
+      </label>
+      <button class="btn mt-2">guardar avisos</button>
+    </form>
+  </section>
+  <section class="post">
+    <h2 class="font-mono text-sm mb-1">privacidad</h2>
+    <form method="post" action="/settings/privacidad" class="space-y-2">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <label class="meta block" for="who_can_message">quién puede mandarme mensajes</label>
+      <select id="who_can_message" name="who_can_message" class="select">
+        <option value="todos" {{if eq .UserPrefs.WhoCanMessage "todos"}}selected{{end}}>todos</option>
+        <option value="seguidos" {{if eq .UserPrefs.WhoCanMessage "seguidos"}}selected{{end}}>solo a quienes sigo</option>
+        <option value="nadie" {{if eq .UserPrefs.WhoCanMessage "nadie"}}selected{{end}}>nadie</option>
+      </select>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="checkbox" name="profile_noindex" value="si" {{if .UserPrefs.ProfileNoindex}}checked{{end}}>
+        no indexar mi perfil (robots y sitemap)
+      </label>
+      <label class="flex items-center gap-2 font-mono text-xs">
+        <input type="checkbox" name="hide_online" value="si" {{if .UserPrefs.HideOnline}}checked{{end}}>
+        no aparecer como online
+      </label>
+      <button class="btn">guardar privacidad</button>
+    </form>
+  </section>
+  <section class="post">
     <h2 class="font-mono text-sm mb-1">datos</h2>
     <p class="meta mb-2">descargá una copia de lo que escribiste o borrá tu cuenta.</p>
     <a href="/settings/datos" class="btn">descargar mis datos</a>

@@ -9,6 +9,7 @@
 <meta name="csrf" content="{{.CSRF}}">
 <meta name="htmx-config" content='{"allowEval":false,"includeIndicatorStyles":false}'>
 <meta name="description" content="{{.Description}}">
+{{if .NoIndex}}<meta name="robots" content="noindex">{{end}}
 <meta property="og:title" content="{{.Title}} — cdc">
 <meta property="og:description" content="{{.Description}}">
 <meta property="og:type" content="{{if .OGType}}{{.OGType}}{{else}}website{{end}}">

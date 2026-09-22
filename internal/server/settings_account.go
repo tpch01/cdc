@@ -15,8 +15,8 @@ import (
 const maxBioLen = 200
 
 // settingsData arma el panel de ajustes: layout documento, preferencias del
-// dispositivo y, con sesión, la bio para el formulario.
-func (s *Server) settingsData(r *http.Request) SettingsData {
+// dispositivo y, con sesión, la bio y las preferencias de cuenta.
+func (s *Server) settingsData(r *http.Request) (SettingsData, error) {
 	p := s.page(r, "ajustes")
 	p.Layout = layoutDocumento
 	p.ThemeMode = modeOf(r)
@@ -29,8 +29,59 @@ func (s *Server) settingsData(r *http.Request) SettingsData {
 	}
 	if u := ctxUser(r); u != nil {
 		d.Bio = u.Bio
+		prefs, err := userPrefs(s.db, u.ID)
+		if err != nil {
+			return SettingsData{}, err
+		}
+		d.UserPrefs = prefs
 	}
-	return d
+	return d, nil
+}
+
+// handleSettingsNotifications guarda los avisos por tipo. Los checkboxes no
+// marcados no viajan en el POST: ausencia = apagado.
+func (s *Server) handleSettingsNotifications(w http.ResponseWriter, r *http.Request) {
+	user := s.accountUser(w, r)
+	if user == nil {
+		return
+	}
+	prefs, err := userPrefs(s.db, user.ID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	prefs.NotifyPostVote = r.FormValue("notify_post_vote") == prefSi
+	prefs.NotifyCommentVote = r.FormValue("notify_comment_vote") == prefSi
+	prefs.NotifyComment = r.FormValue("notify_comment") == prefSi
+	prefs.NotifyReply = r.FormValue("notify_reply") == prefSi
+	prefs.NotifyFollow = r.FormValue("notify_follow") == prefSi
+	if err := saveUserPrefs(s.db, &prefs); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	http.Redirect(w, r, "/settings", http.StatusSeeOther)
+}
+
+// handleSettingsPrivacy guarda quién puede escribirle y la visibilidad.
+func (s *Server) handleSettingsPrivacy(w http.ResponseWriter, r *http.Request) {
+	user := s.accountUser(w, r)
+	if user == nil {
+		return
+	}
+	prefs, err := userPrefs(s.db, user.ID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	prefs.WhoCanMessage = formChoice(r, "who_can_message", models.MsgTodos,
+		models.MsgTodos, models.MsgSeguidos, models.MsgNadie)
+	prefs.ProfileNoindex = r.FormValue("profile_noindex") == prefSi
+	prefs.HideOnline = r.FormValue("hide_online") == prefSi
+	if err := saveUserPrefs(s.db, &prefs); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	http.Redirect(w, r, "/settings", http.StatusSeeOther)
 }
 
 // accountUser corta las acciones de cuenta sin sesión: vuelve al login.
@@ -50,7 +101,11 @@ func (s *Server) handleSettingsProfile(w http.ResponseWriter, r *http.Request) {
 	}
 	bio := strings.TrimSpace(r.FormValue("bio"))
 	if len([]rune(bio)) > maxBioLen {
-		data := s.settingsData(r)
+		data, err := s.settingsData(r)
+		if err != nil {
+			s.serverError(w, r, err)
+			return
+		}
 		data.Bio = bio
 		data.ProfileErr = "la bio supera los 200 caracteres"
 		s.render(w, r, "settings", data, http.StatusUnprocessableEntity)
@@ -83,7 +138,11 @@ func (s *Server) handleSettingsPassword(w http.ResponseWriter, r *http.Request) 
 		perr = "las contraseñas nuevas no coinciden"
 	}
 	if perr != "" {
-		data := s.settingsData(r)
+		data, err := s.settingsData(r)
+		if err != nil {
+			s.serverError(w, r, err)
+			return
+		}
 		data.PasswordErr = perr
 		s.render(w, r, "settings", data, http.StatusUnprocessableEntity)
 		return
@@ -112,7 +171,11 @@ func (s *Server) handleSettingsDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if strings.TrimSpace(r.FormValue("confirmar")) != user.Username {
-		data := s.settingsData(r)
+		data, err := s.settingsData(r)
+		if err != nil {
+			s.serverError(w, r, err)
+			return
+		}
 		data.DeleteErr = "escribí tu usuario (" + user.Username + ") para confirmar"
 		s.render(w, r, "settings", data, http.StatusUnprocessableEntity)
 		return
@@ -187,6 +250,7 @@ func deleteAccount(tx *gorm.DB, uid uint) error {
 		{"DELETE FROM saved_posts WHERE user_id = ? OR post_id IN ?", []any{uid, postIDs}},
 		{"DELETE FROM hidden_posts WHERE user_id = ? OR post_id IN ?", []any{uid, postIDs}},
 		{"DELETE FROM messages WHERE from_id = ? OR to_id = ?", []any{uid, uid}},
+		{"DELETE FROM user_prefs WHERE user_id = ?", []any{uid}},
 		{"DELETE FROM users WHERE id = ?", []any{uid}},
 	}
 	for _, d := range deletes {

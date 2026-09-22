@@ -10,9 +10,17 @@ import (
 )
 
 // notify crea un aviso para userID por una acción de actorID. Los avisos a
-// uno mismo se descartan, así el resto de los handlers no repite el chequeo.
+// uno mismo se descartan y los tipos silenciados en user_prefs no se crean,
+// así el resto de los handlers no repite los chequeos.
 func notify(tx *gorm.DB, userID, actorID uint, kind models.NotificationKind, postID, commentID *uint) error {
 	if userID == 0 || userID == actorID {
+		return nil
+	}
+	prefs, err := userPrefs(tx, userID)
+	if err != nil {
+		return err
+	}
+	if !prefs.Notifies(kind) {
 		return nil
 	}
 	return tx.Create(&models.Notification{

@@ -65,7 +65,7 @@ internal/server/seo.go        robots.txt y sitemap.xml
 internal/server/              auth.go, posts.go, comments.go, post_votes.go, comment_votes.go,
                               follows.go, community.go, communities.go, popular.go, slug.go,
                               profile.go, search.go, avatar.go, covers.go, settings.go,
-                              settings_account.go
+                              settings_account.go, user_prefs.go
 internal/identicon/identicon.go  generador de avatares SVG
 internal/cover/cover.go       generador de portadas SVG por ID
 web/embed.go                  go:embed de templates y estáticos (paquete cdc/web)
@@ -143,6 +143,8 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 - Rails: el rail del usuario son 4 queries (puntos, siguiendo, comunidades y sugerencias) y el del sitio 5 (stats en 1 query, top usuarios, comunidades y último visitado), que usan el feed, el post, `/popular` y `/comunidades`; las páginas sin rail no consultan ninguno.
 - `MaxOpenConns(1)` en SQLite (evita contención de escritura; WAL permite lecturas concurrentes igual).
 - `last_seen` se escribe con throttle de 60 s por usuario (evita un write por request).
+- Notificaciones: `notify()` lee `user_prefs` por PK dentro de la transacción (una lectura por aviso candidato); sin fila rige el default y el aviso se crea igual.
+- Sitemap: los perfiles con `profile_noindex` se excluyen de la consulta y la página del perfil agrega `meta robots noindex`.
 - Binario único: templates y estáticos embebidos; `data/cdc.db` es el único archivo mutable.
 
 ## 9. Operación

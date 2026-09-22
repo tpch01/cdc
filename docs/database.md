@@ -130,6 +130,18 @@ CREATE TABLE community_visits (
     visits       INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (community_id, day)               -- contador agregado, sin usuario
 );
+
+CREATE TABLE user_prefs (
+    user_id             INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    notify_post_vote    INTEGER NOT NULL,         -- 0/1: avisos por tipo (ADR-27)
+    notify_comment_vote INTEGER NOT NULL,
+    notify_comment      INTEGER NOT NULL,
+    notify_reply        INTEGER NOT NULL,
+    notify_follow       INTEGER NOT NULL,
+    who_can_message     TEXT NOT NULL CHECK (who_can_message IN ('todos','seguidos','nadie')),
+    profile_noindex     INTEGER NOT NULL,         -- fuera del sitemap + meta robots
+    hide_online         INTEGER NOT NULL          -- no contar en "online"
+);
 ```
 
 Notas:
@@ -142,6 +154,7 @@ Notas:
 - `notifications` se crea en las transacciones de voto a favor, comentario y follow; `markNotificationsRead` marca todo al abrir la página y el badge del header cuenta las no leídas con el índice parcial.
 - `community_visits` es un contador por día: `registerCommunityVisit` hace un UPSERT (`visits + 1`) en cada vista de `/c/{slug}` y `communityWeeklyVisits` suma los últimos 7 días. Nunca guarda quién visitó (ADR-22).
 - `users.session_version` sube al cambiar la contraseña: las cookies firmadas con una versión vieja dejan de valer (ADR-28).
+- `user_prefs` no lleva DEFAULT en las columnas: los defaults (todo activado, `who_can_message='todos'`, perfil indexable, presencia visible) viven en la aplicación (`defaultUserPrefs`) y rigen mientras no exista fila; el primer guardado desde `/settings` la crea con un upsert. `notify()` consulta la fila por PK dentro de la transacción del aviso (ADR-27). El borrado de cuenta la elimina junto con el resto.
 
 ## 3. Índices
 

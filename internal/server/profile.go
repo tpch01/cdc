@@ -60,7 +60,13 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 	page := parsePage(r)
 	limit := limitOf(r)
 
+	prefs, err := userPrefs(s.db, u.ID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	data := ProfileData{Page: s.page(r, "@"+u.Username), Profile: &u, ActiveTab: tab, IsSelf: isSelf}
+	data.NoIndex = prefs.ProfileNoindex
 	if u.Bio != "" {
 		data.Description = u.Bio
 	}

@@ -266,7 +266,7 @@ NOTIFICACIONES                                        ┌ estadísticas ──�
 ```
 
 - Solo para sesión iniciada (un anónimo va a `/login`).
-- Los avisos se generan en las mismas transacciones que el voto a favor, el comentario nuevo (al autor del post y, si es respuesta, al autor del comentario) y el follow; nunca para uno mismo. Abrir la página los marca leídos y el badge del header (contador de no leídos) desaparece.
+- Los avisos se generan en las mismas transacciones que el voto a favor, el comentario nuevo (al autor del post y, si es respuesta, al autor del comentario) y el follow; nunca para uno mismo. Abrir la página los marca leídos y el badge del header (contador de no leídos) desaparece. Cada tipo se puede silenciar desde `/settings` (`user_prefs`, ADR-27).
 
 ### Mensajes (`/mensajes` y `/mensajes/{username}`)
 
@@ -290,6 +290,7 @@ MENSAJES                                              ┌ estadísticas ──�
 - Solo para sesión iniciada (un anónimo va a `/login`); no hay auto-mensajes.
 - La bandeja lista una fila por interlocutor con el último mensaje y los no leídos; abrir la conversación los marca leídos y el badge del header se actualiza.
 - La conversación pagina los mensajes (20) y se leen del más viejo al más nuevo; el composer acepta hasta 1.000 caracteres y tiene rate limit.
+- `who_can_message` de la contraparte decide si el composer aparece o queda el aviso con el motivo; el POST bloqueado responde 403 (ADR-27).
 
 ### Ajustes (`/settings`)
 
@@ -318,6 +319,16 @@ AJUSTES
 │ [guardar bio]                                            │
 │ contraseña actual [______] nueva [______] repetir [___]  │
 │ [cambiar contraseña]  (cierra las demás sesiones)        │
+├ notificaciones ──────────────────────────────────────────┤
+│ ☑ votos a mis posts        ☑ comentarios en mis posts    │
+│ ☑ votos a mis comentarios  ☑ comentarios que responden   │
+│ ☑ seguidores nuevos            a los míos                │
+│ [guardar avisos]                                         │
+├ privacidad ──────────────────────────────────────────────┤
+│ quién puede mandarme mensajes: [todos ▾]                 │
+│ ☐ no indexar mi perfil (robots y sitemap)                │
+│ ☐ no aparecer como online                                │
+│ [guardar privacidad]                                     │
 ├ datos ───────────────────────────────────────────────────┤
 │ [descargar mis datos]                                    │
 │ borrar cuenta: escribí tu usuario [________] [borrar]    │
@@ -327,7 +338,8 @@ AJUSTES
 - Layout `documento` para todos (con sesión o sin ella): las secciones de presentación funcionan anónimo y las de cuenta aparecen solo con sesión.
 - Cada sección es un `<form>` que responde 303 a `/settings` (o 422 con el error en la misma página); los valores se validan contra allowlist y caen al default si vienen manipulados.
 - Las preferencias de presentación son del dispositivo (cookies); la cuenta, avisos y privacidad viven en la base (ADR-27).
-- **Cuenta**: la bio es el `users.bio` que ya se muestra en el perfil; cambiar la contraseña sube `session_version` y cierra las demás sesiones (ADR-28); borrar la cuenta pide escribir el usuario y elimina posts, comentarios, votos, follows, guardados, ocultos, avisos y mensajes en una transacción, ajustando los puntos denormalizados; la descarga es un JSON con lo que escribió el usuario.
+- **Cuenta**: la bio es el `users.bio` que ya se muestra en el perfil; cambiar la contraseña sube `session_version` y cierra las demás sesiones (ADR-28); borrar la cuenta pide escribir el usuario y elimina posts, comentarios, votos, follows, guardados, ocultos, avisos, mensajes y preferencias en una transacción, ajustando los puntos denormalizados; la descarga es un JSON con lo que escribió el usuario.
+- **Avisos y privacidad**: los toggles por tipo de aviso filtran en `notify()` (sin fila, todo activado); `who_can_message` acepta `todos`, `seguidos` (solo a quienes el usuario sigue) y `nadie`, y la conversación muestra el motivo en lugar del composer cuando no se puede escribir; `profile_noindex` saca el perfil del sitemap y agrega `meta robots`; `hide_online` lo excluye del contador de online.
 
 ### Perfil (`/u/{username}`)
 
@@ -363,6 +375,8 @@ overview → posts:        ▣ fila de post…                     12 puntos · 
 | Cambiar contraseña | `POST /settings/password` (`actual`, `nueva`, `repetir`) | 303 a `/settings`; sube `session_version` (ADR-28) |
 | Borrar cuenta | `POST /settings/cuenta` (`confirmar` = usuario) | 303 a `/`; cascada en transacción y sesión cerrada |
 | Descargar datos | `GET /settings/datos` | JSON como adjunto (`cdc-{usuario}.json`) |
+| Guardar avisos | `POST /settings/avisos` (checkboxes por tipo) | 303 a `/settings` (upsert en `user_prefs`) |
+| Guardar privacidad | `POST /settings/privacidad` (`who_can_message`, `profile_noindex`, `hide_online`) | 303 a `/settings` (upsert en `user_prefs`) |
 | Buscar al tipear | `GET /buscar/sugerencias?q=…` (HTMX, debounce 250 ms) | partial `suggestions`: hasta 5 usuarios + 5 posts + "ver todos"; cuerpo vacío si la query tiene menos de 2 caracteres |
 | Paginar | `GET /?tab=…&pagina=N`, `GET /c/{slug}?pagina=N`, `GET /u/{u}?tab=…&pagina=N`, `GET /buscar?q=…&pagina=N` | página completa numerada |
 
@@ -377,6 +391,7 @@ overview → posts:        ▣ fila de post…                     12 puntos · 
 - `communities.slug` se genera del nombre (minúsculas, sin acentos, `[a-z0-9-]`, ≤ 40) y los duplicados llevan sufijo `-2`, `-3`, …; solo se crean desde `POST /comunidades` con sesión, CSRF y rate limit — ADR-18.
 - Cookie `cdc_recent` — últimos 5 posts visitados (ADR-10), para el bloque "último visitado"; `HttpOnly`, 30 días, sin firmar (los IDs se validan contra la base). Se puede ocultar el bloque (`cdc_historial`) y limpiarlo desde `/settings`.
 - Preferencias de presentación y lectura — cookies `cdc_densidad`, `cdc_ancho`, `cdc_fuente`, `cdc_links`, `cdc_imagenes`, `cdc_rails`, `cdc_historial`, `cdc_tab`, `cdc_cita` y `cdc_por_pagina`; `cdc_por_pagina` define el `LIMIT` de los listados (20/30/50) — ADR-27.
+- `user_prefs` — avisos por tipo, `who_can_message`, `profile_noindex` y `hide_online`; sin fila rigen los defaults de la app (todo activado, todos pueden escribir, perfil indexable, presencia visible) — ADR-27.
 - `saved_posts` y `hidden_posts` — PK compuesta `(user_id, post_id)` y `created_at`; guardados/ocultos por usuario (ADR-11). Ocultar filtra feeds, comunidades y búsqueda.
 
 ## 7. Accesibilidad y contraste
