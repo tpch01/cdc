@@ -127,6 +127,13 @@ func (s *Server) handleConversation(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	s.renderConversation(w, r, user, peer, messageDraft{}, http.StatusOK)
+}
+
+// renderConversation arma y renderiza la conversación. Con un borrador (envío
+// rechazado) el composer vuelve con el error y el texto; en la apertura normal
+// marca como leídos los mensajes entrantes.
+func (s *Server) renderConversation(w http.ResponseWriter, r *http.Request, user *models.User, peer models.User, draft messageDraft, status int) {
 	page := parsePage(r)
 	limit := limitOf(r)
 	items, total, err := s.conversationPage(user.ID, peer.ID, page, limit)
@@ -139,10 +146,13 @@ func (s *Server) handleConversation(w http.ResponseWriter, r *http.Request) {
 		s.notFound(w, r)
 		return
 	}
-	// Leer la conversación = marcar como leídos los mensajes entrantes.
-	if err := s.markConversationRead(user.ID, peer.ID); err != nil {
-		s.serverError(w, r, err)
-		return
+	// Leer la conversación = marcar como leídos los mensajes entrantes; un
+	// envío rechazado no marca nada.
+	if status == http.StatusOK {
+		if err := s.markConversationRead(user.ID, peer.ID); err != nil {
+			s.serverError(w, r, err)
+			return
+		}
 	}
 	points, err := s.userPoints(peer.ID)
 	if err != nil {
@@ -162,12 +172,14 @@ func (s *Server) handleConversation(w http.ResponseWriter, r *http.Request) {
 		Pagination: p,
 		CanSend:    canSend,
 		SendNote:   note,
+		Draft:      draft.Content,
+		SendErr:    draft.Err,
 	}
 	if err := s.siteSidebarData(r, &data.Page); err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	s.render(w, r, "conversation", data, http.StatusOK)
+	s.render(w, r, "conversation", data, status)
 }
 
 // messagePeer resuelve el interlocutor del path y corta si no existe o es el
@@ -236,8 +248,16 @@ func (s *Server) handleMessageSend(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	body := strings.TrimSpace(r.FormValue("body"))
-	if body == "" || len([]rune(body)) > maxMessageLen {
-		http.Error(w, "mensaje inválido", http.StatusUnprocessableEntity)
+	if body == "" {
+		s.renderConversation(w, r, user, peer, messageDraft{
+			Err: "escribí un mensaje", Content: body,
+		}, http.StatusUnprocessableEntity)
+		return
+	}
+	if len([]rune(body)) > maxMessageLen {
+		s.renderConversation(w, r, user, peer, messageDraft{
+			Err: "el mensaje supera los 1.000 caracteres", Content: body,
+		}, http.StatusUnprocessableEntity)
 		return
 	}
 	if err := s.db.Create(&models.Message{

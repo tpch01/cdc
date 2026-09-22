@@ -2,6 +2,7 @@ package server_test
 
 import (
 	"fmt"
+	"io"
 	stdhttp "net/http"
 	"net/url"
 	"strings"
@@ -167,6 +168,31 @@ func TestMessagesRequireLogin(t *testing.T) {
 		if res.StatusCode != stdhttp.StatusSeeOther || res.Header.Get("Location") != "/login" {
 			t.Fatalf("%s: anónimo debería ir a /login (status=%d loc=%q)", path, res.StatusCode, res.Header.Get("Location"))
 		}
+	}
+}
+
+// Un envío rechazado vuelve a la conversación con el error y el borrador.
+func TestMessageErrorKeepsDraft(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts, token, _ := loginUser(t, s, gdb, "ana")
+	loginUser(t, s, gdb, "beto")
+
+	long := strings.Repeat("x", 1001)
+	res, err := c.PostForm(ts+"/mensajes/beto", url.Values{"body": {long}, "csrf": {token}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusUnprocessableEntity {
+		t.Fatalf("mensaje largo debería dar 422, status=%d", res.StatusCode)
+	}
+	html := string(body)
+	if !strings.Contains(html, "supera los 1.000") {
+		t.Errorf("el 422 debería explicar el motivo; body: %.300s", html)
+	}
+	if !strings.Contains(html, long) {
+		t.Error("el 422 debería conservar el borrador")
 	}
 }
 

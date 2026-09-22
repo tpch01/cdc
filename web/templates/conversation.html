@@ -27,7 +27,8 @@
     {{if .CanSend}}
     <form method="post" action="/mensajes/{{.Peer}}" class="post mt-3">
       <input type="hidden" name="csrf" value="{{.CSRF}}">
-      <textarea name="body" rows="3" maxlength="1000" placeholder="escribir mensaje…" class="field mb-1" required></textarea>
+      <textarea name="body" rows="3" maxlength="1000" placeholder="escribir mensaje…" class="field mb-1" required>{{.Draft}}</textarea>
+      {{if .SendErr}}<p class="form-error mb-1">{{.SendErr}}</p>{{end}}
       <div class="flex justify-between items-center font-mono text-xs">
         <span>máximo 1.000 caracteres</span>
         <button class="btn btn-primary">enviar</button>
