@@ -41,7 +41,8 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
 	page := parsePage(r)
 	limit := limitOf(r)
 
-	if err := s.db.Where("username LIKE ? ESCAPE '\\'", esc).
+	if err := visibleUsers(s.db.Model(&models.User{}), uid).
+		Where("username LIKE ? ESCAPE '\\'", esc).
 		Order("username ASC").Limit(10).Find(&data.Users).Error; err != nil {
 		s.serverError(w, r, err)
 		return
@@ -89,7 +90,8 @@ func (s *Server) handleSearchSuggestions(w http.ResponseWriter, r *http.Request)
 	}
 	esc := "%" + likeEscape(q) + "%"
 	out := SearchSuggestion{Query: q}
-	if err := s.db.Where("username LIKE ? ESCAPE '\\'", esc).
+	if err := visibleUsers(s.db.Model(&models.User{}), currentUserID(r)).
+		Where("username LIKE ? ESCAPE '\\'", esc).
 		Order("username ASC").Limit(suggestLimit).Find(&out.Users).Error; err != nil {
 		s.serverError(w, r, err)
 		return
