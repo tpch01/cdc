@@ -5,10 +5,12 @@
 {{else if .Me}}
   <form class="inline" method="post" action="/u/{{.Username}}/follow" hx-disabled-elt="find button" hx-post="/u/{{.Username}}/follow" hx-target="#follow-{{.Username}}" hx-swap="outerHTML">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
-    <button class="btn {{if .Following}}btn-following{{end}}">
+    <button class="btn {{if .Following}}btn-following{{end}}" aria-pressed="{{if .Following}}true{{else}}false{{end}}" aria-label="{{if .Following}}dejar de seguir a @{{.Username}}{{else}}seguir a @{{.Username}}{{end}}">
       {{if .Following}}✓ siguiendo{{else}}+ seguir{{end}}
     </button>
   </form>
+{{else}}
+  <a href="/login?next={{urlquery (printf "/u/%s" .Username)}}" class="meta">ingresá para seguir</a>
 {{end}}
 </span>
 {{end}}

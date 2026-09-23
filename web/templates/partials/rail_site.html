@@ -23,6 +23,8 @@
     </ol>
     <a href="/popular" class="meta mt-1 inline-block">ver todos »</a>
   </details>
+  {{else}}
+  <p class="sidebar-card meta">todavía no hay usuarios con puntos</p>
   {{end}}
   {{if .TopCommunities}}
   <details class="sidebar-card" open>
@@ -32,6 +34,8 @@
     </ul>
     <a href="/comunidades" class="meta mt-1 inline-block">ver todas »</a>
   </details>
+  {{else}}
+  <p class="sidebar-card meta">todavía no hay comunidades: <a href="/comunidades">creá la primera</a></p>
   {{end}}
   {{if and .Prefs.Historial .LastVisited}}
   <details class="sidebar-card" open>

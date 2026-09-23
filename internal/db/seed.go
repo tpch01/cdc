@@ -3,6 +3,7 @@ package db
 import (
 	"fmt"
 	"log"
+	"time"
 
 	"gorm.io/gorm"
 
@@ -47,20 +48,20 @@ func Seed(gdb *gorm.DB) error {
 	}
 	t := func(h int) int64 { return now - int64(h)*3600 }
 	posts := []models.Post{
-		{AuthorID: users[0].ID, Kind: "long", Title: "Bienvenidos a cdc", Content: "Esta es una comunidad retro: posts cortos, posts largos, puntos y comunidades. Sin algoritmos, sin ruido, sin notificaciones.\n> voten, comenten y armen su timeline", CommunityID: &communities[0].ID, LastCommentAt: t(48), CreatedAt: t(48)},
-		{AuthorID: users[1].ID, Kind: "short", Content: "¿Alguien más extraña el internet de los 2000?", LastCommentAt: t(47), CreatedAt: t(47)},
-		{AuthorID: users[2].ID, Kind: "short", Content: "Terminé el sprite de mi juego. 16 colores, como debe ser.", LastCommentAt: t(46), CreatedAt: t(46)},
+		{AuthorID: users[0].ID, Kind: "long", Title: "Bienvenidos a cdc", Content: "Esta es una comunidad retro: posts cortos, posts largos, puntos y comunidades. Sin algoritmos, sin ruido, sin notificaciones invasivas.\n> voten, comenten y armen su timeline", CommunityID: &communities[0].ID, LastCommentAt: t(48), CreatedAt: t(48)},
+		{AuthorID: users[1].ID, Kind: "short", Content: "¿Alguien más extraña el internet de los 2000?", CommunityID: &communities[0].ID, LastCommentAt: t(47), CreatedAt: t(47)},
+		{AuthorID: users[2].ID, Kind: "short", Content: "Terminé el sprite de mi juego. 16 colores, como debe ser.", CommunityID: &communities[3].ID, LastCommentAt: t(46), CreatedAt: t(46)},
 		{AuthorID: users[3].ID, Kind: "long", Title: "Go vs Python para un sitio liviano", Content: "Después de este proyecto, no vuelvo atrás: un binario de 15 MB, cero dependencias de runtime y arranque instantáneo. Para una página así, no hace falta más.", CommunityID: &communities[1].ID, LastCommentAt: t(45), CreatedAt: t(45)},
 		{AuthorID: users[4].ID, Kind: "long", Title: "Los mejores discos de 1979", Content: "Una lista que no te puedes perder: Unknown Pleasures, Highway to Hell, The Wall... La época dorada del vinilo.", CommunityID: &communities[2].ID, LastCommentAt: t(40), CreatedAt: t(40)},
-		{AuthorID: users[5].ID, Kind: "short", Content: "miau miau miau", LastCommentAt: t(39), CreatedAt: t(39)},
-		{AuthorID: users[1].ID, Kind: "short", Content: "La web 2.0 fue un error. La 1.0 era perfecta.", LastCommentAt: t(38), CreatedAt: t(38)},
+		{AuthorID: users[5].ID, Kind: "short", Content: "miau miau miau", CommunityID: &communities[2].ID, LastCommentAt: t(39), CreatedAt: t(39)},
+		{AuthorID: users[1].ID, Kind: "short", Content: "La web 2.0 fue un error. La 1.0 era perfecta.", CommunityID: &communities[0].ID, LastCommentAt: t(38), CreatedAt: t(38)},
 		{AuthorID: users[2].ID, Kind: "long", Title: "Pixel art en la terminal", Content: "Con caracteres bloque se puede hacer de todo: sprites, mapas y hasta animaciones. Lo único que necesitás es paciencia y un buen font mono.", CommunityID: &communities[3].ID, LastCommentAt: t(30), CreatedAt: t(30)},
-		{AuthorID: users[3].ID, Kind: "short", Content: "SQLite no necesita permiso para ser genial.", LastCommentAt: t(29), CreatedAt: t(29)},
-		{AuthorID: users[4].ID, Kind: "short", Content: "El damasco es el color más infravalorado.", LastCommentAt: t(28), CreatedAt: t(28)},
-		{AuthorID: users[0].ID, Kind: "short", Content: "Voten posts, sigan usuarios, armen su timeline.", LastCommentAt: t(20), CreatedAt: t(20)},
-		{AuthorID: users[2].ID, Kind: "short", Content: "Prueben el modo sin red: todo carga igual.", LastCommentAt: t(19), CreatedAt: t(19)},
+		{AuthorID: users[3].ID, Kind: "short", Content: "SQLite no necesita permiso para ser genial.", CommunityID: &communities[1].ID, LastCommentAt: t(29), CreatedAt: t(29)},
+		{AuthorID: users[4].ID, Kind: "short", Content: "El damasco es el color más infravalorado.", CommunityID: &communities[3].ID, LastCommentAt: t(28), CreatedAt: t(28)},
+		{AuthorID: users[0].ID, Kind: "short", Content: "Voten posts, sigan usuarios, armen su timeline.", CommunityID: &communities[0].ID, LastCommentAt: t(20), CreatedAt: t(20)},
+		{AuthorID: users[2].ID, Kind: "short", Content: "Prueben el modo sin red: todo carga igual.", CommunityID: &communities[1].ID, LastCommentAt: t(19), CreatedAt: t(19)},
 		{AuthorID: users[1].ID, Kind: "long", Title: "Guía: armar una página retro", Content: "Colores sólidos, bordes cuadrados y cero JavaScript de frameworks. El secreto es la moderación: menos estilos, más carácter.", CommunityID: &communities[0].ID, LastCommentAt: t(12), CreatedAt: t(12)},
-		{AuthorID: users[5].ID, Kind: "short", Content: "Dormí 18 horas. Productividad máxima.", LastCommentAt: t(8), CreatedAt: t(8)},
+		{AuthorID: users[5].ID, Kind: "short", Content: "Dormí 18 horas. Productividad máxima.", CommunityID: &communities[2].ID, LastCommentAt: t(8), CreatedAt: t(8)},
 		{AuthorID: users[3].ID, Kind: "long", Title: "Índices y WAL: lo que aprendí", Content: "Nunca más una app sin índices explícitos. EXPLAIN QUERY PLAN debería ser obligatorio en el code review. Y WAL hace que SQLite vuele.", CommunityID: &communities[1].ID, LastCommentAt: t(3), CreatedAt: t(3)},
 	}
 	if err := gdb.Create(&posts).Error; err != nil {
@@ -138,6 +139,63 @@ func Seed(gdb *gorm.DB) error {
 		{UserID: users[4].ID, PostID: posts[0].ID, CreatedAt: t(20)},
 	}
 	if err := gdb.Create(&saved).Error; err != nil {
+		return err
+	}
+	// Ocultos, bloqueos, preferencias, mensajes, avisos y visitas: dan vida a
+	// las features que no se pueden probar solo con posts (dama bloqueó a
+	// gato, así que tampoco se ven entre ellos).
+	hidden := []models.HiddenPost{
+		{UserID: users[3].ID, PostID: posts[5].ID, CreatedAt: t(25)},
+	}
+	if err := gdb.Create(&hidden).Error; err != nil {
+		return err
+	}
+	blocks := []models.Block{
+		{BlockerID: users[4].ID, BlockedID: users[5].ID, CreatedAt: t(24)},
+	}
+	if err := gdb.Create(&blocks).Error; err != nil {
+		return err
+	}
+	prefs := []models.UserPrefs{{
+		UserID:            users[4].ID,
+		NotifyPostVote:    true,
+		NotifyCommentVote: true,
+		NotifyComment:     false,
+		NotifyReply:       true,
+		NotifyFollow:      true,
+		WhoCanMessage:     models.MsgTodos,
+	}}
+	if err := gdb.Create(&prefs).Error; err != nil {
+		return err
+	}
+	messages := []models.Message{
+		{FromID: users[1].ID, ToID: users[0].ID, Body: "¿viste el post de índices?", CreatedAt: t(6)},
+		{FromID: users[0].ID, ToID: users[1].ID, Body: "sí, lo guardé para leerlo de nuevo", CreatedAt: t(5)},
+	}
+	if err := gdb.Create(&messages).Error; err != nil {
+		return err
+	}
+	notifications := []models.Notification{
+		{UserID: users[0].ID, ActorID: users[1].ID, Kind: models.NotifyPostVote, PostID: &posts[0].ID, CreatedAt: t(21)},
+		{UserID: users[0].ID, ActorID: users[2].ID, Kind: models.NotifyPostVote, PostID: &posts[0].ID, CreatedAt: t(21)},
+		{UserID: users[0].ID, ActorID: users[1].ID, Kind: models.NotifyComment, PostID: &posts[0].ID, CommentID: &comments[0].ID, CreatedAt: t(20)},
+		{UserID: users[1].ID, ActorID: users[3].ID, Kind: models.NotifyCommentVote, PostID: &posts[0].ID, CommentID: &comments[0].ID, CreatedAt: t(20)},
+		{UserID: users[0].ID, ActorID: users[1].ID, Kind: models.NotifyFollow, CreatedAt: t(18)},
+	}
+	if err := gdb.Create(&notifications).Error; err != nil {
+		return err
+	}
+	// Visitas de la última semana para que "popular" de /comunidades tenga
+	// ranking desde el arranque.
+	day := func(offset int) string { return time.Now().AddDate(0, 0, -offset).Format("2006-01-02") }
+	visits := []models.CommunityVisit{
+		{CommunityID: communities[0].ID, Day: day(1), Visits: 6},
+		{CommunityID: communities[0].ID, Day: day(0), Visits: 2},
+		{CommunityID: communities[1].ID, Day: day(2), Visits: 4},
+		{CommunityID: communities[2].ID, Day: day(1), Visits: 9},
+		{CommunityID: communities[3].ID, Day: day(3), Visits: 3},
+	}
+	if err := gdb.Create(&visits).Error; err != nil {
 		return err
 	}
 	if err := gdb.Exec(`UPDATE posts SET points = COALESCE((SELECT SUM(value) FROM votes WHERE votes.post_id = posts.id), 0)`).Error; err != nil {

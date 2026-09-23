@@ -9,3 +9,4 @@ tools
 *.db-wal
 *.db-shm
 .DS_Store
+air.log

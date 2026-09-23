@@ -5,6 +5,7 @@
       <h1 class="post-titlebar">cdc. — ingresar</h1>
       <form method="post" action="/login" class="space-y-2 p-2">
         <input type="hidden" name="csrf" value="{{.CSRF}}">
+        {{if .Next}}<input type="hidden" name="next" value="{{.Next}}">{{end}}
         {{if .Error}}<p class="form-error">{{.Error}}</p>{{end}}
         <div>
           <label for="username" class="meta block">usuario</label>
@@ -17,7 +18,7 @@
         <button class="btn btn-primary w-full">entrar</button>
       </form>
     </div>
-    <p class="font-mono text-xs mt-2">¿No tenés cuenta? <a href="/register">registrate</a></p>
+    <p class="font-mono text-xs mt-2">¿No tenés cuenta? <a href="/register{{if .Next}}?next={{urlquery .Next}}{{end}}">registrate</a></p>
   </div>
   {{template "aside_auth" .}}
 </div>

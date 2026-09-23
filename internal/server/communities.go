@@ -24,11 +24,6 @@ const (
 	communitiesTabRecomendadas = "recomendadas"
 )
 
-var communitiesTabAliases = map[string]string{
-	"directorio": communitiesTabTodos,
-	"actividad":  communitiesTabTodos,
-}
-
 func isCommunitiesTab(tab string) bool {
 	return tab == communitiesTabTodos || tab == communitiesTabPopular || tab == communitiesTabRecomendadas
 }
@@ -40,27 +35,20 @@ func (s *Server) handleCommunities(w http.ResponseWriter, r *http.Request) {
 func (s *Server) renderCommunities(w http.ResponseWriter, r *http.Request, data CommunitiesData, status int) {
 	uid := currentUserID(r)
 	tab := r.URL.Query().Get("tab")
-	if alias, ok := communitiesTabAliases[tab]; ok {
-		tab = alias
-	}
 	if !isCommunitiesTab(tab) {
 		tab = communitiesTabTodos
 	}
 
-	var (
-		communities []models.Community
-		err         error
-	)
-	switch tab {
-	case communitiesTabPopular:
-		communities, err = s.communitiesByWeeklyVisits()
-	case communitiesTabRecomendadas:
-		communities, err = s.communitiesByActivity()
-	default:
-		communities, err = s.communityDirectory()
-	}
+	page := parsePage(r)
+	limit := limitOf(r)
+	communities, total, err := s.communitiesPage(tab, page, limit)
 	if err != nil {
 		s.serverError(w, r, err)
+		return
+	}
+	p := pagination(page, total, limit, "/comunidades?tab="+tab)
+	if page > p.TotalPages {
+		s.notFound(w, r)
 		return
 	}
 	postCounts, err := s.countByCommunity(&models.Post{})
@@ -91,7 +79,9 @@ func (s *Server) renderCommunities(w http.ResponseWriter, r *http.Request, data 
 	}
 
 	data.Tab = tab
+	data.Total = total
 	data.Communities = withVisits(communityViews(communities, postCounts, memberCounts, following), visits)
+	data.Pagination = p
 	data.Page = s.page(r, "comunidades")
 	data.Nav = "comunidades"
 	if err := s.siteSidebarData(r, &data.Page); err != nil {
@@ -168,19 +158,41 @@ func withVisits(views []CommunityView, visits map[uint]int64) []CommunityView {
 	return views
 }
 
-func (s *Server) communitiesByID(ids []uint) (map[uint]models.Community, error) {
-	m := make(map[uint]models.Community, len(ids))
-	if len(ids) == 0 {
-		return m, nil
+// communitiesPage devuelve una página de la tab pedida con su total: todos y
+// popular cuentan todas las comunidades, recomendadas solo las que tienen
+// posts (el JOIN de la query).
+func (s *Server) communitiesPage(tab string, page, limit int) ([]models.Community, int64, error) {
+	offset := (page - 1) * limit
+	switch tab {
+	case communitiesTabPopular:
+		var total int64
+		if err := s.db.Model(&models.Community{}).Count(&total).Error; err != nil {
+			return nil, 0, err
+		}
+		var out []models.Community
+		err := s.communitiesByWeeklyVisitsQuery().
+			Limit(limit).Offset(offset).Scan(&out).Error
+		return out, total, err
+	case communitiesTabRecomendadas:
+		var total int64
+		if err := s.db.Model(&models.Community{}).
+			Joins("JOIN posts ON posts.community_id = communities.id").
+			Distinct("communities.id").Count(&total).Error; err != nil {
+			return nil, 0, err
+		}
+		var out []models.Community
+		err := s.communitiesByActivityQuery().
+			Limit(limit).Offset(offset).Scan(&out).Error
+		return out, total, err
+	default:
+		var total int64
+		if err := s.db.Model(&models.Community{}).Count(&total).Error; err != nil {
+			return nil, 0, err
+		}
+		var out []models.Community
+		err := s.db.Order("name ASC").Limit(limit).Offset(offset).Find(&out).Error
+		return out, total, err
 	}
-	var cs []models.Community
-	if err := s.db.Where("id IN ?", ids).Find(&cs).Error; err != nil {
-		return nil, err
-	}
-	for _, c := range cs {
-		m[c.ID] = c
-	}
-	return m, nil
 }
 
 func (s *Server) countByCommunity(model any) (map[uint]int64, error) {

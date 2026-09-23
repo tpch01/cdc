@@ -4,6 +4,7 @@ import (
 	"html/template"
 	"net/http"
 	"strings"
+	"sync"
 
 	"gorm.io/gorm"
 
@@ -28,6 +29,9 @@ type Server struct {
 	actionLimit  *ipLimiter
 	trustProxy   bool
 	baseURL      string
+	// Caché del sitemap por URL base: genera 3 consultas de hasta 5000 filas.
+	sitemapMu    sync.Mutex
+	sitemapCache map[string]sitemapEntry
 }
 
 // Options ajusta el comportamiento del servidor según el deploy.
@@ -92,11 +96,8 @@ func NewServer(gdb *gorm.DB, secret []byte, opts Options) *Server {
 	mux.HandleFunc("POST /posts/{id}/comments", s.withContentRateLimit(s.handleCommentCreate))
 	mux.HandleFunc("POST /comments/{id}/vote", s.withActionRateLimit(s.handleCommentVote))
 	mux.HandleFunc("GET /u/{username}", s.handleProfile)
-	mux.HandleFunc("GET /users/{username}", s.handleProfile)
 	mux.HandleFunc("POST /u/{username}/follow", s.withActionRateLimit(s.handleUserFollow))
-	mux.HandleFunc("POST /users/{username}/follow", s.withActionRateLimit(s.handleUserFollow))
 	mux.HandleFunc("POST /u/{username}/block", s.withActionRateLimit(s.handleUserBlock))
-	mux.HandleFunc("POST /users/{username}/block", s.withActionRateLimit(s.handleUserBlock))
 	mux.HandleFunc("GET /c/{slug}", s.handleCommunity)
 	mux.HandleFunc("POST /c/{slug}/follow", s.withActionRateLimit(s.handleCommunityFollow))
 	mux.HandleFunc("GET /avatars/{username}", s.handleAvatar)

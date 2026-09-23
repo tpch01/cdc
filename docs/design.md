@@ -106,7 +106,7 @@ Preferencias del usuario en cookies `cdc_tema` (paleta) y `cdc_theme` (modo), ed
 | `.greentext` | línea `>…` en oliva |
 | `.thumb` | portada generada, borde 1px |
 | `.pts` | puntos como número |
-| `.vote` | botones compactos `▲ n ▼` para posts y comentarios |
+| `.vote-btn` / `.vote-btn-on` | botones compactos `▲ n ▼` para posts y comentarios |
 | `.row` | fila densa del feed: thumb, título, meta, puntos/comentarios |
 | `.community-post` | fila de comunidad: post + últimos comentarios |
 | `.catalog-grid` / `.catalog-item` | catálogo de portadas |
@@ -250,7 +250,7 @@ COMUNIDADES                   4 comunidades                          ┌ estadí
 └───────────────────────────┘  └──────────────────────────┘          └────────────────┘
 ```
 
-- Grilla de tarjetas con **nombre**, **visitas de la última semana**, descripción, botón **+ unirse** y una línea con posts/miembros.
+- Grilla de tarjetas con **nombre**, **visitas de la última semana**, descripción, botón **+ unirse** y una línea con posts/miembros, con pager numerado (el total de la cabecera es el de la tab).
 - Tres vistas con tabs: **todos** (alfabético), **popular** (más visitas de la semana) y **recomendadas** (último comentario; las comunidades sin posts quedan afuera).
 - **crear comunidad** vive en un `details` de la cabecera, que se abre solo con el form cuando hay un error de validación (solo con sesión; los anónimos entran desde el rail).
 - Las visitas son un contador agregado por día (`community_visits`), sin cookies ni datos de usuario: una vista de `/c/{slug}` suma una visita del día.
@@ -288,7 +288,7 @@ MENSAJES                                              ┌ estadísticas ──�
 ```
 
 - Solo para sesión iniciada (un anónimo va a `/login`); no hay auto-mensajes.
-- La bandeja lista una fila por interlocutor con el último mensaje y los no leídos; abrir la conversación los marca leídos y el badge del header se actualiza.
+- La bandeja lista una fila por interlocutor con el último mensaje y los no leídos, con pager numerado; abrir la conversación los marca leídos y el badge del header se actualiza.
 - La conversación pagina los mensajes (20) y se leen del más viejo al más nuevo; el composer acepta hasta 1.000 caracteres y tiene rate limit.
 - `who_can_message` de la contraparte decide si el composer aparece o queda el aviso con el motivo; el POST bloqueado responde 403 (ADR-27). Un bloqueo en cualquier dirección corta los mensajes igual que `nadie` (ADR-29).
 
@@ -356,6 +356,10 @@ overview → posts:        ▣ fila de post…                     12 puntos · 
 | Bloquear / desbloquear | `POST /u/{username}/block` (HTMX desde el perfil; formulario desde `/settings`) | partial `block_button` o 303 a `/settings?tab=privacidad#bloqueados` — ADR-29 |
 | Buscar al tipear | `GET /buscar/sugerencias?q=…` (HTMX, debounce 250 ms) | partial `suggestions`: hasta 5 usuarios + 5 posts + "ver todos"; cuerpo vacío si la query tiene menos de 2 caracteres |
 | Paginar | `GET /?tab=…&pagina=N`, `GET /c/{slug}?pagina=N`, `GET /u/{u}?tab=…&pagina=N`, `GET /buscar?q=…&pagina=N` | página completa numerada |
+
+**Parámetros inválidos:** los tabs de navegación pública (feed, `/popular`, `/comunidades`) caen a su default; los tabs privados del perfil y las secciones de cuenta de `/settings` que no corresponden dan 404; `?vista=` desconocida en una comunidad cae a Lista; una `?pagina=` fuera de rango da 404 en las listas paginadas.
+
+**Después de entrar:** las páginas que piden sesión (`/mensajes`, `/notificaciones`, las secciones de cuenta, responder o seguir) mandan a `/login?next=…` y el login/registro vuelven ahí si el destino es una ruta interna; un `next` externo o protocol-relative se descarta.
 
 ## 6. Datos
 

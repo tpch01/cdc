@@ -1,6 +1,6 @@
 # Base de datos de cdc
 
-SQLite embebido (driver pure Go `modernc.org/sqlite` vía GORM). Un solo archivo `data/cdc.db` (más WAL y SHM), con WAL mode y foreign keys habilitadas.
+SQLite embebido (driver pure Go `modernc.org/sqlite` vía GORM). Un solo archivo `data/cdc.db` (más WAL y SHM), con WAL mode y `foreign_keys` habilitado en cada conexión (todavía sin FK declaradas: la integridad la garantiza la aplicación, ADR-15).
 
 ## 1. Configuración de conexión
 
@@ -8,7 +8,7 @@ Aplicadas en `internal/db/db.go`:
 
 ```sql
 PRAGMA journal_mode = WAL;      -- lecturas concurrentes con escrituras
-PRAGMA foreign_keys = ON;       -- integridad referencial
+PRAGMA foreign_keys = ON;       -- listo para cuando haya FK declaradas (ADR-15)
 PRAGMA synchronous = NORMAL;    -- durabilidad correcta con WAL, sin fsync de más
 PRAGMA busy_timeout = 5000;     -- espera en vez de SQLITE_BUSY
 ```
@@ -174,13 +174,11 @@ CREATE INDEX idx_posts_bump    ON posts(last_comment_at DESC, id DESC); -- feed 
 CREATE INDEX idx_posts_author  ON posts(author_id, created_at DESC);    -- perfil de usuario
 CREATE INDEX idx_posts_comm    ON posts(community_id, created_at DESC); -- página de comunidad
 CREATE INDEX idx_posts_comm_bump ON posts(community_id, last_comment_at DESC, id DESC); -- comunidades (orden por bump)
-CREATE INDEX idx_votes_user    ON votes(user_id);                       -- "mis votos" / reversión
-CREATE INDEX idx_votes_created ON votes(created_at DESC, post_id, value); -- perfil: pestaña de votados (ADR-17)
+CREATE INDEX idx_votes_user_created ON votes(user_id, created_at DESC, post_id, value); -- perfil: pestañas "votados ±" (covering)
 CREATE INDEX idx_follows_followee ON follows(followee_id);              -- contador de seguidores
 CREATE INDEX idx_comments_post ON comments(post_id, created_at);         -- árbol de comentarios
 CREATE INDEX idx_comments_author ON comments(author_id, created_at DESC, id DESC); -- comentarios del perfil y su conteo
 CREATE INDEX idx_saved_user ON saved_posts(user_id, created_at DESC);   -- pestaña guardados
-CREATE INDEX idx_saved_created ON saved_posts(created_at DESC, post_id); -- perfil: pestaña de guardados (ADR-11)
 CREATE INDEX idx_hidden_user ON hidden_posts(user_id, created_at DESC); -- pestaña ocultos y filtros
 CREATE INDEX idx_blocks_blocked ON blocks(blocked_id, created_at DESC); -- "quién me bloqueó" (filtros de visibilidad y listado inverso)
 CREATE INDEX idx_community_visits_day ON community_visits(day, community_id); -- popular semanal de /comunidades
@@ -193,7 +191,7 @@ CREATE INDEX idx_messages_unread ON messages(to_id) WHERE read_at IS NULL; -- ba
 
 **Decisión documentada (ADR-8):** NO hay `idx_follows_follower`: la PK compuesta `(follower_id, followee_id)` ya cubre las búsquedas por `follower_id` como covering index (verificado con EXPLAIN QUERY PLAN — el feed "siguiendo" usa `SEARCH follows USING COVERING INDEX sqlite_autoindex_follows_1`). Igual razonamiento aplica a `community_follows`: la PK `(user_id, community_id)` cubre "mis comunidades".
 
-El mismo criterio eliminó `idx_comment_votes_user`: las consultas por comentario (`comment_id = ? AND user_id = ?` y `user_id = ? AND comment_id IN (…)`) usan el autoindex de la PK `(comment_id, user_id)` como covering index, incluso con listas IN grandes (verificado con EXPLAIN). El `DROP INDEX IF EXISTS` del schema limpia las bases ya creadas.
+El mismo criterio eliminó `idx_comment_votes_user`: las consultas por comentario (`comment_id = ? AND user_id = ?` y `user_id = ? AND comment_id IN (…)`) usan el autoindex de la PK `(comment_id, user_id)` como covering index, incluso con listas IN grandes (verificado con EXPLAIN). También se limpiaron `idx_votes_created` e `idx_saved_created` (quedaron sin consumidor tras ADR-21) y `idx_votes_user`, reemplazado por `idx_votes_user_created`, que cubre las pestañas "votados ±" (filtro por `user_id` + orden por `created_at`). `idx_community_follows_comm` cubre "miembros de una comunidad" y el `GROUP BY community_id` de `/comunidades`, que la PK `(user_id, community_id)` no alcanza. Todos con `DROP INDEX IF EXISTS` en el schema para limpiar bases ya creadas; `TestProfileVotesUsesIndex` verifica el plan de votados.
 
 Los índices se crean con `CREATE INDEX IF NOT EXISTS` tras el AutoMigrate (y los redundantes se limpian con `DROP INDEX IF EXISTS`, como `idx_comment_votes_user`); el test `TestOpenMigratesAndIndexes` verifica que existan, `TestFeedBaseUsesIndexes` que las queries del feed los usen y `TestProfileCommentsUsesIndex` que el perfil no escanee `comments`.
 
@@ -227,7 +225,7 @@ El pager arma `[1][2][3]…[N]` con una ventana de ±2 y extremos; una página f
 ## 6. Mantenimiento
 
 - **`PRAGMA optimize`** al cierre del proceso: `db.Close` lo ejecuta antes de cerrar la conexión (ver `cmd/server/main.go`, shutdown por SIGINT/SIGTERM).
-- **VACUUM** solo si `PRAGMA freelist_count > 1000` páginas; con WAL casi nunca es necesario.
+- **VACUUM** manual (no está automatizado) solo si `PRAGMA freelist_count > 1000` páginas; con WAL casi nunca es necesario.
 - **Backup en caliente:** `sqlite3 data/cdc.db "VACUUM INTO 'backup-$(date +%F).db'"` — consistente sin detener el servicio.
 - **Integridad:** `PRAGMA integrity_check` periódico si se sospecha corrupción (discos, cortes de energía).
 
@@ -239,8 +237,8 @@ Para v2 (cuando haya datos reales en producción):
 
 1. Adoptar `goose` o `golang-migrate` con archivos SQL versionados y tabla `schema_migrations`.
 2. Cada migración en su propia transacción, con `up` y `down` reales.
-3. Patrón para cambios complejos: crear tabla nueva → copiar con transformación → `DROP` + `RENAME` (ver `docs/superpowers/plans/…` referencias).
+3. Patrón para cambios complejos: crear tabla nueva → copiar con transformación → `DROP` + `RENAME`. El DDL previsto y las notas de cada tabla están en la sección 2 de este documento.
 
 ## 8. Seed
 
-`db.Seed` solo corre con `CDC_DEV=1` (ADR-14) y es idempotente (no-op si ya hay usuarios): 6 usuarios demo (contraseña `demo1234`, con `last_seen` reciente), 4 comunidades, 15 posts mixtos, 14 votos, 4 follows, 5 comentarios (incluye uno anidado con quotelink) y 4 votos de comentarios. Al final **recalcula** `posts.points`, `comments.points` y `posts.last_comment_at` para garantizar consistencia de los datos denormalizados.
+`db.Seed` solo corre con `CDC_DEV=1` (ADR-14) y es idempotente (no-op si ya hay usuarios): 6 usuarios demo (contraseña `demo1234`, con `last_seen` reciente), 4 comunidades, 15 posts mixtos (todos con comunidad, ADR-16), 14 votos, 4 follows de usuarios, 5 follows de comunidades, 4 guardados, 1 oculto, 1 bloqueo (dama→gato), 2 mensajes, 5 avisos, 1 fila de `user_prefs`, visitas de los últimos días, 5 comentarios (incluye uno anidado con quotelink) y 4 votos de comentarios. Al final **recalcula** `posts.points`, `comments.points` y `posts.last_comment_at` para garantizar consistencia de los datos denormalizados.

@@ -135,16 +135,6 @@ var presentationPrefs = []presentationPref{
 	{"por_pagina", perPageCookie, strconv.Itoa(feedLimit), perPageValues()},
 }
 
-// validMode devuelve true si el valor es un modo (claro/oscuro) soportado.
-func validMode(v string) bool {
-	return v == modeAuto || v == modeLight || v == modeDark
-}
-
-// validPalette devuelve true si el valor es una paleta soportada.
-func validPalette(v string) bool {
-	return slices.Contains(paletas, v)
-}
-
 // choiceOf lee una preferencia de cookie: si falta o no está en la allowlist
 // cae al default.
 func choiceOf(r *http.Request, name, def string, valid ...string) string {
@@ -236,7 +226,7 @@ func (s *Server) handleSettingsForm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if settingsTabNeedsLogin(tab) && ctxUser(r) == nil {
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		loginRedirect(w, r)
 		return
 	}
 	data, err := s.settingsPage(r, tab)

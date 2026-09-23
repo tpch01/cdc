@@ -165,9 +165,46 @@ func TestMessagesRequireLogin(t *testing.T) {
 			t.Fatal(err)
 		}
 		res.Body.Close()
-		if res.StatusCode != stdhttp.StatusSeeOther || res.Header.Get("Location") != "/login" {
-			t.Fatalf("%s: anónimo debería ir a /login (status=%d loc=%q)", path, res.StatusCode, res.Header.Get("Location"))
+		if res.StatusCode != stdhttp.StatusSeeOther || !strings.HasPrefix(res.Header.Get("Location"), "/login?next=") {
+			t.Fatalf("%s: anónimo debería ir a /login con next (status=%d loc=%q)", path, res.StatusCode, res.Header.Get("Location"))
 		}
+	}
+}
+
+// La bandeja pagina las conversaciones: con 21 interlocutores hay dos páginas.
+func TestMessagesInboxPaginates(t *testing.T) {
+	s, gdb := newTestServer(t)
+	ana, ts, _, anaID := loginUser(t, s, gdb, "ana")
+
+	for i := 1; i <= 21; i++ {
+		peer := models.User{
+			Username:     fmt.Sprintf("par%02d", i),
+			PasswordHash: mustHash(t, "clave12345"),
+			CreatedAt:    models.Now(),
+		}
+		if err := gdb.Create(&peer).Error; err != nil {
+			t.Fatal(err)
+		}
+		m := models.Message{
+			FromID: peer.ID, ToID: anaID,
+			Body: fmt.Sprintf("hola %02d", i), CreatedAt: int64(i),
+		}
+		if err := gdb.Create(&m).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	page1 := getBody(t, ana, ts+"/mensajes")
+	if !strings.Contains(page1, `href="/mensajes?pagina=2"`) {
+		t.Fatalf("la bandeja debería enlazar a la página 2; body: %.400s", page1)
+	}
+	if !strings.Contains(page1, `href="/mensajes/par21"`) || strings.Contains(page1, `href="/mensajes/par01"`) {
+		t.Fatalf("la página 1 debería traer las conversaciones nuevas; body: %.400s", page1)
+	}
+
+	page2 := getBody(t, ana, ts+"/mensajes?pagina=2")
+	if !strings.Contains(page2, `href="/mensajes/par01"`) {
+		t.Fatalf("la página 2 debería traer la conversación más vieja; body: %.400s", page2)
 	}
 }
 

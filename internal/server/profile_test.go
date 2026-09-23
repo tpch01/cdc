@@ -13,7 +13,7 @@ func TestProfilePage(t *testing.T) {
 	au := seedUser(t, gdb, "autor")
 	seedPost(t, gdb, au, "short", "", "un post de perfil", 1, 0)
 
-	for _, path := range []string{"/u/autor", "/users/autor"} {
+	for _, path := range []string{"/u/autor"} {
 		t.Run(path, func(t *testing.T) {
 			res, err := c.Get(ts + path)
 			if err != nil {
@@ -37,7 +37,7 @@ func TestProfilePage(t *testing.T) {
 func TestProfileUnknownUser(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
-	res, _ := c.Get(ts + "/users/noexiste")
+	res, _ := c.Get(ts + "/u/noexiste")
 	res.Body.Close()
 	if res.StatusCode != stdhttp.StatusNotFound {
 		t.Fatalf("usuario inexistente debería dar 404, status=%d", res.StatusCode)
