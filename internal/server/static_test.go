@@ -1,6 +1,7 @@
 package server_test
 
 import (
+	"io"
 	stdhttp "net/http"
 	"strings"
 	"testing"
@@ -45,12 +46,20 @@ func TestStaticHtmxErrorsJS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	body, _ := io.ReadAll(res.Body)
 	res.Body.Close()
 	if res.StatusCode != stdhttp.StatusOK {
 		t.Fatalf("htmx-errors.js: status=%d", res.StatusCode)
 	}
 	if ct := res.Header.Get("Content-Type"); !strings.Contains(ct, "text/javascript") {
 		t.Fatalf("content-type inesperado: %q", ct)
+	}
+	// El asset debe llegar entero: sin el listener de errores el toast no
+	// muestra nada y un archivo vacío pasaría el test de content-type.
+	for _, want := range []string{"htmx-toast", "htmx:responseError", "htmx:sendError"} {
+		if !strings.Contains(string(body), want) {
+			t.Errorf("htmx-errors.js debería contener %q", want)
+		}
 	}
 }
 
@@ -74,11 +83,17 @@ func TestStaticThemeJS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	body, _ := io.ReadAll(res.Body)
 	res.Body.Close()
 	if res.StatusCode != stdhttp.StatusOK {
 		t.Fatalf("theme.js: status=%d", res.StatusCode)
 	}
 	if ct := res.Header.Get("Content-Type"); !strings.Contains(ct, "text/javascript") {
 		t.Fatalf("content-type inesperado: %q", ct)
+	}
+	for _, want := range []string{"data-tema", "data-theme", "matchMedia"} {
+		if !strings.Contains(string(body), want) {
+			t.Errorf("theme.js debería contener %q", want)
+		}
 	}
 }

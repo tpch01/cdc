@@ -1,6 +1,7 @@
 package server_test
 
 import (
+	"fmt"
 	"io"
 	stdhttp "net/http"
 	"net/url"
@@ -135,6 +136,31 @@ func TestCommunityVisitCounter(t *testing.T) {
 	}
 	if v.Visits != 2 {
 		t.Fatalf("los errores no deberían sumar visitas, hay %d", v.Visits)
+	}
+}
+
+// La grilla pagina por tab y la cabecera muestra el total, no la página.
+func TestCommunitiesPaginates(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	for i := 1; i <= 21; i++ {
+		seedCommunity(t, gdb, fmt.Sprintf("comunidad-%02d", i), fmt.Sprintf("Comunidad %02d", i), "")
+	}
+
+	page1 := getBody(t, c, ts+"/comunidades")
+	if !strings.Contains(page1, "21 comunidades") {
+		t.Fatalf("la cabecera debería mostrar el total; body: %.400s", page1)
+	}
+	if !strings.Contains(page1, `href="/comunidades?tab=todos&amp;pagina=2"`) {
+		t.Fatalf("la grilla debería enlazar a la página 2; body: %.400s", page1)
+	}
+	if !strings.Contains(page1, "#Comunidad 01") || strings.Contains(page1, "#Comunidad 21") {
+		t.Fatalf("la página 1 debería traer las primeras 20 por nombre; body: %.400s", page1)
+	}
+
+	page2 := getBody(t, c, ts+"/comunidades?pagina=2")
+	if !strings.Contains(page2, "#Comunidad 21") {
+		t.Fatalf("la página 2 debería traer la última; body: %.400s", page2)
 	}
 }
 

@@ -20,7 +20,9 @@ var infoPages = []struct {
 func (s *Server) registerInfoRoutes(mux *http.ServeMux) {
 	for _, p := range infoPages {
 		mux.HandleFunc("GET "+p.Path, func(w http.ResponseWriter, r *http.Request) {
-			page := s.page(r, p.Title)
+			// Las páginas documento no renderizan el rail del usuario: no hay
+			// que pagar sus queries (el card del anónimo no las necesita).
+			page := s.barePage(r, p.Title)
 			page.Layout = layoutDocumento
 			s.render(w, r, p.Template, page, http.StatusOK)
 		})

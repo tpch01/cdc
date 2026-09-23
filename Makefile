@@ -32,7 +32,8 @@ ifeq ($(TW_OS),windows)
 	TAILWIND_BIN := $(TAILWIND).exe
 endif
 
-TAILWIND_URL := https://github.com/tailwindlabs/tailwindcss/releases/latest/download/$(TW_ASSET)
+TAILWIND_VERSION := 4.3.3
+TAILWIND_URL := https://github.com/tailwindlabs/tailwindcss/releases/download/v$(TAILWIND_VERSION)/$(TW_ASSET)
 
 AIR_VERSION := 1.67.4
 
@@ -125,4 +126,5 @@ hooks:
 	@echo "hooks: activados (.githooks/pre-commit)"
 
 clean:
-	rm -f cdc web/static/css/style.css
+	rm -f cdc
+	@echo "style.css queda: es input de go:embed y va commiteado (regeneralo con make css)."

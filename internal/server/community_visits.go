@@ -48,30 +48,21 @@ func (s *Server) communityWeeklyVisits() (map[uint]int64, error) {
 	return out, nil
 }
 
-// communitiesByWeeklyVisits ordena por visitas de la última semana; las
-// comunidades sin visitas quedan al final, por nombre.
-func (s *Server) communitiesByWeeklyVisits() ([]models.Community, error) {
+// communitiesByWeeklyVisitsQuery ordena por visitas de la última semana; las
+// comunidades sin visitas quedan al final, por nombre. La usa la tab "popular"
+// con LIMIT/OFFSET.
+func (s *Server) communitiesByWeeklyVisitsQuery() *gorm.DB {
 	since := time.Now().AddDate(0, 0, -7).Format(visitDayLayout)
-	var out []models.Community
-	err := s.db.Model(&models.Community{}).
+	return s.db.Model(&models.Community{}).
 		Select("communities.*, COALESCE(SUM(community_visits.visits), 0) AS weekly_visits").
 		Joins("LEFT JOIN community_visits ON community_visits.community_id = communities.id AND community_visits.day >= ?", since).
 		Group("communities.id").
-		Order("weekly_visits DESC, communities.name ASC").
-		Scan(&out).Error
-	return out, err
+		Order("weekly_visits DESC, communities.name ASC")
 }
 
-// communitiesByActivity ordena por último comentario: las comunidades sin
-// posts quedan afuera (es el orden de la pestaña "recomendadas").
-func (s *Server) communitiesByActivity() ([]models.Community, error) {
-	var out []models.Community
-	err := s.communitiesByActivityQuery().Scan(&out).Error
-	return out, err
-}
-
-// communitiesByActivityQuery arma el orden por último comentario; lo usa el
-// test de índices.
+// communitiesByActivityQuery ordena por último comentario: las comunidades
+// sin posts quedan afuera (es el orden de la pestaña "recomendadas"). La usa
+// la grilla con LIMIT/OFFSET y el test de índices.
 func (s *Server) communitiesByActivityQuery() *gorm.DB {
 	return s.db.Model(&models.Community{}).
 		Select("communities.*, MAX(posts.last_comment_at) AS last_activity").

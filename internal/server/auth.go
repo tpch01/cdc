@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strings"
 
@@ -24,9 +25,45 @@ func (s *Server) authData(r *http.Request, title string) (AuthData, error) {
 	if err != nil {
 		return AuthData{}, err
 	}
-	p := s.page(r, title)
+	// El layout auth no renderiza el rail del usuario: barePage evita sus
+	// queries (y el redirect de una sesión ya logueada no las necesita).
+	p := s.barePage(r, title)
 	p.Layout = layoutAuth
-	return AuthData{Page: p, Stats: stats}, nil
+	return AuthData{Page: p, Stats: stats, Next: nextOf(r)}, nil
+}
+
+// nextOf lee el destino de ?next= (o del campo del formulario que se
+// re-renderiza) y lo valida.
+func nextOf(r *http.Request) string {
+	v := r.URL.Query().Get("next")
+	if v == "" {
+		v = r.FormValue("next")
+	}
+	return safeNext(v)
+}
+
+// safeNext acepta solo rutas internas: un destino externo o protocol-relative
+// convertiría el login en un open redirect.
+func safeNext(v string) string {
+	if v == "" || !strings.HasPrefix(v, "/") || strings.HasPrefix(v, "//") ||
+		strings.Contains(v, `\`) {
+		return ""
+	}
+	return v
+}
+
+// loginRedirect manda al login conservando el destino para volver después.
+func loginRedirect(w http.ResponseWriter, r *http.Request) {
+	http.Redirect(w, r, "/login?next="+url.QueryEscape(r.URL.RequestURI()), http.StatusSeeOther)
+}
+
+// redirectAfterLogin resuelve el destino del PRG: el ?next= validado o la home.
+func redirectAfterLogin(w http.ResponseWriter, r *http.Request) {
+	if next := nextOf(r); next != "" {
+		http.Redirect(w, r, next, http.StatusSeeOther)
+		return
+	}
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 func (s *Server) handleLoginForm(w http.ResponseWriter, r *http.Request) {
@@ -59,11 +96,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	http.Redirect(
-		w, r,
-		"/",
-		http.StatusSeeOther,
-	)
+	redirectAfterLogin(w, r)
 }
 
 func (s *Server) renderLoginError(w http.ResponseWriter, r *http.Request) {
@@ -129,11 +162,7 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	http.Redirect(
-		w, r,
-		"/",
-		http.StatusSeeOther,
-	)
+	redirectAfterLogin(w, r)
 }
 
 func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {

@@ -21,6 +21,7 @@ func (s *Server) settingsData(r *http.Request, tab string) (SettingsData, error)
 	p := s.page(r, "ajustes")
 	p.ThemeMode = modeOf(r)
 	p.Palette = paletteOf(r)
+	p.Nav = "ajustes"
 	d := SettingsData{
 		Page:           p,
 		Tab:            tab,
@@ -107,7 +108,7 @@ func (s *Server) handleSettingsPrivacy(w http.ResponseWriter, r *http.Request) {
 func (s *Server) accountUser(w http.ResponseWriter, r *http.Request) *models.User {
 	user := ctxUser(r)
 	if user == nil {
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		loginRedirect(w, r)
 		return nil
 	}
 	return user

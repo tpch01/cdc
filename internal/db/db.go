@@ -25,13 +25,22 @@ CREATE INDEX IF NOT EXISTS idx_posts_bump ON posts(last_comment_at DESC, id DESC
 CREATE INDEX IF NOT EXISTS idx_posts_author ON posts(author_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_posts_comm ON posts(community_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_posts_comm_bump ON posts(community_id, last_comment_at DESC, id DESC);
-CREATE INDEX IF NOT EXISTS idx_votes_user ON votes(user_id);
-CREATE INDEX IF NOT EXISTS idx_votes_created ON votes(created_at DESC, post_id, value);
+-- idx_votes_user_created cubre las pestañas "votados ±" del perfil (filtro por
+-- user_id + orden por created_at) y reemplaza a idx_votes_user; idx_votes_created
+-- quedó sin consumidor tras ADR-21. Los DROP limpian bases ya creadas.
+CREATE INDEX IF NOT EXISTS idx_votes_user_created ON votes(user_id, created_at DESC, post_id, value);
+DROP INDEX IF EXISTS idx_votes_user;
+DROP INDEX IF EXISTS idx_votes_created;
 CREATE INDEX IF NOT EXISTS idx_follows_followee ON follows(followee_id);
+-- la PK (user_id, community_id) cubre "mis comunidades"; este índice cubre
+-- "miembros de una comunidad" y el GROUP BY community_id de /comunidades
+CREATE INDEX IF NOT EXISTS idx_community_follows_comm ON community_follows(community_id);
 CREATE INDEX IF NOT EXISTS idx_comments_post ON comments(post_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_comments_author ON comments(author_id, created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_saved_user ON saved_posts(user_id, created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_saved_created ON saved_posts(created_at DESC, post_id);
+-- idx_saved_created quedó sin consumidor tras ADR-21 (el perfil ordena por
+-- saved_posts.user_id + created_at): el DROP limpia bases ya creadas.
+DROP INDEX IF EXISTS idx_saved_created;
 CREATE INDEX IF NOT EXISTS idx_hidden_user ON hidden_posts(user_id, created_at DESC);
 -- bloqueos: la PK (blocker_id, blocked_id) cubre "a quién bloqueé"; este índice
 -- cubre "quién me bloqueó" (filtros de visibilidad) y el listado inverso.
@@ -118,8 +127,17 @@ func Open(path string) (*gorm.DB, error) {
 	if err := gdb.Exec(schemaIndexes).Error; err != nil {
 		return nil, fmt.Errorf("índices: %w", err)
 	}
-	if err := gdb.Exec("UPDATE posts SET last_comment_at = created_at WHERE last_comment_at = 0").Error; err != nil {
-		return nil, fmt.Errorf("backfill last_comment_at: %w", err)
+	// El backfill de last_comment_at solo escribe si hay filas pendientes: en
+	// un arranque normal no toca la tabla.
+	var pending int64
+	if err := gdb.Raw(`SELECT COUNT(*) FROM (SELECT 1 FROM posts WHERE last_comment_at = 0 LIMIT 1)`).
+		Scan(&pending).Error; err != nil {
+		return nil, fmt.Errorf("verificar last_comment_at: %w", err)
+	}
+	if pending > 0 {
+		if err := gdb.Exec("UPDATE posts SET last_comment_at = created_at WHERE last_comment_at = 0").Error; err != nil {
+			return nil, fmt.Errorf("backfill last_comment_at: %w", err)
+		}
 	}
 	return gdb, nil
 }

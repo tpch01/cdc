@@ -23,9 +23,36 @@ func likeEscape(s string) string {
 	return s
 }
 
+// searchUsersPage devuelve una página de usuarios que matchean la query ya
+// escapada, sin los bloqueados.
+func (s *Server) searchUsersPage(esc string, uid uint, page, limit int) ([]models.User, int64, error) {
+	base := func() *gorm.DB {
+		return visibleUsers(s.db.Model(&models.User{}), uid).
+			Where("username LIKE ? ESCAPE '\\'", esc)
+	}
+	var total int64
+	if err := base().Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	offset := (page - 1) * limit
+	if offset >= int(total) {
+		return []models.User{}, total, nil
+	}
+	var users []models.User
+	if err := base().Order("username ASC").Limit(limit).Offset(offset).
+		Find(&users).Error; err != nil {
+		return nil, 0, err
+	}
+	return users, total, nil
+}
+
 func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
-	data := SearchData{Page: s.page(r, "buscar")}
+	tipo := r.URL.Query().Get("tipo")
+	if tipo != "usuarios" {
+		tipo = "posts"
+	}
+	data := SearchData{Page: s.page(r, "buscar"), Tab: tipo}
 	data.Query = q
 	if err := s.siteSidebarData(r, &data.Page); err != nil {
 		s.serverError(w, r, err)
@@ -41,15 +68,36 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
 	page := parsePage(r)
 	limit := limitOf(r)
 
-	if err := visibleUsers(s.db.Model(&models.User{}), uid).
-		Where("username LIKE ? ESCAPE '\\'", esc).
-		Order("username ASC").Limit(10).Find(&data.Users).Error; err != nil {
-		s.serverError(w, r, err)
+	// La tab de usuarios pagina como cualquier lista; la de posts muestra los
+	// primeros usuarios como pista y pagina los posts.
+	if tipo == "usuarios" {
+		users, total, err := s.searchUsersPage(esc, uid, page, limit)
+		if err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		p := pagination(page, total, limit, searchUsersURL(q))
+		if page > p.TotalPages {
+			s.notFound(w, r)
+			return
+		}
+		data.Users = users
+		data.UserTotal = total
+		data.Pagination = p
+		s.render(w, r, "search", data, http.StatusOK)
 		return
 	}
 
+	users, userTotal, err := s.searchUsersPage(esc, uid, 1, 10)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	data.Users = users
+	data.UserTotal = userTotal
+
 	base := func() *gorm.DB {
-		return postsVisibleTo(s.db.Model(&models.Post{}).
+		return visiblePosts(s.db.Model(&models.Post{}).
 			Where("content LIKE ? ESCAPE '\\' OR title LIKE ? ESCAPE '\\'", esc, esc).
 			Order("created_at DESC, id DESC"), uid)
 	}
@@ -79,6 +127,11 @@ func searchURL(q string) string {
 	return "/buscar?" + url.Values{"q": {q}}.Encode()
 }
 
+// searchUsersURL es la base del pager de la tab de usuarios.
+func searchUsersURL(q string) string {
+	return "/buscar?" + url.Values{"q": {q}, "tipo": {"usuarios"}}.Encode()
+}
+
 // handleSearchSuggestions alimenta el dropdown del buscador del header: hasta
 // suggestLimit usuarios y posts, o un cuerpo vacío si la query es muy corta
 // (así el contenedor queda :empty y el dropdown no se muestra).
@@ -106,7 +159,7 @@ func (s *Server) handleSearchSuggestions(w http.ResponseWriter, r *http.Request)
 		Where("content LIKE ? ESCAPE '\\' OR title LIKE ? ESCAPE '\\'", esc, esc).
 		Order("created_at DESC, id DESC").
 		Limit(suggestLimit)
-	if err := postsVisibleTo(pq, currentUserID(r)).Scan(&rows).Error; err != nil {
+	if err := visiblePosts(pq, currentUserID(r)).Scan(&rows).Error; err != nil {
 		s.serverError(w, r, err)
 		return
 	}

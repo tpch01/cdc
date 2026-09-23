@@ -248,7 +248,7 @@ func TestNotificationsRequireLogin(t *testing.T) {
 		t.Fatal(err)
 	}
 	res.Body.Close()
-	if res.StatusCode != stdhttp.StatusSeeOther || res.Header.Get("Location") != "/login" {
-		t.Fatalf("anónimo debería ir a /login, status=%d loc=%q", res.StatusCode, res.Header.Get("Location"))
+	if res.StatusCode != stdhttp.StatusSeeOther || res.Header.Get("Location") != "/login?next=%2Fnotificaciones" {
+		t.Fatalf("anónimo debería ir a /login con next, status=%d loc=%q", res.StatusCode, res.Header.Get("Location"))
 	}
 }

@@ -13,7 +13,7 @@ Red social retro: **tablón** híbrido entre Taringa (listas densas, puntos, top
 | Estilos | Tailwind CSS v4 (CLI standalone, CSS ~24 KB) |
 | Auth | argon2id + cookie firmada HMAC (sesiones sin estado) |
 
-Documentación: [diseño](docs/design.md) · [arquitectura](docs/architecture.md) · [base de datos](docs/database.md) · [decisiones (ADRs)](docs/decisions.md) · [plan de implementación](docs/superpowers/plans/2026-09-12-comunidad-retro.md)
+Documentación: [diseño](docs/design.md) · [arquitectura](docs/architecture.md) · [base de datos](docs/database.md) · [decisiones (ADRs)](docs/decisions.md)
 
 ## Requerimientos
 
@@ -55,7 +55,7 @@ make run     # build + servir
 
 - Registro / login / logout con CSRF
 - Feed con pestañas **recientes · destacados · activos · siguiendo** y **paginación numerada** `[1][2][3]…[N]` (ADR-9)
-- **Buscador** de usuarios y posts (`/buscar?q=…`, con escape de wildcards LIKE, paginación numerada; la comparación case-insensitive de SQLite cubre ASCII) y **sugerencias al tipear** en la barra superior (HTMX, hasta 5 usuarios + 5 posts, rate limit por IP)
+- **Buscador** de usuarios y posts (`/buscar?q=…`, con tabs `posts`/`usuarios`, escape de wildcards LIKE, paginación numerada; la comparación case-insensitive de SQLite cubre ASCII) y **sugerencias al tipear** en la barra superior (HTMX, hasta 5 usuarios + 5 posts, rate limit por IP)
 - Posts cortos (≤300 caracteres) y largos (título + contenido ≤10.000), publicados dentro de una comunidad
 - Votos ↑↓ de posts **y comentarios** atómicos, con desvoto tocando de nuevo el voto activo (puntos denormalizados en la misma transacción)
 - Interacciones HTMX (votos, seguir, guardar, ocultar) que muestran los errores 4xx/5xx en un toast
@@ -73,7 +73,7 @@ make run     # build + servir
 - **Bloqueos** (ADR-29): bloquear desde el perfil, efecto mutuo (ni contenido ni perfil ni posts ni comentarios ni menciones), corta follows, avisos y mensajes, y se deshacen desde `/settings`
 - **Páginas de información**: `/bienvenida`, `/faq`, `/reglas`, `/soporte`, `/acerca`, `/legal`, `/noticias`, `/blog`, enlazadas desde el footer
 - Portadas y avatares SVG generados (sin imágenes), con cache de 24 h
-- gzip en todo, ETag en estáticos, queries verificadas con EXPLAIN QUERY PLAN
+- gzip en todo, ETag en estáticos, avatares y portadas, queries verificadas con EXPLAIN QUERY PLAN
 - Páginas 404/500 propias, CSP + headers de seguridad, `robots.txt` y `sitemap.xml`
 - Apagado ordenado (SIGINT/SIGTERM + `PRAGMA optimize`)
 

@@ -4,7 +4,7 @@
 {{else if .Me}}
   <form class="inline" method="post" action="/u/{{.Username}}/block" hx-disabled-elt="find button" hx-post="/u/{{.Username}}/block" hx-target="#block-{{.Username}}" hx-swap="outerHTML">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
-    <button class="btn {{if .Blocked}}btn-following{{end}}">
+    <button class="btn {{if .Blocked}}btn-following{{end}}" aria-pressed="{{if .Blocked}}true{{else}}false{{end}}" aria-label="{{if .Blocked}}desbloquear a @{{.Username}}{{else}}bloquear a @{{.Username}}{{end}}">
       {{if .Blocked}}desbloquear{{else}}bloquear{{end}}
     </button>
   </form>

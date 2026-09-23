@@ -21,6 +21,7 @@
       </a>
       {{else}}<p class="empty border-0">todavía no hay mensajes</p>{{end}}
     </div>
+    {{template "pager" .}}
   </div>
   <aside class="rail order-2 space-y-3 lg:order-none lg:sticky lg:top-14 lg:self-start">
     {{template "rail_site" .}}

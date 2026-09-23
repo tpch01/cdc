@@ -55,7 +55,7 @@ func TestFollowSelfRejected(t *testing.T) {
 	gdb.Create(&models.User{Username: "solo", PasswordHash: mustHash(t, "clave12345"), CreatedAt: models.Now()})
 	token := loginAs(t, c, ts, "solo", "clave12345")
 
-	req, _ := stdhttp.NewRequest("POST", ts+"/users/solo/follow", strings.NewReader(url.Values{"csrf": {token}}.Encode()))
+	req, _ := stdhttp.NewRequest("POST", ts+"/u/solo/follow", strings.NewReader(url.Values{"csrf": {token}}.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	res, err := c.Do(req)
 	if err != nil {
@@ -73,7 +73,7 @@ func TestFollowUnknownUser(t *testing.T) {
 	gdb.Create(&models.User{Username: "alguien", PasswordHash: mustHash(t, "clave12345"), CreatedAt: models.Now()})
 	token := loginAs(t, c, ts, "alguien", "clave12345")
 
-	req, _ := stdhttp.NewRequest("POST", ts+"/users/noexiste/follow", strings.NewReader(url.Values{"csrf": {token}}.Encode()))
+	req, _ := stdhttp.NewRequest("POST", ts+"/u/noexiste/follow", strings.NewReader(url.Values{"csrf": {token}}.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	res, err := c.Do(req)
 	if err != nil {
