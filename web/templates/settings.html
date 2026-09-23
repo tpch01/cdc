@@ -195,6 +195,14 @@
       </form>
     </section>
     <section class="post">
+      <h2 class="font-mono text-sm mb-1">sesiones</h2>
+      <p class="meta mb-2">esta sesión sigue abierta; las demás quedan invalidadas al instante.</p>
+      <form method="post" action="/settings/sesiones">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button class="btn">cerrar las demás sesiones</button>
+      </form>
+    </section>
+    <section class="post">
       <h2 class="font-mono text-sm mb-1">datos</h2>
       <p class="meta mb-2">descargá una copia de lo que escribiste o borrá tu cuenta.</p>
       <a href="/settings/datos" class="btn">descargar mis datos</a>
