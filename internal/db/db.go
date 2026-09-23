@@ -54,6 +54,10 @@ CREATE INDEX IF NOT EXISTS idx_messages_from ON messages(from_id, to_id, created
 CREATE INDEX IF NOT EXISTS idx_messages_unread ON messages(to_id) WHERE read_at IS NULL;
 -- visitas por día de /comunidades: suma la ventana semanal por comunidad
 CREATE INDEX IF NOT EXISTS idx_community_visits_day ON community_visits(day, community_id);
+-- reportes: cola de moderación (pendientes) y un reporte por usuario y objeto
+CREATE INDEX IF NOT EXISTS idx_reports_pending ON reports(created_at DESC, id DESC) WHERE resolved_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_reports_post ON reports(reporter_id, post_id) WHERE post_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_reports_comment ON reports(reporter_id, comment_id) WHERE comment_id IS NOT NULL;
 `
 
 // sqliteDSN agrega al DSN los pragmas que deben regir en cada conexión del
@@ -121,6 +125,7 @@ func Open(path string) (*gorm.DB, error) {
 		&models.CommunityVisit{},
 		&models.Notification{},
 		&models.Message{},
+		&models.Report{},
 	); err != nil {
 		return nil, fmt.Errorf("automigrate: %w", err)
 	}
@@ -140,6 +145,15 @@ func Open(path string) (*gorm.DB, error) {
 		}
 	}
 	return gdb, nil
+}
+
+// SyncAdmins deja is_admin en true solo para los usuarios de la lista: la
+// fuente de verdad es CDC_ADMIN y se sincroniza en cada arranque (ADR-33).
+func SyncAdmins(gdb *gorm.DB, usernames []string) error {
+	if len(usernames) == 0 {
+		return gdb.Exec(`UPDATE users SET is_admin = 0 WHERE is_admin`).Error
+	}
+	return gdb.Exec(`UPDATE users SET is_admin = CASE WHEN username IN ? THEN 1 ELSE 0 END`, usernames).Error
 }
 
 // Close ejecuta PRAGMA optimize (estadísticas del planner) y cierra la

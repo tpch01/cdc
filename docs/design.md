@@ -317,6 +317,22 @@ AJUSTES                                                      ┌ estadísticas �
 - **Avisos y privacidad**: los toggles por tipo de aviso filtran en `notify()` (sin fila, todo activado); `who_can_message` acepta `todos`, `seguidos` (solo a quienes el usuario sigue) y `nadie`, y la conversación muestra el motivo en lugar del composer cuando no se puede escribir; `profile_noindex` saca el perfil del sitemap y agrega `meta robots`; `hide_online` lo excluye del contador de online.
 - **Bloqueados**: lista de las cuentas que bloqueé, con desbloquear; el bloqueo en sí se activa desde el perfil (ADR-29).
 
+### Moderación (`/moderacion`)
+
+```
+MODERACIÓN                                          ┌ estadísticas ──┐
+──────────────────────────────────────────────      │ miembros/posts │
+ #12 @reporter reportó un post              hace 2 h ├ top usuarios ──┤
+ «post reportado»                                    └────────────────┘
+ spam
+ [borrar contenido] [descartar]
+```
+
+- Solo para admins (los define `CDC_ADMIN`, ADR-33); el resto ve 404 y el link del header aparece solo con el rol.
+- Cada fila es un reporte pendiente con el objeto resuelto: **descartar** lo resuelve, **borrar contenido** lo elimina con su cascada (post o comentario).
+- Cualquier usuario con sesión reporta desde el detalle del post o del comentario (`reportar` despliega un motivo opcional ≤ 200); no se puede reportar lo propio ni lo de un bloqueado, y repetir el reporte no duplica.
+- El admin también ve `borrar` en posts y comentarios ajenos, y el contenido borrado por moderación se limpia de reportes.
+
 ### Perfil (`/u/{username}`)
 
 ```
@@ -333,7 +349,7 @@ overview → posts:        ▣ fila de post…                     12 puntos · 
 - **Pestañas públicas**: overview, comentarios, posts. **Privadas (solo el dueño)**: votados +, votados −, ocultos, guardados (para visitantes no se muestran y dan 404).
 - **Overview** muestra dos secciones (posts y comentarios recientes) con "ver todos »" a las pestañas completas; el resto pagina con el pager numerado.
 - **Guardar/ocultar** se ofrece en el detalle del post y en cada fila del feed (`.link-btn`); ocultar saca el post de feeds, comunidades y búsqueda para ese usuario; en las pestañas ocultos/guardados el botón deshace y remueve la fila.
-- **Editar/borrar** (ADR-32): el autor ve `Editar` en el detalle, que lleva a una página con el formulario y la zona de borrado (escribir `borrar` para confirmar). La edición conserva el tipo y marca `editado`; el borrado arrastra comentarios, votos, guardados, ocultos y avisos.
+- **Editar/borrar** (ADR-32): el autor ve `Editar` en el detalle, que lleva a una página con el formulario y la zona de borrado (escribir `borrar` para confirmar). La edición conserva el tipo y marca `editado`; el borrado arrastra comentarios, votos, guardados, ocultos y avisos. Cualquier usuario con sesión puede **reportar** el post o un comentario (ADR-33).
 - **Bloquear** (ADR-29) vive en el perfil, al lado de seguir: es mutuo (ninguno ve el contenido del otro), corta follows, avisos, mensajes, votos, guardados y comentarios, y se deshace desde "bloqueados" en `/settings`. El perfil y los posts de un bloqueado dan 404.
 
 ## 5. Interacción
@@ -349,6 +365,8 @@ overview → posts:        ▣ fila de post…                     12 puntos · 
 | Comentar | `POST /posts/{id}/comments` (con `parent_id` y `csrf`) | 303 al post |
 | Editar post | `GET/POST /posts/{id}/edit` (solo el autor) | página de edición; 303 al post; 422 con el borrador |
 | Borrar post | `POST /posts/{id}/delete` (`confirmar=borrar`) | 303 a `/c/{slug}`; cascada en transacción |
+| Reportar | `POST /posts/{id}/report`, `POST /comments/{id}/report` (`motivo` ≤ 200) | 303 de vuelta al contenido |
+| Moderar | `POST /moderacion/reportes/{id}/descartar\|borrar` (solo admin) | 303 a `/moderacion`; borrar usa la cascada |
 | Guardar preferencias | `POST /settings` (paleta, modo y preferencias de lectura; cada una con su allowlist) | 303 a `/settings?tab=…` (cookies) — ADR-27 |
 | Limpiar historial | `POST /settings/historial` | 303 a `/settings?tab=lectura`; borra `cdc_recent` |
 | Guardar bio | `POST /settings/perfil` (`bio` ≤ 200) | 303 a `/settings?tab=cuenta`; 422 con el error |
