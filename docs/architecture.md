@@ -6,13 +6,13 @@ cdc es una red social híbrida (microblogging + posts largos con votos y comunid
 
 | Capa | Elección | Razón |
 |---|---|---|
-| Runtime | Go ≥ 1.22 (binario único, `go:embed`) | Sin dependencias de runtime, arranque instantáneo |
+| Runtime | Go ≥ 1.27 (binario único, `go:embed`) | Sin dependencias de runtime, arranque instantáneo |
 | HTTP | `net/http.ServeMux` stdlib | Routing por método + wildcards desde Go 1.22 |
 | ORM | GORM + `glebarez/sqlite` | Pure Go, sin CGO |
 | BD | SQLite WAL | Un archivo, sin servidor, transacciones ACID |
 | Templates | `html/template` stdlib | Autoescape de HTML por defecto |
 | Interactividad | HTMX 2.x (vendored, ~50 KB) | 4 interacciones sin frameworks JS |
-| Estilos | Tailwind v4 (CLI standalone) | CSS de solo clases usadas (~10 KB) |
+| Estilos | Tailwind v4 (CLI standalone, versión pinneada) | CSS de solo clases usadas (~37 KB, ~7 KB gzip) |
 | Auth | argon2id + cookies HMAC | Sin estado de sesión en servidor |
 
 **Principios:** server-side rendering por defecto; JS solo donde la UX lo exige (HTMX); una sola dependencia nueva solo si es imprescindible; todo lo que se puede generar (avatares, CSS, HTML) se genera, no se guarda.
@@ -43,8 +43,9 @@ Los errores de BD y de render se loguean y muestran la página 500; las rutas in
 
 ```
 cmd/server/main.go            wiring: config → db → seed → servidor → shutdown ordenado
-internal/config/config.go     env vars (CDC_PORT, CDC_DB_PATH, CDC_SECRET)
-internal/models/models.go     User, Community, Post, Vote, Follow, CommunityFollow, Comment, CommentVote
+internal/config/config.go     env vars (CDC_PORT, CDC_DB_PATH, CDC_SECRET, CDC_DEV, CDC_TRUST_PROXY, CDC_BASE_URL)
+internal/models/models.go     User, Community, Post, Vote, Follow, CommunityFollow, Comment, CommentVote,
+                              SavedPost, HiddenPost, Block, CommunityVisit, Notification, Message, UserPrefs
 internal/db/db.go             apertura, PRAGMAs, AutoMigrate, índices
 internal/db/seed.go           datos demo (idempotente)
 internal/auth/auth.go         argon2id, firma/verificación de sesión, CSRF
@@ -55,42 +56,46 @@ internal/server/render.go     parseo y ejecución de templates (un set por pági
 internal/server/pages.go      armado de Page (usuario, CSRF, query, comunidades)
 internal/server/pagination.go paginación numerada ([1][2][3]…[N]), ventana de páginas y helper `paginate` (COUNT + LIMIT/OFFSET)
 internal/server/recent.go     cookie de últimos visitados (ADR-10)
-internal/server/info.go       páginas de información (bienvenida, faq, reglas, soporte, acerca, legal)
+internal/server/info.go       páginas de información (bienvenida, faq, reglas, soporte, acerca, legal, noticias, blog)
 internal/server/viewmodels.go structs de vista (Page, FeedData, PostData, …)
 internal/server/format.go     funcs de template (relTime, absTime, num, rank, body, bodyIn, …)
 internal/server/feed.go       handler del feed, queries, enrich anti N+1 y estadísticas
 internal/server/sidebar.go    datos de los rails de usuario y del sitio
 internal/server/errors.go     páginas 404/500 y logging de errores
 internal/server/seo.go        robots.txt y sitemap.xml
-internal/server/              auth.go, posts.go, comments.go, post_votes.go, comment_votes.go,
-                              follows.go, community.go, communities.go, popular.go, slug.go,
-                              profile.go, search.go, avatar.go, covers.go, settings.go,
-                              settings_account.go, user_prefs.go
+internal/server/              auth.go, posts.go, comments.go, votes.go, comment_votes.go,
+                              follows.go, community.go, communities.go, community_visits.go,
+                              popular.go, slug.go, profile.go, search.go, saves.go, blocks.go,
+                              notifications.go, messages.go, avatar.go, covers.go, settings.go,
+                              settings_account.go, user_prefs.go, ratelimit.go
 internal/identicon/identicon.go  generador de avatares SVG
 internal/cover/cover.go       generador de portadas SVG por ID
 web/embed.go                  go:embed de templates y estáticos (paquete cdc/web)
-web/templates/                base.html + 19 páginas + partials
+web/templates/                base.html + 22 páginas + partials
 web/static/                   input.css (paletas y componentes), style.css (generado), htmx.min.js, htmx-errors.js, theme.js
 ```
 
 **Convenciones de nombres.** Un concepto, una palabra (glosario en `docs/design.md`): los handlers de página se llaman `handle<Page>` según el template que renderizan (`handleFeed` → `feed.html`, `handleCommunity` → `community.html`), las acciones `handle<Recurso><Acción>` (`handlePostCreate`, `handleCommentVote`, `handleUserFollow`) y los helpers internos verbo + sustantivo (`pointsByUser`, `lastComments`). Los identificadores van en inglés; la copia y las URLs, en español. Quedan prohibidos como sinónimos `board`, `categoría`, `tema` (como post), `respuesta`, `favorito`, `karma` e `hilo`.
 
-**Templates:** `html/template` no soporta herencia ni invocación dinámica de bloques, así que al arrancar se parsean 19 sets (base + página + partials), uno por página. `render(w, r, "feed"|"login"|...)` ejecuta el layout de ese set. Los partials (fila de post, fila de comunidad, comentario, votos, pager, composer, botones de seguir y rails de usuario/sitio/comunidad) están en todos los sets. Un test de consistencia verifica que cada template de página tenga su set y cada asset embebido su content-type. El diseño visual está especificado en `docs/design.md`.
+**Templates:** `html/template` no soporta herencia ni invocación dinámica de bloques, así que al arrancar se parsean 22 sets (base + página + partials), uno por página. `render(w, r, "feed"|"login"|...)` ejecuta el layout de ese set. Los partials (fila de post, fila de comunidad, comentario, votos, pager, composer, botones de seguir y rails de usuario/sitio/comunidad) están en todos los sets. Un test de consistencia verifica que cada template de página tenga su set y cada asset embebido su content-type. El diseño visual está especificado en `docs/design.md`.
 
 ## 4. Modelo de interacción HTMX
 
-Cuatro endpoints devuelven partials (HTML fragmentado, no JSON); la navegación y la paginación son páginas completas:
+Ocho endpoints devuelven partials (HTML fragmentado, no JSON); la navegación y la paginación son páginas completas:
 
 | Interacción | Request | Respuesta | Swap |
 |---|---|---|---|
 | Votar post | `POST /posts/{id}/vote?dir=up\|down` (hx-post) | partial `vote` | `#vote-{id}` outerHTML |
 | Votar comentario | `POST /comments/{id}/vote?dir=up\|down` (hx-post) | partial `comment_vote` | `#cvote-{id}` outerHTML |
 | Seguir/dejar | `POST /u/{username}/follow`, `POST /c/{slug}/follow` | partials `follow_button` / `follow_community_button` | `#follow-…` outerHTML |
+| Guardar/ocultar | `POST /posts/{id}/save`, `POST /posts/{id}/hide` (hx-post) | partials `save_button`/`hide_button`, o vacío si el target es la fila | `#save-{id}`/`#hide-{id}` o la fila (`post-{id}`) |
+| Bloquear | `POST /u/{username}/block` (hx-post desde el perfil) | partial `block_button`; sin HTMX, 303 a `/settings` | `#block-…` outerHTML |
+| Buscar al tipear | `GET /buscar/sugerencias?q=…` (hx-get, debounce 250 ms) | partial `suggestions` | `#sugerencias` innerHTML |
 | Crear comunidad | `POST /comunidades` (con `name` y `description`) | 303 a `/c/{slug}`; 422 con el form | — (sin HTMX) |
-| Comentar | `POST /posts/{id}/comments` (con `parent_id` opcional) | 303 al ancla `#c{id}` | — (sin HTMX) |
+| Comentar | `POST /posts/{id}/comments` (con `parent_id` opcional) | 303 al ancla `#c{id}`; 422 con el detalle y el borrador | — (sin HTMX) |
 | Paginar | `GET /?tab=…&pagina=N`, `GET /c/{slug}?pagina=N` | página completa numerada | — |
 
-**Criterio `HX-Request`:** solo los votos y los botones de seguir devuelven partials. Los formularios HTMX llevan el token CSRF en un input oculto que htmx serializa automáticamente, y `method`/`action` equivalentes: sin JS el POST sigue siendo POST (no filtra el token por query). `hx-disabled-elt` + `.htmx-request` evitan el doble click. JavaScript propio mínimo: `static/js/htmx-errors.js` muestra en un toast (`#htmx-toast`) los errores 4xx/5xx de peticiones htmx, que htmx no swapea por defecto; `static/js/theme.js` aplica la paleta y el modo desde las cookies antes del primer paint (ADR-12).
+**Criterio `HX-Request`:** los partials listados arriba, y solo ellos; los handlers que además reciben formularios clásicos (guardar, ocultar, bloquear, comentar) responden 303 o re-renderizan la página cuando no hay HTMX. Los formularios HTMX llevan el token CSRF en un input oculto que htmx serializa automáticamente, y `method`/`action` equivalentes: sin JS el POST sigue siendo POST (no filtra el token por query). `hx-disabled-elt` + `.htmx-request` evitan el doble click. JavaScript propio mínimo: `static/js/htmx-errors.js` muestra en un toast (`#htmx-toast`) los errores 4xx/5xx de peticiones htmx, que htmx no swapea por defecto; `static/js/theme.js` aplica la paleta y el modo desde las cookies antes del primer paint (ADR-12).
 
 ## 5. Paginación numerada
 
@@ -102,7 +107,7 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 - **Siguiendo:** `JOIN follows` + orden por fecha.
 - **Comunidades:** `WHERE community_id = ? ORDER BY last_comment_at DESC, id DESC` (`idx_posts_comm_bump`).
 
-`pagination()` arma los links `[1][2][3]…[N]` (ventana de ±2 con extremos), `« anterior` y `siguiente »`; una página fuera de rango da 404. `TestFeedUsesIndexes` verifica los planes con EXPLAIN QUERY PLAN. El costo de OFFSET crece en páginas profundas, aceptado y documentado en el ADR.
+`pagination()` arma los links `[1][2][3]…[N]` (ventana de ±2 con extremos), `« anterior` y `siguiente »`; una página fuera de rango da 404. `TestFeedBaseUsesIndexes` verifica los planes con EXPLAIN QUERY PLAN. El costo de OFFSET crece en páginas profundas, aceptado y documentado en el ADR.
 
 ## 6. Enriquecido de posts (anti N+1)
 
@@ -134,14 +139,14 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 | Medida | Valor |
 |---|---|
 | Home con seed | ~0,9 ms/página en `BenchmarkFeedPage` (20 posts + enrich + rails) |
-| CSS servido | ~24 KB minificado, revalidación por ETag |
+| CSS servido | ~37 KB minificado (~7 KB gzip), revalidación por ETag |
 | JS servido | 50 KB (htmx), revalidación por ETag |
 | Avatares y portadas | SVG generado en µs, cache 24 h |
-| Páginas | `LIMIT/OFFSET` + `COUNT(*)`; `TestFeedUsesIndexes` valida el uso de índices |
+| Páginas | `LIMIT/OFFSET` + `COUNT(*)`; `TestFeedBaseUsesIndexes` y `TestProfileVotesUsesIndex` validan el uso de índices |
 | Popular | recientes por `idx_posts_created` y más puntos por `idx_posts_popular`; `TestPopularUsesIndexes` valida los planes |
 
 - gzip en todas las respuestas textuales (`Vary: Accept-Encoding`).
-- Rails: el rail del usuario son 4 queries (puntos, siguiendo, comunidades y sugerencias) y el del sitio 5 (stats en 1 query, top usuarios, comunidades y último visitado), que usan el feed, el post, `/popular` y `/comunidades`; las páginas sin rail no consultan ninguno.
+- Rails: el rail del usuario son 6 queries (puntos, avisos sin leer, mensajes sin leer, siguiendo, comunidades y sugerencias) y el del sitio 5 (stats en 1 query, top usuarios, comunidades y último visitado), que usan el feed, el post, `/popular` y `/comunidades`; las páginas sin rail no consultan ninguno (info y auth usan `barePage`).
 - `MaxOpenConns(1)` en SQLite (evita contención de escritura; WAL permite lecturas concurrentes igual).
 - `last_seen` se escribe con throttle de 60 s por usuario (evita un write por request).
 - Notificaciones: `notify()` lee `user_prefs` por PK dentro de la transacción (una lectura por aviso candidato); sin fila rige el default y el aviso se crea igual.
@@ -155,7 +160,7 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 - **Build:** `make build` (genera CSS con Tailwind y compila el binario `./cdc`). Dev: `make dev` recompila y reinicia con `air` al cambiar código, templates o estáticos; tras tocar `web/static/css/input.css` hay que correr `make css` para regenerar el CSS. Docker: `Dockerfile` multi-stage con usuario no root y volumen `/data` para la BD.
 - **Shutdown:** SIGINT/SIGTERM drena requests (timeout 5 s), ejecuta `PRAGMA optimize` y cierra SQLite.
 - **CI:** GitHub Actions corre `go vet`, `go test -race` y `golangci-lint` (govet, staticcheck, ineffassign, unused).
-- **Seed:** solo con `CDC_DEV=1`, idempotente (6 usuarios, 4 comunidades, 15 posts, comentarios anidados, votos de comentarios y guardados demo).
+- **Seed:** solo con `CDC_DEV=1`, idempotente (6 usuarios, 4 comunidades, 15 posts, comentarios anidados, votos de posts y comentarios, follows de usuarios y comunidades y guardados demo).
 - **Presencia:** online = `last_seen >= now-300`; alimenta el bloque de estadísticas.
 - **Backups:** `sqlite3 data/cdc.db "VACUUM INTO 'backup.db'"` — seguro en caliente con WAL.
 - **Logs:** access log (método, path, status, duración e IP), errores internos, panics con stack y eventos de registro/seed.

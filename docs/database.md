@@ -1,6 +1,6 @@
 # Base de datos de cdc
 
-SQLite embebido (driver pure Go `modernc.org/sqlite` vía GORM). Un solo archivo `data/cdc.db` (más WAL y SHM), con WAL mode y foreign keys habilitadas.
+SQLite embebido (driver pure Go `modernc.org/sqlite` vía GORM). Un solo archivo `data/cdc.db` (más WAL y SHM), con WAL mode y `foreign_keys` habilitado en cada conexión (todavía sin FK declaradas: la integridad la garantiza la aplicación, ADR-15).
 
 ## 1. Configuración de conexión
 
@@ -8,7 +8,7 @@ Aplicadas en `internal/db/db.go`:
 
 ```sql
 PRAGMA journal_mode = WAL;      -- lecturas concurrentes con escrituras
-PRAGMA foreign_keys = ON;       -- integridad referencial
+PRAGMA foreign_keys = ON;       -- listo para cuando haya FK declaradas (ADR-15)
 PRAGMA synchronous = NORMAL;    -- durabilidad correcta con WAL, sin fsync de más
 PRAGMA busy_timeout = 5000;     -- espera en vez de SQLITE_BUSY
 ```
@@ -225,7 +225,7 @@ El pager arma `[1][2][3]…[N]` con una ventana de ±2 y extremos; una página f
 ## 6. Mantenimiento
 
 - **`PRAGMA optimize`** al cierre del proceso: `db.Close` lo ejecuta antes de cerrar la conexión (ver `cmd/server/main.go`, shutdown por SIGINT/SIGTERM).
-- **VACUUM** solo si `PRAGMA freelist_count > 1000` páginas; con WAL casi nunca es necesario.
+- **VACUUM** manual (no está automatizado) solo si `PRAGMA freelist_count > 1000` páginas; con WAL casi nunca es necesario.
 - **Backup en caliente:** `sqlite3 data/cdc.db "VACUUM INTO 'backup-$(date +%F).db'"` — consistente sin detener el servicio.
 - **Integridad:** `PRAGMA integrity_check` periódico si se sospecha corrupción (discos, cortes de energía).
 
@@ -237,8 +237,8 @@ Para v2 (cuando haya datos reales en producción):
 
 1. Adoptar `goose` o `golang-migrate` con archivos SQL versionados y tabla `schema_migrations`.
 2. Cada migración en su propia transacción, con `up` y `down` reales.
-3. Patrón para cambios complejos: crear tabla nueva → copiar con transformación → `DROP` + `RENAME` (ver `docs/superpowers/plans/…` referencias).
+3. Patrón para cambios complejos: crear tabla nueva → copiar con transformación → `DROP` + `RENAME`. El DDL previsto y las notas de cada tabla están en la sección 2 de este documento.
 
 ## 8. Seed
 
-`db.Seed` solo corre con `CDC_DEV=1` (ADR-14) y es idempotente (no-op si ya hay usuarios): 6 usuarios demo (contraseña `demo1234`, con `last_seen` reciente), 4 comunidades, 15 posts mixtos, 14 votos, 4 follows, 5 comentarios (incluye uno anidado con quotelink) y 4 votos de comentarios. Al final **recalcula** `posts.points`, `comments.points` y `posts.last_comment_at` para garantizar consistencia de los datos denormalizados.
+`db.Seed` solo corre con `CDC_DEV=1` (ADR-14) y es idempotente (no-op si ya hay usuarios): 6 usuarios demo (contraseña `demo1234`, con `last_seen` reciente), 4 comunidades, 15 posts mixtos, 14 votos, 4 follows de usuarios, 5 follows de comunidades, 4 guardados, 5 comentarios (incluye uno anidado con quotelink) y 4 votos de comentarios. Al final **recalcula** `posts.points`, `comments.points` y `posts.last_comment_at` para garantizar consistencia de los datos denormalizados.

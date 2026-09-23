@@ -106,7 +106,7 @@ Preferencias del usuario en cookies `cdc_tema` (paleta) y `cdc_theme` (modo), ed
 | `.greentext` | línea `>…` en oliva |
 | `.thumb` | portada generada, borde 1px |
 | `.pts` | puntos como número |
-| `.vote` | botones compactos `▲ n ▼` para posts y comentarios |
+| `.vote-btn` / `.vote-btn-on` | botones compactos `▲ n ▼` para posts y comentarios |
 | `.row` | fila densa del feed: thumb, título, meta, puntos/comentarios |
 | `.community-post` | fila de comunidad: post + últimos comentarios |
 | `.catalog-grid` / `.catalog-item` | catálogo de portadas |
