@@ -4,6 +4,7 @@ import (
 	"html/template"
 	"net/http"
 	"strings"
+	"sync"
 
 	"gorm.io/gorm"
 
@@ -28,6 +29,9 @@ type Server struct {
 	actionLimit  *ipLimiter
 	trustProxy   bool
 	baseURL      string
+	// Caché del sitemap por URL base: genera 3 consultas de hasta 5000 filas.
+	sitemapMu    sync.Mutex
+	sitemapCache map[string]sitemapEntry
 }
 
 // Options ajusta el comportamiento del servidor según el deploy.

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"cdc/internal/models"
 )
@@ -34,8 +35,47 @@ func (s *Server) handleRobots(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, robots, s.siteURL(r))
 }
 
+// sitemapTTL es cuánto se reutiliza el XML generado: sin caché, cada visita
+// del crawler dispara tres consultas de hasta 5000 filas.
+const sitemapTTL = time.Hour
+
+// sitemapEntry es el XML cacheado de una URL base.
+type sitemapEntry struct {
+	body string
+	at   time.Time
+}
+
+// cachedSitemap devuelve el XML si sigue vigente.
+func (s *Server) cachedSitemap(base string) (string, bool) {
+	s.sitemapMu.Lock()
+	defer s.sitemapMu.Unlock()
+	e, ok := s.sitemapCache[base]
+	if !ok || time.Since(e.at) > sitemapTTL {
+		return "", false
+	}
+	return e.body, true
+}
+
+// storeSitemap guarda el XML generado; el mapa está acotado porque con
+// CDC_BASE_URL vacío la clave sale del header Host, que controla el cliente.
+func (s *Server) storeSitemap(base, body string) {
+	s.sitemapMu.Lock()
+	defer s.sitemapMu.Unlock()
+	if s.sitemapCache == nil {
+		s.sitemapCache = make(map[string]sitemapEntry)
+	}
+	if len(s.sitemapCache) >= 16 {
+		clear(s.sitemapCache)
+	}
+	s.sitemapCache[base] = sitemapEntry{body: body, at: time.Now()}
+}
+
 func (s *Server) handleSitemap(w http.ResponseWriter, r *http.Request) {
 	base := s.siteURL(r)
+	if cached, ok := s.cachedSitemap(base); ok {
+		writeSitemap(w, cached)
+		return
+	}
 	urls := []string{base + "/"}
 
 	var users []models.User
@@ -81,7 +121,14 @@ func (s *Server) handleSitemap(w http.ResponseWriter, r *http.Request) {
 		b.WriteString("</loc></url>")
 	}
 	b.WriteString("</urlset>")
+	body := b.String()
+	s.storeSitemap(base, body)
+	writeSitemap(w, body)
+}
+
+// writeSitemap emite el XML con sus headers de caché.
+func writeSitemap(w http.ResponseWriter, body string) {
 	w.Header().Set("Content-Type", "application/xml; charset=utf-8")
 	w.Header().Set("Cache-Control", "public, max-age=3600")
-	_, _ = w.Write([]byte(b.String()))
+	_, _ = w.Write([]byte(body))
 }
