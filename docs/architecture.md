@@ -45,7 +45,7 @@ Los errores de BD y de render se loguean y muestran la página 500; las rutas in
 cmd/server/main.go            wiring: config → db → seed → servidor → shutdown ordenado
 internal/config/config.go     env vars (CDC_PORT, CDC_DB_PATH, CDC_SECRET, CDC_DEV, CDC_TRUST_PROXY, CDC_BASE_URL)
 internal/models/models.go     User, Community, Post, Vote, Follow, CommunityFollow, Comment, CommentVote,
-                              SavedPost, HiddenPost, Block, CommunityVisit, Notification, Message, UserPrefs
+                              SavedPost, HiddenPost, Block, CommunityVisit, Notification, Message, UserPrefs, Report
 internal/db/db.go             apertura, PRAGMAs, AutoMigrate, índices
 internal/db/seed.go           datos demo (idempotente)
 internal/auth/auth.go         argon2id, firma/verificación de sesión, CSRF
@@ -66,8 +66,9 @@ internal/server/seo.go        robots.txt y sitemap.xml
 internal/server/              auth.go, posts.go, comments.go, votes.go, comment_votes.go,
                               follows.go, community.go, communities.go, community_visits.go,
                               popular.go, slug.go, profile.go, search.go, saves.go, blocks.go,
-                              notifications.go, messages.go, avatar.go, covers.go, settings.go,
-                              settings_account.go, user_prefs.go, ratelimit.go
+                              notifications.go, messages.go, moderation.go, post_edit.go,
+                              avatar.go, covers.go, settings.go, settings_account.go,
+                              user_prefs.go, ratelimit.go
 internal/identicon/identicon.go  generador de avatares SVG
 internal/cover/cover.go       generador de portadas SVG por ID
 web/embed.go                  go:embed de templates y estáticos (paquete cdc/web)
@@ -134,6 +135,7 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 - **Preferencias:** presentación y lectura en cookies por dispositivo (allowlist en `settings.go`, default en código) que solo cambian atributos `data-*` de `<html>`; cuenta, avisos y privacidad en `user_prefs` (ADR-27). Nada de lo que llega del formulario se guarda sin validar.
 - **Sin información interna en errores:** los mensajes de error al usuario nunca exponen detalles de la BD.
 - **Open redirect:** el `?next=` de login/registro se valida con `safeNext` (ruta interna: empieza con `/`, sin `//` ni `\`) antes de usarlo como `Location`.
+- **Roles:** `users.is_admin` se sincroniza con `CDC_ADMIN` en el arranque (ADR-33). Los handlers de moderación y el borrado ajeno chequean el flag; sin rol, la ruta responde 404 (no revela la cola) y el link del header no se renderiza.
 
 ## 8. Rendimiento
 

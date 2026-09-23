@@ -7,6 +7,17 @@
       {{template "comment_vote" dict "Comment" .Comment "CSRF" .CSRF "Me" (not (eq .User nil))}}
       <span class="text-tinta/40">·</span>
       <a href="?reply={{.Comment.ID}}#reply" class="no-underline">Responder</a>
+      {{if .User}}
+      <span class="text-tinta/40">·</span>
+      {{template "report_button" dict "Base" "/comments" "ID" .Comment.ID "Prefix" "comment" "CSRF" .CSRF "Me" true}}
+      {{if or (eq .User.ID .Comment.AuthorID) .User.IsAdmin}}
+      <span class="text-tinta/40">·</span>
+      <form method="post" action="/comments/{{.Comment.ID}}/delete" class="inline">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button class="link-btn">borrar</button>
+      </form>
+      {{end}}
+      {{end}}
     </span>
   </div>
   <div class="whitespace-pre-wrap">{{body .Comment.Content}}</div>

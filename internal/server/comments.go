@@ -119,6 +119,36 @@ const (
 	maxCommentDepth = 8
 )
 
+// handleCommentDelete borra un comentario: el autor o un admin (ADR-33).
+func (s *Server) handleCommentDelete(w http.ResponseWriter, r *http.Request) {
+	user := ctxUser(r)
+	if user == nil {
+		loginRedirect(w, r)
+		return
+	}
+	id, err := strconv.ParseUint(r.PathValue("id"), 10, 64)
+	if err != nil {
+		s.notFound(w, r)
+		return
+	}
+	var cm models.Comment
+	if err := s.db.First(&cm, uint(id)).Error; err != nil {
+		s.notFound(w, r)
+		return
+	}
+	if cm.AuthorID != user.ID && !user.IsAdmin {
+		s.notFound(w, r)
+		return
+	}
+	if err := s.db.Transaction(func(tx *gorm.DB) error {
+		return deleteComment(tx, cm.ID, cm.PostID)
+	}); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	redirectBack(w, r, postURL(cm.PostID))
+}
+
 // commentsForPost arma el árbol de comentarios con autor, puntos y mi voto,
 // sin los comentarios de usuarios bloqueados. Devuelve además cuántos
 // comentarios se cargaron (el detalle avisa si recortó el hilo).
@@ -164,7 +194,7 @@ func (s *Server) commentsForPost(postID uint, uid uint) ([]*CommentNode, int64, 
 	views := make(map[uint]*CommentNode, len(comments))
 	for _, c := range comments {
 		views[c.ID] = &CommentNode{
-			ID: c.ID, ParentID: c.ParentID,
+			ID: c.ID, ParentID: c.ParentID, AuthorID: c.AuthorID,
 			Content: c.Content, Points: c.Points, CreatedAt: c.CreatedAt,
 			AuthorUsername: authors[c.AuthorID].Username,
 			AuthorPoints:   points[c.AuthorID],

@@ -121,6 +121,7 @@ type FeedData struct {
 type CommentNode struct {
 	ID             uint
 	ParentID       *uint
+	AuthorID       uint
 	Content        string
 	Points         int
 	CreatedAt      int64
@@ -339,6 +340,23 @@ type ConversationData struct {
 	// Draft y SendErr devuelven el mensaje rechazado a la conversación.
 	Draft   string
 	SendErr string
+}
+
+// ReportView es una fila de la cola de moderación.
+type ReportView struct {
+	ID               uint
+	ReporterUsername string
+	Reason           string
+	CreatedAt        int64
+	TargetKind       string
+	TargetPreview    string
+	TargetURL        string
+}
+
+type ModerationData struct {
+	Page
+	Items      []ReportView
+	Pagination Pagination
 }
 
 type NotificationsData struct {

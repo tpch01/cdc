@@ -10,9 +10,19 @@ import (
 	"cdc/internal/models"
 )
 
-// postAuthor carga un post para editarlo o borrarlo: solo el autor puede
-// (cuando exista moderación, el admin entra por el mismo helper).
-func (s *Server) postAuthor(w http.ResponseWriter, r *http.Request) (models.Post, bool) {
+// postForAuthor carga un post para editarlo: solo el autor.
+func (s *Server) postForAuthor(w http.ResponseWriter, r *http.Request) (models.Post, bool) {
+	return s.postForRole(w, r, false)
+}
+
+// postForDelete carga un post para borrarlo: el autor o un admin (ADR-33).
+func (s *Server) postForDelete(w http.ResponseWriter, r *http.Request) (models.Post, bool) {
+	return s.postForRole(w, r, true)
+}
+
+// postForRole resuelve el post y el permiso; sin permiso se trata como
+// inexistente para no revelar que existe pero es de otro.
+func (s *Server) postForRole(w http.ResponseWriter, r *http.Request, allowAdmin bool) (models.Post, bool) {
 	id, err := strconv.ParseUint(r.PathValue("id"), 10, 64)
 	if err != nil {
 		s.notFound(w, r)
@@ -28,18 +38,21 @@ func (s *Server) postAuthor(w http.ResponseWriter, r *http.Request) (models.Post
 		loginRedirect(w, r)
 		return models.Post{}, false
 	}
-	// No ser el autor se trata como inexistente: no hay que revelar que el
-	// post existe pero es de otro.
-	if post.AuthorID != user.ID {
+	admin := allowAdmin && user.IsAdmin
+	if post.AuthorID != user.ID && !admin {
 		s.notFound(w, r)
 		return models.Post{}, false
 	}
-	if blocked, err := blockedBetween(s.db, user.ID, post.AuthorID); err != nil {
-		s.serverError(w, r, err)
-		return models.Post{}, false
-	} else if blocked {
-		s.notFound(w, r)
-		return models.Post{}, false
+	// El admin modera aunque tenga bloqueado al autor: el bloqueo es un
+	// filtro personal, no un límite de moderación.
+	if !admin {
+		if blocked, err := blockedBetween(s.db, user.ID, post.AuthorID); err != nil {
+			s.serverError(w, r, err)
+			return models.Post{}, false
+		} else if blocked {
+			s.notFound(w, r)
+			return models.Post{}, false
+		}
 	}
 	return post, true
 }
@@ -94,7 +107,7 @@ func (s *Server) postEditData(r *http.Request, post models.Post, title, content,
 }
 
 func (s *Server) handlePostEditForm(w http.ResponseWriter, r *http.Request) {
-	post, ok := s.postAuthor(w, r)
+	post, ok := s.postForAuthor(w, r)
 	if !ok {
 		return
 	}
@@ -107,7 +120,7 @@ func (s *Server) handlePostEditForm(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handlePostEdit(w http.ResponseWriter, r *http.Request) {
-	post, ok := s.postAuthor(w, r)
+	post, ok := s.postForAuthor(w, r)
 	if !ok {
 		return
 	}
@@ -136,7 +149,7 @@ func (s *Server) handlePostEdit(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handlePostDelete(w http.ResponseWriter, r *http.Request) {
-	post, ok := s.postAuthor(w, r)
+	post, ok := s.postForDelete(w, r)
 	if !ok {
 		return
 	}
@@ -180,6 +193,7 @@ func deletePost(tx *gorm.DB, postID uint) error {
 		args  []any
 	}{
 		{&models.Notification{}, "post_id = ? OR comment_id IN ?", []any{postID, commentIDs}},
+		{&models.Report{}, "post_id = ? OR comment_id IN ?", []any{postID, commentIDs}},
 		{&models.CommentVote{}, "comment_id IN ?", []any{commentIDs}},
 		{&models.Vote{}, "post_id = ?", []any{postID}},
 		{&models.SavedPost{}, "post_id = ?", []any{postID}},
