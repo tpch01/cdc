@@ -3,6 +3,7 @@ package server_test
 import (
 	"io"
 	stdhttp "net/http"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -75,8 +76,13 @@ func TestRecentCookieCap(t *testing.T) {
 
 func hasRecentCookie(res *stdhttp.Response, id uint) bool {
 	for _, ck := range res.Cookies() {
-		if ck.Name == "cdc_recent" && strings.Contains(ck.Value, itoa(id)) {
-			return true
+		if ck.Name != "cdc_recent" {
+			continue
+		}
+		for _, part := range strings.Split(ck.Value, "-") {
+			if n, err := strconv.ParseUint(part, 10, 64); err == nil && uint(n) == id {
+				return true
+			}
 		}
 	}
 	return false
