@@ -14,12 +14,18 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+      - name: gofmt
+        run: test -z "$(gofmt -l cmd internal)"
       - name: vet
         run: go vet ./...
       - name: test
         run: go test -race -count=1 ./...
       - name: build
         run: go build -o /dev/null ./cmd/server
+      - name: css sincronizado
+        run: |
+          make css
+          git diff --exit-code -- web/static/css/style.css
 
   lint:
     runs-on: ubuntu-latest
