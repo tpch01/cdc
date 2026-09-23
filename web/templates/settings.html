@@ -18,9 +18,14 @@
         <legend class="meta mb-1">paleta</legend>
         {{range .Palettes}}
         <label class="flex items-center gap-2 font-mono text-xs">
-          <input type="radio" name="tema" value="{{.}}" {{if eq $.Palette .}}checked{{end}}>
-          <span class="tema-{{.}} inline-block h-3.5 w-6 shrink-0 border border-borde bg-fondo"></span>
-          {{.}}
+          <input type="radio" name="tema" value="{{.ID}}" {{if eq $.Palette .ID}}checked{{end}}>
+          <span class="tema-{{.ID}} inline-flex shrink-0 border border-borde" aria-hidden="true">
+            <span class="h-3.5 w-3.5 bg-fondo"></span>
+            <span class="h-3.5 w-3.5 bg-bloque"></span>
+            <span class="h-3.5 w-3.5 bg-titulo"></span>
+            <span class="h-3.5 w-3.5 bg-link"></span>
+          </span>
+          <span>{{.Label}} <span class="meta">— {{.Blurb}}</span></span>
         </label>
         {{end}}
       </fieldset>

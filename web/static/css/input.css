@@ -385,50 +385,16 @@
   color-scheme: light;
   --color-fondo: #FFFFEE;
   --color-bloque: #F0E0D6;
-  --color-bloque-hover: #F7E7DE;
+  --color-bloque-hover: #EBD9CB;
   --color-borde: #D9BFB7;
   --color-titulo: #800000;
   --color-link: #0000EE;
-  --color-link-hover: #FF0000;
+  --color-link-hover: #CC0000;
   --color-visitado: #551A8B;
   --color-nombre: #117743;
   --color-greentext: #789922;
   --color-alerta: #AF0A0F;
   --color-exito: #117743;
-  --color-tinta: #000000;
-}
-
-.tema-verde {
-  color-scheme: light;
-  --color-fondo: #F0FDF4;
-  --color-bloque: #DCFCE7;
-  --color-bloque-hover: #BBF7D0;
-  --color-borde: #86EFAC;
-  --color-titulo: #166534;
-  --color-link: #166534;
-  --color-link-hover: #14532D;
-  --color-visitado: #6D28D9;
-  --color-nombre: #117743;
-  --color-greentext: #4D7C0F;
-  --color-alerta: #AF0A0F;
-  --color-exito: #166534;
-  --color-tinta: #000000;
-}
-
-.tema-morado {
-  color-scheme: light;
-  --color-fondo: #FAF5FF;
-  --color-bloque: #F3E8FF;
-  --color-bloque-hover: #E9D5FF;
-  --color-borde: #D8B4FE;
-  --color-titulo: #7C3AED;
-  --color-link: #7C3AED;
-  --color-link-hover: #6D28D9;
-  --color-visitado: #9333EA;
-  --color-nombre: #117743;
-  --color-greentext: #789922;
-  --color-alerta: #AF0A0F;
-  --color-exito: #7C3AED;
   --color-tinta: #000000;
 }
 
@@ -449,89 +415,106 @@
   --color-tinta: #000000;
 }
 
-.tema-rojo {
+.tema-tomorrow {
   color-scheme: light;
-  --color-fondo: #FFF5F5;
-  --color-bloque: #FED7D7;
-  --color-bloque-hover: #FECACA;
-  --color-borde: #FCA5A5;
-  --color-titulo: #B91C1C;
-  --color-link: #B91C1C;
-  --color-link-hover: #991B1B;
-  --color-visitado: #9D174D;
-  --color-nombre: #117743;
-  --color-greentext: #789922;
-  --color-alerta: #DC2626;
-  --color-exito: #B91C1C;
-  --color-tinta: #000000;
+  --color-fondo: #FFFFFF;
+  --color-bloque: #EFEFEF;
+  --color-bloque-hover: #E0E0E0;
+  --color-borde: #D6D6D6;
+  --color-titulo: #4271AE;
+  --color-link: #4271AE;
+  --color-link-hover: #8959A8;
+  --color-visitado: #8959A8;
+  --color-nombre: #556B00;
+  --color-greentext: #718C00;
+  --color-alerta: #C82829;
+  --color-exito: #718C00;
+  --color-tinta: #4D4D4C;
 }
 
-.tema-rosa {
+.tema-photon {
   color-scheme: light;
-  --color-fondo: #FDF2F8;
-  --color-bloque: #FCE7F3;
-  --color-bloque-hover: #FBCFE8;
-  --color-borde: #F9A8D4;
-  --color-titulo: #BE185D;
-  --color-link: #BE185D;
-  --color-link-hover: #9D174D;
-  --color-visitado: #A21CAF;
-  --color-nombre: #117743;
-  --color-greentext: #789922;
-  --color-alerta: #AF0A0F;
-  --color-exito: #BE185D;
-  --color-tinta: #000000;
+  --color-fondo: #FAFAFA;
+  --color-bloque: #FFFFFF;
+  --color-bloque-hover: #F0F0F0;
+  --color-borde: #DDDDDD;
+  --color-titulo: #444444;
+  --color-link: #0B6E99;
+  --color-link-hover: #075E85;
+  --color-visitado: #6B4E9B;
+  --color-nombre: #3E6B1F;
+  --color-greentext: #6B7A00;
+  --color-alerta: #B3261E;
+  --color-exito: #3E6B1F;
+  --color-tinta: #2B2B2B;
 }
 
-.tema-gris {
+.tema-terminal {
   color-scheme: light;
-  --color-fondo: #F4F4F5;
-  --color-bloque: #E4E4E7;
-  --color-bloque-hover: #D4D4D8;
-  --color-borde: #A1A1AA;
-  --color-titulo: #18181B;
-  --color-link: #3F3F46;
-  --color-link-hover: #18181B;
-  --color-visitado: #52525B;
-  --color-nombre: #3F3F46;
-  --color-greentext: #71717A;
-  --color-alerta: #B91C1C;
-  --color-exito: #3F3F46;
-  --color-tinta: #000000;
+  --color-fondo: #F2F4EC;
+  --color-bloque: #E6EBDD;
+  --color-bloque-hover: #DCE3D0;
+  --color-borde: #B8C4A8;
+  --color-titulo: #005F20;
+  --color-link: #006B2E;
+  --color-link-hover: #00511F;
+  --color-visitado: #4A5D23;
+  --color-nombre: #006B2E;
+  --color-greentext: #4F7A00;
+  --color-alerta: #B00020;
+  --color-exito: #006B2E;
+  --color-tinta: #10240F;
 }
 
-.tema-cafe {
+.tema-futaba {
   color-scheme: light;
-  --color-fondo: #FAF6F1;
-  --color-bloque: #EDE0D0;
-  --color-bloque-hover: #E2D1BC;
-  --color-borde: #C9B39A;
-  --color-titulo: #6B4F2E;
-  --color-link: #8B5E34;
-  --color-link-hover: #5C4020;
-  --color-visitado: #7C5C4C;
-  --color-nombre: #6B4F2E;
-  --color-greentext: #789922;
-  --color-alerta: #AF0A0F;
-  --color-exito: #6B4F2E;
-  --color-tinta: #000000;
-}
-
-.tema-naranja {
-  color-scheme: light;
-  --color-fondo: #FFF7ED;
-  --color-bloque: #FFEDD5;
-  --color-bloque-hover: #FED7AA;
-  --color-borde: #FDBA74;
-  --color-titulo: #C2410C;
-  --color-link: #EA580C;
-  --color-link-hover: #9A3412;
-  --color-visitado: #7C2D12;
+  --color-fondo: #FFF0F5;
+  --color-bloque: #F9D8E3;
+  --color-bloque-hover: #F5C6D5;
+  --color-borde: #E8A9BC;
+  --color-titulo: #CC1105;
+  --color-link: #0000EE;
+  --color-link-hover: #B30F04;
+  --color-visitado: #551A8B;
   --color-nombre: #117743;
   --color-greentext: #789922;
   --color-alerta: #AF0A0F;
-  --color-exito: #C2410C;
+  --color-exito: #117743;
   --color-tinta: #000000;
+}
+
+.tema-pergamino {
+  color-scheme: light;
+  --color-fondo: #F4ECD8;
+  --color-bloque: #E9DEC0;
+  --color-bloque-hover: #DFD1AC;
+  --color-borde: #C4B48C;
+  --color-titulo: #5B3A1E;
+  --color-link: #7B3F00;
+  --color-link-hover: #5C2E00;
+  --color-visitado: #6B4E71;
+  --color-nombre: #3E5C2F;
+  --color-greentext: #6B7A1F;
+  --color-alerta: #9B1C1C;
+  --color-exito: #3E5C2F;
+  --color-tinta: #2B2118;
+}
+
+.tema-vino {
+  color-scheme: light;
+  --color-fondo: #FBF2EE;
+  --color-bloque: #F0D9D2;
+  --color-bloque-hover: #E7C7BE;
+  --color-borde: #C99A8C;
+  --color-titulo: #6E1423;
+  --color-link: #8C2F39;
+  --color-link-hover: #6E1423;
+  --color-visitado: #5C3A6E;
+  --color-nombre: #3E5C2F;
+  --color-greentext: #789922;
+  --color-alerta: #B00020;
+  --color-exito: #3E5C2F;
+  --color-tinta: #1F1214;
 }
 
 /* Modo oscuro: se activa con la clase .dark en <html>. El bloque base
@@ -573,42 +556,6 @@
   --color-tinta: #F0E6DC;
 }
 
-.tema-verde.dark {
-  color-scheme: dark;
-  --color-fondo: #0B1F14;
-  --color-bloque: #123027;
-  --color-bloque-hover: #1A3B2E;
-  --color-borde: #2A5240;
-  --color-titulo: #4ADE80;
-  --color-link: #4ADE80;
-  --color-link-hover: #86EFAC;
-  --color-visitado: #A78BFA;
-  --color-nombre: #4ADE80;
-  --color-greentext: #A3E635;
-  --color-alerta: #F87171;
-  --color-exito: #4ADE80;
-  --color-white: #0E241A;
-  --color-tinta: #E2E8F0;
-}
-
-.tema-morado.dark {
-  color-scheme: dark;
-  --color-fondo: #160B2A;
-  --color-bloque: #241741;
-  --color-bloque-hover: #2E1D52;
-  --color-borde: #463080;
-  --color-titulo: #C4B5FD;
-  --color-link: #A78BFA;
-  --color-link-hover: #C4B5FD;
-  --color-visitado: #C4B5FD;
-  --color-nombre: #4ADE80;
-  --color-greentext: #A3E635;
-  --color-alerta: #F87171;
-  --color-exito: #A78BFA;
-  --color-white: #1B0F33;
-  --color-tinta: #EDE9FE;
-}
-
 .tema-burichan.dark {
   color-scheme: dark;
   --color-fondo: #0D0F2E;
@@ -627,102 +574,132 @@
   --color-tinta: #E0E7FF;
 }
 
-.tema-rojo.dark {
+.tema-tomorrow.dark {
   color-scheme: dark;
-  --color-fondo: #1F0A0A;
-  --color-bloque: #331313;
-  --color-bloque-hover: #421A1A;
-  --color-borde: #5C2626;
-  --color-titulo: #F87171;
-  --color-link: #F87171;
-  --color-link-hover: #FCA5A5;
-  --color-visitado: #E879F9;
-  --color-nombre: #4ADE80;
+  --color-fondo: #1D1F21;
+  --color-bloque: #282A2E;
+  --color-bloque-hover: #373B41;
+  --color-borde: #373B41;
+  --color-titulo: #81A2BE;
+  --color-link: #81A2BE;
+  --color-link-hover: #B294BB;
+  --color-visitado: #B294BB;
+  --color-nombre: #B5BD68;
+  --color-greentext: #B5BD68;
+  --color-alerta: #CC6666;
+  --color-exito: #B5BD68;
+  --color-white: #222427;
+  --color-tinta: #C5C8C6;
+}
+
+.tema-photon.dark {
+  color-scheme: dark;
+  --color-fondo: #121212;
+  --color-bloque: #1E1E1E;
+  --color-bloque-hover: #2A2A2A;
+  --color-borde: #3A3A3A;
+  --color-titulo: #DADADA;
+  --color-link: #7AB8FF;
+  --color-link-hover: #A8CFFF;
+  --color-visitado: #C0A0E0;
+  --color-nombre: #8BC98B;
+  --color-greentext: #A3C46B;
+  --color-alerta: #FF7B72;
+  --color-exito: #8BC98B;
+  --color-white: #181818;
+  --color-tinta: #DDDDDD;
+}
+
+.tema-terminal.dark {
+  color-scheme: dark;
+  --color-fondo: #050805;
+  --color-bloque: #0C120C;
+  --color-bloque-hover: #142014;
+  --color-borde: #1F3A1F;
+  --color-titulo: #33FF66;
+  --color-link: #33FF66;
+  --color-link-hover: #7CFF9E;
+  --color-visitado: #66D9FF;
+  --color-nombre: #33FF66;
   --color-greentext: #A3E635;
-  --color-alerta: #EF4444;
-  --color-exito: #F87171;
-  --color-white: #290E0E;
-  --color-tinta: #FECACA;
+  --color-alerta: #FF5555;
+  --color-exito: #33FF66;
+  --color-white: #0A0F0A;
+  --color-tinta: #C8FFC8;
 }
 
-.tema-rosa.dark {
+.tema-futaba.dark {
   color-scheme: dark;
-  --color-fondo: #1F0D1A;
-  --color-bloque: #331427;
-  --color-bloque-hover: #421A33;
-  --color-borde: #5C2643;
-  --color-titulo: #F9A8D4;
-  --color-link: #F9A8D4;
-  --color-link-hover: #FBCFE8;
-  --color-visitado: #E879F9;
-  --color-nombre: #4ADE80;
-  --color-greentext: #A3E635;
-  --color-alerta: #F87171;
-  --color-exito: #F9A8D4;
-  --color-white: #291022;
-  --color-tinta: #FCE7F3;
-}
-
-.tema-gris.dark {
-  color-scheme: dark;
-  --color-fondo: #0E0E11;
-  --color-bloque: #18181B;
-  --color-bloque-hover: #202024;
-  --color-borde: #3F3F46;
-  --color-titulo: #D4D4D8;
-  --color-link: #D4D4D8;
-  --color-link-hover: #E4E4E7;
-  --color-visitado: #A1A1AA;
-  --color-nombre: #A1A1AA;
-  --color-greentext: #A1A1AA;
-  --color-alerta: #F87171;
-  --color-exito: #D4D4D8;
-  --color-white: #141417;
-  --color-tinta: #F4F4F5;
-}
-
-.tema-cafe.dark {
-  color-scheme: dark;
-  --color-fondo: #140F0A;
-  --color-bloque: #211810;
-  --color-bloque-hover: #2A1F15;
-  --color-borde: #3D2E1E;
-  --color-titulo: #D9A566;
-  --color-link: #D9A566;
-  --color-link-hover: #E8BC82;
+  --color-fondo: #241016;
+  --color-bloque: #33161F;
+  --color-bloque-hover: #401B27;
+  --color-borde: #5C2A3A;
+  --color-titulo: #FF6B7A;
+  --color-link: #F48FB1;
+  --color-link-hover: #FFB3C6;
   --color-visitado: #C9A0DC;
   --color-nombre: #7DD68C;
   --color-greentext: #B5C24E;
-  --color-alerta: #F87171;
-  --color-exito: #D9A566;
-  --color-white: #1B140D;
-  --color-tinta: #EFE3D3;
+  --color-alerta: #FF6B6B;
+  --color-exito: #7DD68C;
+  --color-white: #2B1419;
+  --color-tinta: #F7E4EA;
 }
 
-.tema-naranja.dark {
+.tema-pergamino.dark {
   color-scheme: dark;
-  --color-fondo: #1A0E06;
-  --color-bloque: #2B1A0C;
-  --color-bloque-hover: #382312;
-  --color-borde: #5A3A1F;
-  --color-titulo: #FB923C;
-  --color-link: #FDBA74;
-  --color-link-hover: #FED7AA;
+  --color-fondo: #1E1811;
+  --color-bloque: #2A2219;
+  --color-bloque-hover: #362C20;
+  --color-borde: #4A3C2A;
+  --color-titulo: #E0B97D;
+  --color-link: #D9A566;
+  --color-link-hover: #E8BC82;
   --color-visitado: #C9A0DC;
-  --color-nombre: #4ADE80;
-  --color-greentext: #A3E635;
-  --color-alerta: #F87171;
-  --color-exito: #FB923C;
-  --color-white: #22130A;
-  --color-tinta: #FFEDD5;
+  --color-nombre: #9CCB86;
+  --color-greentext: #B5C24E;
+  --color-alerta: #E57373;
+  --color-exito: #9CCB86;
+  --color-white: #241D14;
+  --color-tinta: #EDE0CC;
+}
+
+.tema-vino.dark {
+  color-scheme: dark;
+  --color-fondo: #1A0F11;
+  --color-bloque: #2A1519;
+  --color-bloque-hover: #361B21;
+  --color-borde: #55242C;
+  --color-titulo: #E8A0A8;
+  --color-link: #E08A94;
+  --color-link-hover: #F0B0B8;
+  --color-visitado: #C9A0DC;
+  --color-nombre: #9CCB86;
+  --color-greentext: #B5C24E;
+  --color-alerta: #FF6B6B;
+  --color-exito: #9CCB86;
+  --color-white: #221114;
+  --color-tinta: #F3E0E0;
+}
+
+/* Tipografía por tema: el cuerpo usa var(--font-sans), así que alcanza con
+   redefinirla en el bloque del tema. */
+.tema-terminal {
+  --font-sans: var(--font-mono);
+}
+
+.tema-pergamino {
+  --font-sans: Georgia, "Times New Roman", serif;
 }
 
 .dark .field::placeholder {
   color: #94A3B8;
 }
 
+/* El rango colaborador usa el acento del tema en oscuro (en azul es el mismo
+   #60A5FA de siempre). */
 .dark .rank-colaborador {
-  color: #60A5FA;
+  color: var(--color-titulo);
 }
 
 /* Preferencias de presentación y lectura (ADR-27): el servidor las baja a
