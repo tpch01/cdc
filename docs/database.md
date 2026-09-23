@@ -174,13 +174,11 @@ CREATE INDEX idx_posts_bump    ON posts(last_comment_at DESC, id DESC); -- feed 
 CREATE INDEX idx_posts_author  ON posts(author_id, created_at DESC);    -- perfil de usuario
 CREATE INDEX idx_posts_comm    ON posts(community_id, created_at DESC); -- página de comunidad
 CREATE INDEX idx_posts_comm_bump ON posts(community_id, last_comment_at DESC, id DESC); -- comunidades (orden por bump)
-CREATE INDEX idx_votes_user    ON votes(user_id);                       -- "mis votos" / reversión
-CREATE INDEX idx_votes_created ON votes(created_at DESC, post_id, value); -- perfil: pestaña de votados (ADR-17)
+CREATE INDEX idx_votes_user_created ON votes(user_id, created_at DESC, post_id, value); -- perfil: pestañas "votados ±" (covering)
 CREATE INDEX idx_follows_followee ON follows(followee_id);              -- contador de seguidores
 CREATE INDEX idx_comments_post ON comments(post_id, created_at);         -- árbol de comentarios
 CREATE INDEX idx_comments_author ON comments(author_id, created_at DESC, id DESC); -- comentarios del perfil y su conteo
 CREATE INDEX idx_saved_user ON saved_posts(user_id, created_at DESC);   -- pestaña guardados
-CREATE INDEX idx_saved_created ON saved_posts(created_at DESC, post_id); -- perfil: pestaña de guardados (ADR-11)
 CREATE INDEX idx_hidden_user ON hidden_posts(user_id, created_at DESC); -- pestaña ocultos y filtros
 CREATE INDEX idx_blocks_blocked ON blocks(blocked_id, created_at DESC); -- "quién me bloqueó" (filtros de visibilidad y listado inverso)
 CREATE INDEX idx_community_visits_day ON community_visits(day, community_id); -- popular semanal de /comunidades
@@ -193,7 +191,7 @@ CREATE INDEX idx_messages_unread ON messages(to_id) WHERE read_at IS NULL; -- ba
 
 **Decisión documentada (ADR-8):** NO hay `idx_follows_follower`: la PK compuesta `(follower_id, followee_id)` ya cubre las búsquedas por `follower_id` como covering index (verificado con EXPLAIN QUERY PLAN — el feed "siguiendo" usa `SEARCH follows USING COVERING INDEX sqlite_autoindex_follows_1`). Igual razonamiento aplica a `community_follows`: la PK `(user_id, community_id)` cubre "mis comunidades".
 
-El mismo criterio eliminó `idx_comment_votes_user`: las consultas por comentario (`comment_id = ? AND user_id = ?` y `user_id = ? AND comment_id IN (…)`) usan el autoindex de la PK `(comment_id, user_id)` como covering index, incluso con listas IN grandes (verificado con EXPLAIN). El `DROP INDEX IF EXISTS` del schema limpia las bases ya creadas.
+El mismo criterio eliminó `idx_comment_votes_user`: las consultas por comentario (`comment_id = ? AND user_id = ?` y `user_id = ? AND comment_id IN (…)`) usan el autoindex de la PK `(comment_id, user_id)` como covering index, incluso con listas IN grandes (verificado con EXPLAIN). También se limpiaron `idx_votes_created` e `idx_saved_created` (quedaron sin consumidor tras ADR-21) y `idx_votes_user`, reemplazado por `idx_votes_user_created`, que cubre las pestañas "votados ±" (filtro por `user_id` + orden por `created_at`). `idx_community_follows_comm` cubre "miembros de una comunidad" y el `GROUP BY community_id` de `/comunidades`, que la PK `(user_id, community_id)` no alcanza. Todos con `DROP INDEX IF EXISTS` en el schema para limpiar bases ya creadas; `TestProfileVotesUsesIndex` verifica el plan de votados.
 
 Los índices se crean con `CREATE INDEX IF NOT EXISTS` tras el AutoMigrate (y los redundantes se limpian con `DROP INDEX IF EXISTS`, como `idx_comment_votes_user`); el test `TestOpenMigratesAndIndexes` verifica que existan, `TestFeedBaseUsesIndexes` que las queries del feed los usen y `TestProfileCommentsUsesIndex` que el perfil no escanee `comments`.
 

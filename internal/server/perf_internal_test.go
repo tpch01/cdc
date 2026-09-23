@@ -106,6 +106,27 @@ func TestCommunitiesByActivityUsesIndex(t *testing.T) {
 	}
 }
 
+// Las pestañas "votados ±" filtran por user_id y ordenan por created_at: el
+// índice compuesto resuelve el join como covering index (el orden por una
+// columna de otra tabla deja un sort del lado posts, inevitable).
+func TestProfileVotesUsesIndex(t *testing.T) {
+	gdb := dbtest.OpenTest(t)
+
+	sql := drySQL(t, gdb, func(s *Server) *gorm.DB {
+		return notBlockedPosts(s.db.Model(&models.Post{}).Joins(
+			"JOIN votes ON votes.post_id = posts.id AND votes.user_id = ? AND votes.value = ?", 7, 1), 7).
+			Select("posts.*").
+			Order("votes.created_at DESC, posts.id DESC")
+	})
+	plan := explainPlan(t, gdb, sql)
+	if !strings.Contains(plan, "USING COVERING INDEX idx_votes_user_created") {
+		t.Fatalf("votados debería resolver el join con el índice compuesto; plan: %s\nsql: %s", plan, sql)
+	}
+	if strings.Contains(plan, "SCAN votes") {
+		t.Fatalf("votados no debería escanear votes; plan: %s\nsql: %s", plan, sql)
+	}
+}
+
 // Los comentarios de perfil (y su conteo) deben resolverse por autor sin
 // escanear la tabla ni ordenar en memoria.
 func TestProfileCommentsUsesIndex(t *testing.T) {
