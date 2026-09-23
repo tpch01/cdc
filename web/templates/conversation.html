@@ -39,8 +39,6 @@
     <p class="empty mt-3">@{{.Peer}} {{.SendNote}}.</p>
     {{end}}
   </div>
-  <aside class="rail order-2 space-y-3 lg:order-none lg:sticky lg:top-14 lg:self-start">
-    {{template "rail_site" .}}
-  </aside>
+{{template "rail_site_aside" .}}
 </div>
 {{end}}
