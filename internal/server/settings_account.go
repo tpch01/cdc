@@ -21,6 +21,7 @@ func (s *Server) settingsData(r *http.Request, tab string) (SettingsData, error)
 	p := s.page(r, "ajustes")
 	p.ThemeMode = modeOf(r)
 	p.Palette = paletteOf(r)
+	p.Nav = "ajustes"
 	d := SettingsData{
 		Page:           p,
 		Tab:            tab,
