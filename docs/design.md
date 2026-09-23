@@ -250,7 +250,7 @@ COMUNIDADES                   4 comunidades                          ┌ estadí
 └───────────────────────────┘  └──────────────────────────┘          └────────────────┘
 ```
 
-- Grilla de tarjetas con **nombre**, **visitas de la última semana**, descripción, botón **+ unirse** y una línea con posts/miembros.
+- Grilla de tarjetas con **nombre**, **visitas de la última semana**, descripción, botón **+ unirse** y una línea con posts/miembros, con pager numerado (el total de la cabecera es el de la tab).
 - Tres vistas con tabs: **todos** (alfabético), **popular** (más visitas de la semana) y **recomendadas** (último comentario; las comunidades sin posts quedan afuera).
 - **crear comunidad** vive en un `details` de la cabecera, que se abre solo con el form cuando hay un error de validación (solo con sesión; los anónimos entran desde el rail).
 - Las visitas son un contador agregado por día (`community_visits`), sin cookies ni datos de usuario: una vista de `/c/{slug}` suma una visita del día.
