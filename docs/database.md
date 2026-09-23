@@ -241,4 +241,4 @@ Para v2 (cuando haya datos reales en producción):
 
 ## 8. Seed
 
-`db.Seed` solo corre con `CDC_DEV=1` (ADR-14) y es idempotente (no-op si ya hay usuarios): 6 usuarios demo (contraseña `demo1234`, con `last_seen` reciente), 4 comunidades, 15 posts mixtos, 14 votos, 4 follows de usuarios, 5 follows de comunidades, 4 guardados, 5 comentarios (incluye uno anidado con quotelink) y 4 votos de comentarios. Al final **recalcula** `posts.points`, `comments.points` y `posts.last_comment_at` para garantizar consistencia de los datos denormalizados.
+`db.Seed` solo corre con `CDC_DEV=1` (ADR-14) y es idempotente (no-op si ya hay usuarios): 6 usuarios demo (contraseña `demo1234`, con `last_seen` reciente), 4 comunidades, 15 posts mixtos (todos con comunidad, ADR-16), 14 votos, 4 follows de usuarios, 5 follows de comunidades, 4 guardados, 1 oculto, 1 bloqueo (dama→gato), 2 mensajes, 5 avisos, 1 fila de `user_prefs`, visitas de los últimos días, 5 comentarios (incluye uno anidado con quotelink) y 4 votos de comentarios. Al final **recalcula** `posts.points`, `comments.points` y `posts.last_comment_at` para garantizar consistencia de los datos denormalizados.

@@ -83,6 +83,49 @@ func TestSeedIdempotente(t *testing.T) {
 	}
 }
 
+// ADR-16: todo post demo se publica dentro de una comunidad.
+func TestSeedPostsHaveCommunity(t *testing.T) {
+	gdb := dbtest.OpenTest(t)
+	if err := db.Seed(gdb); err != nil {
+		t.Fatal(err)
+	}
+	var n int64
+	if err := gdb.Model(&models.Post{}).Where("community_id IS NULL").Count(&n).Error; err != nil {
+		t.Fatal(err)
+	}
+	if n != 0 {
+		t.Fatalf("el seed dejó %d posts sin comunidad", n)
+	}
+}
+
+// El seed demo cubre las features que no se ven con posts: avisos, mensajes,
+// bloqueos, ocultos, preferencias y visitas.
+func TestSeedDemoData(t *testing.T) {
+	gdb := dbtest.OpenTest(t)
+	if err := db.Seed(gdb); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name  string
+		model any
+	}{
+		{"avisos", &models.Notification{}},
+		{"mensajes", &models.Message{}},
+		{"bloqueos", &models.Block{}},
+		{"ocultos", &models.HiddenPost{}},
+		{"preferencias", &models.UserPrefs{}},
+		{"visitas", &models.CommunityVisit{}},
+	} {
+		var n int64
+		if err := gdb.Model(tc.model).Count(&n).Error; err != nil {
+			t.Fatal(err)
+		}
+		if n == 0 {
+			t.Errorf("el seed debería crear %s", tc.name)
+		}
+	}
+}
+
 func TestSeedPointsConsistent(t *testing.T) {
 	gdb := dbtest.OpenTest(t)
 	if err := db.Seed(gdb); err != nil {
