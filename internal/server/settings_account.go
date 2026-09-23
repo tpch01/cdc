@@ -173,9 +173,9 @@ func (s *Server) handleSettingsPassword(w http.ResponseWriter, r *http.Request) 
 		s.serverError(w, r, err)
 		return
 	}
-	// La versión sube de forma atómica en el UPDATE y se relee para firmar la
-	// cookie: dos cambios concurrentes no pueden escribir el mismo número y
-	// dejar viva una sesión que debía invalidarse (ADR-28).
+	// La versión sube de forma atómica en el UPDATE: dos cambios concurrentes
+	// no pueden escribir el mismo número y dejar viva una sesión que debía
+	// invalidarse (ADR-28).
 	if err := s.db.Model(&models.User{}).Where("id = ?", user.ID).
 		Updates(map[string]any{
 			"password_hash":   hash,
@@ -184,19 +184,41 @@ func (s *Server) handleSettingsPassword(w http.ResponseWriter, r *http.Request) 
 		s.serverError(w, r, err)
 		return
 	}
-	var version int64
-	if err := s.db.Model(&models.User{}).Where("id = ?", user.ID).
-		Pluck("session_version", &version).Error; err != nil {
-		s.serverError(w, r, err)
-		return
-	}
-	// La sesión actual se re-firma con la versión nueva; las demás quedan
-	// invalidadas al instante (ADR-28).
-	if err := s.setSession(w, r, user.ID, version); err != nil {
+	if err := s.resignCurrentSession(w, r, user.ID); err != nil {
 		s.serverError(w, r, err)
 		return
 	}
 	http.Redirect(w, r, "/settings?tab="+settingsTabCuenta, http.StatusSeeOther)
+}
+
+// handleSettingsSessionsClose cierra las demás sesiones sin tocar la
+// contraseña: sube la versión (ADR-28) y re-firma la sesión actual.
+func (s *Server) handleSettingsSessionsClose(w http.ResponseWriter, r *http.Request) {
+	user := s.accountUser(w, r)
+	if user == nil {
+		return
+	}
+	if err := s.db.Model(&models.User{}).Where("id = ?", user.ID).
+		Update("session_version", gorm.Expr("session_version + 1")).Error; err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	if err := s.resignCurrentSession(w, r, user.ID); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	http.Redirect(w, r, "/settings?tab="+settingsTabCuenta, http.StatusSeeOther)
+}
+
+// resignCurrentSession relee la versión de sesión del usuario y re-firma la
+// cookie actual con ella: las demás quedan invalidadas al instante (ADR-28).
+func (s *Server) resignCurrentSession(w http.ResponseWriter, r *http.Request, userID uint) error {
+	var version int64
+	if err := s.db.Model(&models.User{}).Where("id = ?", userID).
+		Pluck("session_version", &version).Error; err != nil {
+		return err
+	}
+	return s.setSession(w, r, userID, version)
 }
 
 func (s *Server) handleSettingsDelete(w http.ResponseWriter, r *http.Request) {
