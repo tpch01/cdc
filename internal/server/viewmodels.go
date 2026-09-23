@@ -185,7 +185,9 @@ type CommunityView struct {
 type CommunitiesData struct {
 	Page
 	Tab         string
+	Total       int64
 	Communities []CommunityView
+	Pagination  Pagination
 	FormName    string
 	FormDesc    string
 	FormErr     string

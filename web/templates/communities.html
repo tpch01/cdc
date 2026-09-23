@@ -4,7 +4,7 @@
     <div class="page-head">
       <div class="page-head-bar">
         <h1 class="page-head-title">comunidades</h1>
-        <span class="meta">{{num (len .Communities)}} {{plural (len .Communities) "comunidad" "comunidades"}}</span>
+        <span class="meta">{{num .Total}} {{plural .Total "comunidad" "comunidades"}}</span>
         {{if .User}}
         <details class="ml-auto" {{if .FormErr}}open{{end}}>
           <summary class="btn">crear comunidad</summary>
@@ -37,6 +37,7 @@
       </article>
       {{else}}<p class="empty">todavía no hay comunidades</p>{{end}}
     </div>
+    {{template "pager" .}}
   </div>
   <aside class="rail order-2 space-y-3 lg:order-none lg:self-start">
     {{template "rail_site" .}}
