@@ -45,10 +45,35 @@ const (
 	prefNo           = "no"
 )
 
-// paletas es la lista de paletas disponibles; "azul" es el default de @theme.
-var paletas = []string{
-	"azul", "yotsuba", "verde", "morado",
-	"burichan", "rojo", "rosa", "gris", "cafe", "naranja",
+// Palette es un tema del tablón: el id viaja en la cookie cdc_tema y en la
+// clase .tema-{id}; Label y Blurb son la copia de /settings.
+type Palette struct {
+	ID    string
+	Label string
+	Blurb string
+}
+
+// paletas es el catálogo de temas; "azul" es el default de @theme. Cada id
+// tiene sus bloques .tema-{id} y .tema-{id}.dark en input.css (ADR-34).
+var paletas = []Palette{
+	{"azul", "azul", "el default del sitio"},
+	{"yotsuba", "yotsuba", "el clásico crema de 4chan"},
+	{"burichan", "burichan", "periwinkle de imageboard"},
+	{"tomorrow", "tomorrow", "gris carbón, Tomorrow Night"},
+	{"photon", "photon", "minimalista, casi sin color"},
+	{"terminal", "terminal", "fósforo verde, todo mono"},
+	{"futaba", "futaba", "rosa de 2chan, la cuna del formato"},
+	{"pergamino", "pergamino", "papel sepia con serifas"},
+	{"vino", "vino", "borgoña de bodega"},
+}
+
+// paletteIDs son los ids válidos de paleta (allowlist de la cookie y del POST).
+func paletteIDs() []string {
+	ids := make([]string, len(paletas))
+	for i, p := range paletas {
+		ids[i] = p.ID
+	}
+	return ids
 }
 
 // perPageOptions son los tamaños de página ofrecidos en /settings; el default
@@ -121,7 +146,7 @@ type presentationPref struct {
 // presentationPrefs es la tabla de preferencias del dispositivo. El formulario
 // de /settings envía solo las de su tab: lo que no llega, no se toca.
 var presentationPrefs = []presentationPref{
-	{"tema", paletteCookie, paletteDefault, paletas},
+	{"tema", paletteCookie, paletteDefault, paletteIDs()},
 	{"theme", modeCookie, modeAuto, []string{modeAuto, modeLight, modeDark}},
 	{"densidad", densityCookie, densidadComoda, []string{densidadComoda, densidadCompacta}},
 	{"ancho", widthCookie, anchoFijo, []string{anchoFijo, anchoFluido}},
@@ -161,7 +186,7 @@ func modeOf(r *http.Request) string {
 
 // paletteOf lee la preferencia de paleta desde la cookie, con fallback a azul.
 func paletteOf(r *http.Request) string {
-	return choiceOf(r, paletteCookie, paletteDefault, paletas...)
+	return choiceOf(r, paletteCookie, paletteDefault, paletteIDs()...)
 }
 
 // perPageOf lee el tamaño de página pedido, con fallback a feedLimit.

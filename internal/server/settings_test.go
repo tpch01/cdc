@@ -4,6 +4,7 @@ import (
 	"io"
 	stdhttp "net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -45,7 +46,7 @@ func TestSettingsPOSTSetsCookie(t *testing.T) {
 	c, ts := newClient(t, s)
 	res, err := c.PostForm(ts+"/settings", withCSRF(t, c, ts, map[string][]string{
 		"theme": {"oscuro"},
-		"tema":  {"verde"},
+		"tema":  {"yotsuba"},
 	}))
 	if err != nil {
 		t.Fatal(err)
@@ -64,8 +65,8 @@ func TestSettingsPOSTSetsCookie(t *testing.T) {
 	if cookies["cdc_theme"] != "oscuro" {
 		t.Fatalf("la cookie de modo debería ser oscuro, es %q", cookies["cdc_theme"])
 	}
-	if cookies["cdc_tema"] != "verde" {
-		t.Fatalf("la cookie de tema debería ser verde, es %q", cookies["cdc_tema"])
+	if cookies["cdc_tema"] != "yotsuba" {
+		t.Fatalf("la cookie de tema debería ser yotsuba, es %q", cookies["cdc_tema"])
 	}
 
 	res, _ = c.Get(ts + "/settings")
@@ -74,14 +75,14 @@ func TestSettingsPOSTSetsCookie(t *testing.T) {
 	if !strings.Contains(string(body), `value="oscuro" checked`) {
 		t.Fatal("el modo guardado debería quedar marcado")
 	}
-	if !strings.Contains(string(body), `value="verde" checked`) {
+	if !strings.Contains(string(body), `value="yotsuba" checked`) {
 		t.Fatal("el tema guardado debería quedar marcado")
 	}
 	if !strings.Contains(string(body), `data-theme="oscuro"`) {
 		t.Fatal("el html debería exponer data-theme=oscuro")
 	}
-	if !strings.Contains(string(body), `data-tema="verde"`) {
-		t.Fatal("el html debería exponer data-tema=verde")
+	if !strings.Contains(string(body), `data-tema="yotsuba"`) {
+		t.Fatal("el html debería exponer data-tema=yotsuba")
 	}
 }
 
@@ -130,7 +131,8 @@ func TestSettingsWorksAnonymous(t *testing.T) {
 func TestSettingsAllPalettesValid(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
-	for _, tema := range []string{"azul", "yotsuba", "verde", "morado", "burichan", "rojo", "rosa", "gris", "cafe", "naranja"} {
+	html := getBody(t, c, ts+"/settings")
+	for _, tema := range paletteIDsFromPage(t, html) {
 		res, err := c.PostForm(ts+"/settings", withCSRF(t, c, ts, map[string][]string{"tema": {tema}}))
 		if err != nil {
 			t.Fatal(err)
@@ -139,13 +141,7 @@ func TestSettingsAllPalettesValid(t *testing.T) {
 		if res.StatusCode != stdhttp.StatusSeeOther {
 			t.Fatalf("guardar tema %s: status=%d", tema, res.StatusCode)
 		}
-		got := ""
-		for _, ck := range res.Cookies() {
-			if ck.Name == "cdc_tema" {
-				got = ck.Value
-			}
-		}
-		if got != tema {
+		if got := cookieValue(res, "cdc_tema"); got != tema {
 			t.Fatalf("tema %s: cookie debería ser %q, es %q", tema, tema, got)
 		}
 	}
@@ -154,17 +150,63 @@ func TestSettingsAllPalettesValid(t *testing.T) {
 func TestSettingsShowsAllPalettes(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
-	res, err := c.Get(ts + "/settings")
+	html := getBody(t, c, ts+"/settings")
+	if len(paletteIDsFromPage(t, html)) < 8 {
+		t.Fatal("el catálogo debería ofrecer al menos 8 temas")
+	}
+	// Cada tema se muestra con su nombre y una línea de concepto.
+	for _, want := range []string{
+		"el clásico crema de 4chan",
+		"fósforo verde, todo mono",
+		"papel sepia con serifas",
+	} {
+		if !strings.Contains(html, want) {
+			t.Fatalf("la página de settings debería describir el tema: %q", want)
+		}
+	}
+}
+
+// TestPalettesHaveCSS cuida el contrato entre la lista de Go y las reglas CSS:
+// cada id listado en /settings necesita su bloque claro y su bloque oscuro.
+func TestPalettesHaveCSS(t *testing.T) {
+	s, _ := newTestServer(t)
+	c, ts := newClient(t, s)
+	html := getBody(t, c, ts+"/settings")
+	// Sin espacios: style.css se sirve minificado y las reglas quedan pegadas.
+	css := strings.ReplaceAll(getBody(t, c, ts+"/static/css/style.css"), " ", "")
+	for _, tema := range paletteIDsFromPage(t, html) {
+		claro := ".tema-" + tema + "{"
+		oscuro := ".tema-" + tema + ".dark{"
+		if tema == "azul" {
+			// El oscuro de azul es el bloque base .dark (ADR-12).
+			oscuro = ".dark{"
+		}
+		for _, regla := range []string{claro, oscuro} {
+			if !strings.Contains(css, regla) {
+				t.Fatalf("el CSS debería definir la regla %q", regla)
+			}
+		}
+	}
+	// Los temas de color retirados no vuelven por la puerta de atrás.
+	for _, viejo := range []string{"verde", "morado", "rojo", "rosa", "gris", "cafe", "naranja"} {
+		if strings.Contains(css, ".tema-"+viejo+"{") {
+			t.Fatalf("el CSS no debería conservar el tema viejo %s", viejo)
+		}
+	}
+}
+
+// TestSettingsRemovedPaletteFallsBack documenta la retirada del catálogo viejo:
+// una cookie o un POST con un id retirado cae al default sin migración.
+func TestSettingsRemovedPaletteFallsBack(t *testing.T) {
+	s, _ := newTestServer(t)
+	c, ts := newClient(t, s)
+	res, err := c.PostForm(ts+"/settings", withCSRF(t, c, ts, map[string][]string{"tema": {"cafe"}}))
 	if err != nil {
 		t.Fatal(err)
 	}
-	body, _ := io.ReadAll(res.Body)
 	res.Body.Close()
-	html := string(body)
-	for _, tema := range []string{"azul", "yotsuba", "verde", "morado", "burichan", "rojo", "rosa", "gris", "cafe", "naranja"} {
-		if !strings.Contains(html, `value="`+tema+`"`) {
-			t.Fatalf("la página de settings debería listar el tema %s", tema)
-		}
+	if got := cookieValue(res, "cdc_tema"); got != "azul" {
+		t.Fatalf("un tema retirado debería caer a azul, es %q", got)
 	}
 }
 
@@ -172,7 +214,7 @@ func TestSettingsOnlyPaletteWithoutMode(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
 	res, err := c.PostForm(ts+"/settings", withCSRF(t, c, ts, map[string][]string{
-		"tema": {"morado"},
+		"tema": {"vino"},
 	}))
 	if err != nil {
 		t.Fatal(err)
@@ -182,8 +224,8 @@ func TestSettingsOnlyPaletteWithoutMode(t *testing.T) {
 	for _, ck := range res.Cookies() {
 		cookies[ck.Name] = ck.Value
 	}
-	if cookies["cdc_tema"] != "morado" {
-		t.Fatalf("la cookie de tema debería ser morado, es %q", cookies["cdc_tema"])
+	if cookies["cdc_tema"] != "vino" {
+		t.Fatalf("la cookie de tema debería ser vino, es %q", cookies["cdc_tema"])
 	}
 	// Lo que no viaja en el POST no se toca: el modo sigue en su default.
 	if got := cookies["cdc_theme"]; got != "" {
@@ -203,7 +245,7 @@ func TestSettingsLoggedInSave(t *testing.T) {
 
 	res, err := c.PostForm(ts+"/settings", map[string][]string{
 		"theme": {"oscuro"},
-		"tema":  {"verde"},
+		"tema":  {"tomorrow"},
 		"csrf":  {token},
 	})
 	if err != nil {
@@ -213,8 +255,8 @@ func TestSettingsLoggedInSave(t *testing.T) {
 	if res.StatusCode != stdhttp.StatusSeeOther {
 		t.Fatalf("guardar logueado: status=%d", res.StatusCode)
 	}
-	if got := cookieValue(res, "cdc_tema"); got != "verde" {
-		t.Fatalf("la cookie de tema debería ser verde, es %q", got)
+	if got := cookieValue(res, "cdc_tema"); got != "tomorrow" {
+		t.Fatalf("la cookie de tema debería ser tomorrow, es %q", got)
 	}
 
 	res, err = c.PostForm(ts+"/settings", map[string][]string{
@@ -239,7 +281,7 @@ func TestSettingsCookieFlags(t *testing.T) {
 	c, ts := newClient(t, s)
 	res, err := c.PostForm(ts+"/settings", withCSRF(t, c, ts, map[string][]string{
 		"theme": {"claro"},
-		"tema":  {"morado"},
+		"tema":  {"pergamino"},
 	}))
 	if err != nil {
 		t.Fatal(err)
@@ -278,6 +320,24 @@ func TestSettingsSecureCookieOnHTTPS(t *testing.T) {
 			t.Fatalf("bajo X-Forwarded-Proto=https la cookie %s debería ser Secure", ck.Name)
 		}
 	}
+}
+
+// paletteRadio captura los ids del catálogo tal como los lista /settings.
+var paletteRadio = regexp.MustCompile(`name="tema" value="([a-z]+)"`)
+
+// paletteIDsFromPage extrae los ids de paleta del formulario de /settings: los
+// tests siguen al catálogo sin repetir la lista a mano.
+func paletteIDsFromPage(t *testing.T, html string) []string {
+	t.Helper()
+	matches := paletteRadio.FindAllStringSubmatch(html, -1)
+	if len(matches) == 0 {
+		t.Fatal("la página de settings no lista paletas")
+	}
+	ids := make([]string, 0, len(matches))
+	for _, m := range matches {
+		ids = append(ids, m[1])
+	}
+	return ids
 }
 
 func cookieValue(res *stdhttp.Response, name string) string {

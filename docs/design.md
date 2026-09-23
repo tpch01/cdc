@@ -43,22 +43,21 @@ Sin sombras, sin border-radius, bordes de 1px. Tipografía base 13px/1.35 (`Verd
 
 Las paletas se definen como overrides de los tokens: `.tema-{id}` en `<html>` cambia la paleta clara, y `.tema-{id}.dark` aplica el modo oscuro **del mismo tema** (por especificidad CSS gana sobre el `.dark` base de `azul`). Ambos los gestiona `theme.js` según `data-tema` y `data-theme` del `<html>`.
 
-**Paletas** (color, cookie `cdc_tema`):
+**Temas** (cookie `cdc_tema`): cada uno tiene nombre, linaje y una paleta elegida a mano (no escalas de color genéricas), y puede además cambiar la tipografía del cuerpo (ADR-34).
 
-| Paleta | Tokens clave |
-|---|---|
-| `azul` (default) | los de `@theme` arriba |
-| `yotsuba` | fondo `#FFFFEE`, bloque `#F0E0D6`, título `#800000`, link `#0000EE` |
-| `verde` | fondo `#F0FDF4`, bloque `#DCFCE7`, título `#166534` |
-| `morado` | fondo `#FAF5FF`, bloque `#F3E8FF`, título `#7C3AED` |
-| `burichan` | fondo `#D6DAF0`, bloque `#E4E7F5`, título `#0F0C5A` |
-| `rojo` | fondo `#FFF5F5`, bloque `#FED7D7`, título `#B91C1C` |
-| `rosa` | fondo `#FDF2F8`, bloque `#FCE7F3`, título `#BE185D` |
-| `gris` | fondo `#F4F4F5`, bloque `#E4E4E7`, título `#18181B` |
-| `cafe` | fondo `#FAF6F1`, bloque `#EDE0D0`, título `#6B4F2E` |
-| `naranja` | fondo `#FFF7ED`, bloque `#FFEDD5`, título `#C2410C` |
+| Tema | Concepto | Tipografía | Tokens clave (claro) |
+|---|---|---|---|
+| `azul` (default) | la marca del sitio | sans | los de `@theme` arriba |
+| `yotsuba` | clásico crema de 4chan | sans | fondo `#FFFFEE`, bloque `#F0E0D6`, título `#800000`, link `#0000EE` |
+| `burichan` | periwinkle de imageboard | sans | fondo `#D6DAF0`, bloque `#E4E7F5`, título `#0F0C5A` |
+| `tomorrow` | gris carbón (Tomorrow Night) | sans | fondo `#FFFFFF`, bloque `#EFEFEF`, título `#4271AE` |
+| `photon` | minimalista, casi sin color | sans | fondo `#FAFAFA`, bloque `#FFFFFF`, título `#444444` |
+| `terminal` | fósforo verde | mono | fondo `#F2F4EC`, bloque `#E6EBDD`, título `#005F20` |
+| `futaba` | rosa de 2chan | sans | fondo `#FFF0F5`, bloque `#F9D8E3`, título `#CC1105` |
+| `pergamino` | papel sepia | serif | fondo `#F4ECD8`, bloque `#E9DEC0`, título `#5B3A1E` |
+| `vino` | borgoña | sans | fondo `#FBF2EE`, bloque `#F0D9D2`, título `#6E1423` |
 
-**Modo oscuro** (cookie `cdc_theme` `auto`\|`claro`\|`oscuro`): cada paleta define su modo oscuro en `.tema-{id}.dark` manteniendo su identidad de color (ej. yotsuba oscuro cálido, verde oscuro esmeralda, rojo oscuro carmesí, gris monocromo). La tabla de abajo muestra el base `azul`:
+**Modo oscuro** (cookie `cdc_theme` `auto`\|`claro`\|`oscuro`): cada tema define su modo oscuro en `.tema-{id}.dark` manteniendo su identidad (ej. yotsuba cálido, terminal fósforo sobre negro, pergamino cuero oscuro, futaba ciruela). La tabla de abajo muestra el base `azul`:
 
 | Token | Valor oscuro (azul) |
 |---|---|
@@ -76,7 +75,7 @@ Las paletas se definen como overrides de los tokens: `.tema-{id}` en `<html>` ca
 | `--color-white` | `#142033` (superficies `bg-white`) |
 | `--color-tinta` | `#E2E8F0` |
 
-Preferencias del usuario en cookies `cdc_tema` (paleta) y `cdc_theme` (modo), editables en `/settings`. `auto` sigue `prefers-color-scheme` con escucha en vivo. Cada paleta tiene su propio modo oscuro. Covers e identicons (SVG) mantienen su fondo claro por diseño.
+Preferencias del usuario en cookies `cdc_tema` (tema) y `cdc_theme` (modo), editables en `/settings`, donde cada tema se elige por nombre y concepto y muestra una muestra de cuatro colores (fondo, bloque, título, link). `auto` sigue `prefers-color-scheme` con escucha en vivo. Cada tema tiene su propio modo oscuro. Covers e identicons (SVG) mantienen su fondo claro por diseño.
 
 `/settings` también guarda las preferencias de presentación y lectura del dispositivo (ADR-27), todas en cookies con default en código: **densidad** (`cdc_densidad` comoda/compacta), **ancho** (`cdc_ancho` fijo/fluido), **tamaño de texto** (`cdc_fuente` 12/13/15), **links subrayados** (`cdc_links`), **portadas y avatares** (`cdc_imagenes`), **rails** (`cdc_rails`), **"último visitado"** (`cdc_historial`), **tab inicial del feed** (`cdc_tab` recientes/destacados/activos/siguiendo), **cita al responder** (`cdc_cita`) y **posts por página** (`cdc_por_pagina` 20/30/50). Con sesión, el panel suma cuenta, avisos y privacidad (tabla `user_prefs`).
 
