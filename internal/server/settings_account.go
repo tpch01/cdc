@@ -286,6 +286,8 @@ func deleteAccount(tx *gorm.DB, uid uint) error {
 		{"DELETE FROM messages WHERE from_id = ? OR to_id = ?", []any{uid, uid}},
 		{"DELETE FROM user_prefs WHERE user_id = ?", []any{uid}},
 		{"DELETE FROM blocks WHERE blocker_id = ? OR blocked_id = ?", []any{uid, uid}},
+		{"DELETE FROM reports WHERE reporter_id = ? OR resolved_by = ? OR post_id IN ? OR comment_id IN ?",
+			[]any{uid, uid, postIDs, allComments}},
 		{"DELETE FROM users WHERE id = ?", []any{uid}},
 	}
 	for _, d := range deletes {

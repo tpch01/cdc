@@ -342,3 +342,19 @@ Además: perfil y detalle de post de un bloqueado dan 404; seguir, votar, guarda
 **Decisión:** Solo el **autor** edita y borra su post (el admin se suma en ADR-33). La edición vive en `GET/POST /posts/{id}/edit`: conserva el `kind` (un corto no se convierte en largo), aplica las mismas reglas que publicar (`validatePostContent`) y marca `posts.edited_at`; el detalle muestra "editado hace …". El borrado vive en `POST /posts/{id}/delete` y pide escribir `borrar` para confirmar (mismo patrón que el borrado de cuenta, sin JS). La cascada es explícita en una transacción (`deletePost`): comentarios, votos de posts y de comentarios, guardados, ocultos y avisos que referencian el post o sus comentarios; después se borra el post. Tras borrar se vuelve a la comunidad (`/c/{slug}`).
 
 **Consecuencias:** El autor puede corregir y deshacer sin dejar basura colgando ni avisos apuntando a contenido inexistente. A cambio: el borrado es duro y sin papelera, un `>>N` de otro post queda sin destino (el link sigue, el ancla no), y la edición no guarda historial ni avisa a quien votó o comentó; si se necesitara trazabilidad, el paso siguiente es una tabla de revisiones. Los votos del post editado se conservan.
+
+---
+
+## ADR-33: Moderación con admins por `CDC_ADMIN` y reportes
+
+**Estado:** aceptada
+
+**Contexto:** No había roles (ADR-18), ni forma de reportar, ni de quitar contenido ajeno. Moderar exige decidir quién puede (y cómo se otorga), cómo se enteran y qué pasa con lo reportado.
+
+**Decisión:** Tres piezas.
+
+- **Rol:** `users.is_admin`, sincronizado en cada arranque con `CDC_ADMIN` (lista de usernames separada por comas): la variable es la fuente de verdad y todo usuario fuera de la lista queda en `false`. En dev, si `CDC_ADMIN` está vacío, el admin por defecto es `admin` (el del seed).
+- **Reportes:** tabla `reports(reporter_id, post_id, comment_id, reason, created_at, resolved_at, resolved_by)`, con índices únicos parciales por `(reporter, post)` y `(reporter, comment)`: repetir el reporte es un no-op. Cualquier usuario con sesión reporta desde el detalle del post o del comentario (un `<details>` con motivo opcional ≤ 200, sin JS); no se puede reportar contenido propio ni de un bloqueado.
+- **Cola:** `/moderacion` (solo admins; el resto ve 404) pagina los pendientes, resuelve el objeto reportado y ofrece **descartar** o **borrar el contenido**, que usa `deletePost`/`deleteComment` y limpia también los reportes. El admin suma un botón `borrar` en posts y comentarios ajenos; el borrado por el autor sigue igual (ADR-32). `deleteComment` borra de a un comentario: las respuestas quedan huérfanas y se muestran como raíz (criterio de ADR-29).
+
+**Consecuencias:** Moderación completa sin UI de roles ni estado de sesión extra (el flag viaja en la fila del usuario que ya se lee por request). A cambio: no hay historial de moderación ni aviso al autor cuando se le borra el contenido, no hay apelación ni reportes con categorías, y varios reportes del mismo objeto son varias filas (el admin las ve todas y cada acción borra el contenido una sola vez). Si la moderación creciera: tabla de auditoría de acciones, avisos de moderación y estados de reporte (visto/en revisión/resuelto) en vez del booleano `resolved_at`.

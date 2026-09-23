@@ -26,6 +26,7 @@ CREATE TABLE users (
     password_hash   TEXT NOT NULL,               -- argon2id$m=…,t=…,p=…$salt$hash
     bio             TEXT NOT NULL DEFAULT '',
     session_version INTEGER NOT NULL DEFAULT 0,  -- cerrar todas las sesiones al cambiarla (ADR-28)
+    is_admin        BOOLEAN NOT NULL DEFAULT 0,  -- lo sincroniza CDC_ADMIN al arrancar (ADR-33)
     created_at      INTEGER NOT NULL
 );
 
@@ -140,6 +141,17 @@ CREATE TABLE community_visits (
     PRIMARY KEY (community_id, day)               -- contador agregado, sin usuario
 );
 
+CREATE TABLE reports (
+    id          INTEGER PRIMARY KEY,
+    reporter_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    post_id     INTEGER REFERENCES posts(id) ON DELETE CASCADE,     -- uno de los dos
+    comment_id  INTEGER REFERENCES comments(id) ON DELETE CASCADE,
+    reason      TEXT    NOT NULL,                 -- motivo (≤ 200); "sin motivo" si vino vacío
+    created_at  INTEGER NOT NULL,
+    resolved_at INTEGER,                          -- acción de moderación (ADR-33)
+    resolved_by INTEGER REFERENCES users(id)
+);
+
 CREATE TABLE user_prefs (
     user_id             INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     notify_post_vote    INTEGER NOT NULL,         -- 0/1: avisos por tipo (ADR-27)
@@ -165,6 +177,8 @@ Notas:
 - `users.session_version` sube al cambiar la contraseña: las cookies firmadas con una versión vieja dejan de valer (ADR-28).
 - `user_prefs` no lleva DEFAULT en las columnas: los defaults (todo activado, `who_can_message='todos'`, perfil indexable, presencia visible) viven en la aplicación (`defaultUserPrefs`) y rigen mientras no exista fila; el primer guardado desde `/settings` la crea con un upsert que actualiza solo las columnas de la sección guardada (avisos y privacidad no se pisan). `notify()` consulta la fila por PK dentro de la transacción del aviso (ADR-27). El borrado de cuenta la elimina junto con el resto.
 - `blocks`: la PK `(blocker_id, blocked_id)` cubre "a quién bloqueé" (lista de `/settings`) y `idx_blocks_blocked` la dirección inversa, que es la que usan los filtros `visiblePosts`/`visibleComments`/`visibleUsers`. Bloquear borra follows y avisos entre ambos en la misma transacción (ADR-29); el borrado de cuenta también la limpia.
+- `reports`: reportes de posts y comentarios para `/moderacion` (ADR-33). `resolved_at` nil = pendiente; los índices únicos parciales evitan que un usuario repita el reporte del mismo objeto, y el borrado del contenido (propio, de admin o desde la cola) limpia los reportes que lo referencian. El borrado de cuenta los elimina por `reporter_id`, `resolved_by` o contenido propio.
+- `users.is_admin` lo sincroniza `db.SyncAdmins` en cada arranque con `CDC_ADMIN` (la lista es la fuente de verdad); el perfil y los posts no lo exponen en la UI más allá del link a moderación y los botones de borrado.
 
 ## 3. Índices
 
@@ -188,6 +202,9 @@ CREATE INDEX idx_notifications_unread ON notifications(user_id) WHERE read_at IS
 CREATE INDEX idx_messages_inbox ON messages(to_id, created_at DESC, id DESC); -- bandeja y no leídos
 CREATE INDEX idx_messages_from ON messages(from_id, to_id, created_at DESC, id DESC); -- conversación
 CREATE INDEX idx_messages_unread ON messages(to_id) WHERE read_at IS NULL; -- badge de no leídos
+CREATE INDEX idx_reports_pending ON reports(created_at DESC, id DESC) WHERE resolved_at IS NULL; -- cola de moderación
+CREATE UNIQUE INDEX idx_reports_post ON reports(reporter_id, post_id) WHERE post_id IS NOT NULL; -- un reporte por usuario
+CREATE UNIQUE INDEX idx_reports_comment ON reports(reporter_id, comment_id) WHERE comment_id IS NOT NULL;
 ```
 
 **Decisión documentada (ADR-8):** NO hay `idx_follows_follower`: la PK compuesta `(follower_id, followee_id)` ya cubre las búsquedas por `follower_id` como covering index (verificado con EXPLAIN QUERY PLAN — el feed "siguiendo" usa `SEARCH follows USING COVERING INDEX sqlite_autoindex_follows_1`). Igual razonamiento aplica a `community_follows`: la PK `(user_id, community_id)` cubre "mis comunidades".

@@ -5,8 +5,14 @@ import (
 	"log"
 	"net/url"
 	"os"
+	"regexp"
+	"slices"
 	"strconv"
+	"strings"
 )
+
+// adminUserRe valida los nombres de CDC_ADMIN (el username del sitio).
+var adminUserRe = regexp.MustCompile(`^[a-z0-9_]{3,20}$`)
 
 type Config struct {
 	Port       string
@@ -15,6 +21,8 @@ type Config struct {
 	Dev        bool
 	TrustProxy bool
 	BaseURL    string
+	// Admins son los usuarios con moderación; en dev el seed crea "admin".
+	Admins []string
 }
 
 func Load() Config {
@@ -26,6 +34,11 @@ func Load() Config {
 		log.Println("AVISO: CDC_DEV activo; usando secreto de desarrollo")
 		secret = devSecretFallback
 	}
+	admins := parseAdmins(os.Getenv("CDC_ADMIN"))
+	if len(admins) == 0 && dev {
+		// En dev el seed crea la cuenta "admin": moderación a mano para probar.
+		admins = []string{"admin"}
+	}
 	return Config{
 		Port:       port,
 		DBPath:     dbPath,
@@ -33,7 +46,28 @@ func Load() Config {
 		Dev:        dev,
 		TrustProxy: os.Getenv("CDC_TRUST_PROXY") == "1",
 		BaseURL:    os.Getenv("CDC_BASE_URL"),
+		Admins:     admins,
 	}
+}
+
+// parseAdmins normaliza la lista de CDC_ADMIN (separada por comas): minúsculas,
+// sin repetidos y sin nombres inválidos.
+func parseAdmins(raw string) []string {
+	var out []string
+	for _, part := range strings.Split(raw, ",") {
+		name := strings.ToLower(strings.TrimSpace(part))
+		if name == "" {
+			continue
+		}
+		if !adminUserRe.MatchString(name) {
+			log.Printf("AVISO: CDC_ADMIN ignora %q: no es un usuario válido", name)
+			continue
+		}
+		if !slices.Contains(out, name) {
+			out = append(out, name)
+		}
+	}
+	return out
 }
 
 // devSecretFallback es un secreto público, forjable: solo debe usarse con CDC_DEV=1.

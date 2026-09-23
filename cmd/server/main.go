@@ -44,6 +44,10 @@ func run() error {
 			return fmt.Errorf("seed: %w", err)
 		}
 	}
+	// CDC_ADMIN es la fuente de verdad de los roles: se sincroniza al arrancar.
+	if err := db.SyncAdmins(gdb, cfg.Admins); err != nil {
+		return fmt.Errorf("admins: %w", err)
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

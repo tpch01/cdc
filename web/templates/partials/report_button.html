@@ -1,0 +1,13 @@
+{{define "report_button"}}
+{{if .Me}}
+<details class="inline-block">
+  <summary class="link-btn">reportar</summary>
+  <form method="post" action="{{.Base}}/{{.ID}}/report" class="mt-1 flex flex-wrap items-center gap-1">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label class="sr-only" for="report-{{.Prefix}}-{{.ID}}">motivo del reporte</label>
+    <input id="report-{{.Prefix}}-{{.ID}}" name="motivo" maxlength="200" placeholder="motivo (opcional)" class="field sm:max-w-64">
+    <button class="btn">enviar reporte</button>
+  </form>
+</details>
+{{end}}
+{{end}}
