@@ -25,14 +25,22 @@ func (s *Server) handleMessages(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
 		return
 	}
-	items, err := s.conversations(user.ID)
+	page := parsePage(r)
+	limit := limitOf(r)
+	items, total, err := s.conversations(user.ID, page, limit)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
+	p := pagination(page, total, limit, "/mensajes")
+	if page > p.TotalPages {
+		s.notFound(w, r)
+		return
+	}
 	data := MessagesData{
-		Page:  s.page(r, "mensajes"),
-		Items: items,
+		Page:       s.page(r, "mensajes"),
+		Items:      items,
+		Pagination: p,
 	}
 	data.Nav = "mensajes"
 	if err := s.siteSidebarData(r, &data.Page); err != nil {
@@ -42,12 +50,22 @@ func (s *Server) handleMessages(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, "messages", data, http.StatusOK)
 }
 
-// conversations arma la bandeja: una fila por interlocutor con el último
-// mensaje y los no leídos (misma ventana SQL que lastComments). El interlocutor
-// sale de la clave de partición, no del autor del último mensaje: si el último
-// mensaje es propio, from_id es uno mismo y la fila mostraría el usuario
-// equivocado.
-func (s *Server) conversations(userID uint) ([]ConversationView, error) {
+// conversations arma una página de la bandeja: una fila por interlocutor con
+// el último mensaje y los no leídos (misma ventana SQL que lastComments). El
+// interlocutor sale de la clave de partición, no del autor del último mensaje:
+// si el último mensaje es propio, from_id es uno mismo y la fila mostraría el
+// usuario equivocado.
+func (s *Server) conversations(userID uint, page, limit int) ([]ConversationView, int64, error) {
+	var total int64
+	if err := s.db.Raw(`SELECT COUNT(DISTINCT CASE WHEN from_id = ? THEN to_id ELSE from_id END)
+		FROM messages WHERE from_id = ? OR to_id = ?`, userID, userID, userID).
+		Scan(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	offset := (page - 1) * limit
+	if offset >= int(total) {
+		return []ConversationView{}, total, nil
+	}
 	var rows []struct {
 		ID     uint
 		PeerID uint
@@ -62,12 +80,13 @@ func (s *Server) conversations(userID uint) ([]ConversationView, error) {
 			           ORDER BY m.created_at DESC, m.id DESC
 			       ) AS rn
 			FROM messages m WHERE m.from_id = ? OR m.to_id = ?
-		) WHERE rn = 1 ORDER BY id DESC`, userID, userID, userID, userID).Scan(&rows).Error
+		) WHERE rn = 1 ORDER BY id DESC LIMIT ? OFFSET ?`,
+		userID, userID, userID, userID, limit, offset).Scan(&rows).Error
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	if len(rows) == 0 {
-		return []ConversationView{}, nil
+		return []ConversationView{}, total, nil
 	}
 	peerIDs := make([]uint, 0, len(rows))
 	for _, row := range rows {
@@ -75,15 +94,15 @@ func (s *Server) conversations(userID uint) ([]ConversationView, error) {
 	}
 	unread, err := s.unreadByPeer(userID)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	users, err := s.authorsByID(peerIDs)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	points, err := s.pointsByUser(peerIDs)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	out := make([]ConversationView, 0, len(rows))
 	for _, row := range rows {
@@ -95,7 +114,7 @@ func (s *Server) conversations(userID uint) ([]ConversationView, error) {
 			Unread:       unread[row.PeerID],
 		})
 	}
-	return out, nil
+	return out, total, nil
 }
 
 // unreadByPeer cuenta los mensajes sin leer por remitente.
