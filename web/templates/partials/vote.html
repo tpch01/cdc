@@ -1,17 +1,3 @@
 {{define "vote"}}
-<span id="vote-{{.Post.ID}}" class="inline-flex items-center gap-1">
-  <form class="inline" method="post" action="/posts/{{.Post.ID}}/vote?dir=up" hx-disabled-elt="find button" hx-post="/posts/{{.Post.ID}}/vote?dir=up" hx-target="#vote-{{.Post.ID}}" hx-swap="outerHTML">
-    <input type="hidden" name="csrf" value="{{.CSRF}}">
-    <button {{if not .Me}}disabled title="ingresá para votar"{{end}}
-      aria-label="votar a favor" aria-pressed="{{if eq .Post.MyVote 1}}true{{else}}false{{end}}"
-      class="vote-btn {{if eq .Post.MyVote 1}}vote-btn-on{{end}}">▲</button>
-  </form>
-  <span class="pts {{if lt .Post.Points 0}}text-alerta{{end}}" aria-live="polite" aria-label="puntos">{{num .Post.Points}}</span>
-  <form class="inline" method="post" action="/posts/{{.Post.ID}}/vote?dir=down" hx-disabled-elt="find button" hx-post="/posts/{{.Post.ID}}/vote?dir=down" hx-target="#vote-{{.Post.ID}}" hx-swap="outerHTML">
-    <input type="hidden" name="csrf" value="{{.CSRF}}">
-    <button {{if not .Me}}disabled title="ingresá para votar"{{end}}
-      aria-label="votar en contra" aria-pressed="{{if eq .Post.MyVote -1}}true{{else}}false{{end}}"
-      class="vote-btn {{if eq .Post.MyVote -1}}vote-btn-on{{end}}">▼</button>
-  </form>
-</span>
+{{template "vote_control" dict "Prefix" "vote" "ID" .Post.ID "Base" "/posts" "Points" .Post.Points "MyVote" .Post.MyVote "CSRF" .CSRF "Me" .Me}}
 {{end}}

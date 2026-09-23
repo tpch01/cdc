@@ -1,3 +1,10 @@
 #!/bin/sh
 set -e
 make verify
+# El build regenera style.css (input de go:embed, commiteado). Si cambió
+# respecto de lo indexado, se agrega al commit: si no, quedaría stale y CI
+# (que corre make css + git diff) fallaría en el próximo push.
+if ! git diff --quiet -- web/static/css/style.css; then
+	git add web/static/css/style.css
+	echo "pre-commit: style.css regenerado y agregado al commit"
+fi
