@@ -357,6 +357,8 @@ overview → posts:        ▣ fila de post…                     12 puntos · 
 | Buscar al tipear | `GET /buscar/sugerencias?q=…` (HTMX, debounce 250 ms) | partial `suggestions`: hasta 5 usuarios + 5 posts + "ver todos"; cuerpo vacío si la query tiene menos de 2 caracteres |
 | Paginar | `GET /?tab=…&pagina=N`, `GET /c/{slug}?pagina=N`, `GET /u/{u}?tab=…&pagina=N`, `GET /buscar?q=…&pagina=N` | página completa numerada |
 
+**Parámetros inválidos:** los tabs de navegación pública (feed, `/popular`, `/comunidades`) caen a su default; los tabs privados del perfil y las secciones de cuenta de `/settings` que no corresponden dan 404; `?vista=` desconocida en una comunidad cae a Lista; una `?pagina=` fuera de rango da 404 en las listas paginadas.
+
 ## 6. Datos
 
 - `users.last_seen` — presencia; online = `last_seen >= now-300`; se actualiza con throttle de 60 s.
