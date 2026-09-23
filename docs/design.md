@@ -136,6 +136,7 @@ El main tiene el mismo ancho en todas las vistas del tablón y los rails caen de
 - Los cuerpos se **escapan primero** y después se decoran: greentext por línea y linkificado de `>>123` (solo dígitos). Nunca se inyecta HTML del usuario.
 - Los `>>123` apuntan a `#c{id}` del mismo post; en vistas sin el post completo (perfil) usan `bodyIn` y apuntan a `/posts/{id}#c{id}`.
 - El formulario de comentario acepta `?reply=123` y precarga `>>123` en el textarea (sin JS).
+- Un post editado muestra `editado` junto a la fecha del detalle; los votos y comentarios existentes no cambian.
 
 ## 4. Wireframes
 
@@ -203,7 +204,7 @@ Catálogo: grilla de portadas con título y `n comentarios` debajo.
 ### Post (`/posts/{id}`)
 
 ```
-No.15  @autor  #comunidad  14/09/26(Sun)12:36:15   ▲12 ▼   [Responder]
+No.15  @autor  #comunidad  14/09/26(Sun)12:36:15   ▲12 ▼   [Responder] [Editar]   ← solo el autor
 ▣ contenido del post…
   > línea de greentext
   >>16
@@ -332,6 +333,7 @@ overview → posts:        ▣ fila de post…                     12 puntos · 
 - **Pestañas públicas**: overview, comentarios, posts. **Privadas (solo el dueño)**: votados +, votados −, ocultos, guardados (para visitantes no se muestran y dan 404).
 - **Overview** muestra dos secciones (posts y comentarios recientes) con "ver todos »" a las pestañas completas; el resto pagina con el pager numerado.
 - **Guardar/ocultar** se ofrece en el detalle del post y en cada fila del feed (`.link-btn`); ocultar saca el post de feeds, comunidades y búsqueda para ese usuario; en las pestañas ocultos/guardados el botón deshace y remueve la fila.
+- **Editar/borrar** (ADR-32): el autor ve `Editar` en el detalle, que lleva a una página con el formulario y la zona de borrado (escribir `borrar` para confirmar). La edición conserva el tipo y marca `editado`; el borrado arrastra comentarios, votos, guardados, ocultos y avisos.
 - **Bloquear** (ADR-29) vive en el perfil, al lado de seguir: es mutuo (ninguno ve el contenido del otro), corta follows, avisos, mensajes, votos, guardados y comentarios, y se deshace desde "bloqueados" en `/settings`. El perfil y los posts de un bloqueado dan 404.
 
 ## 5. Interacción
@@ -345,6 +347,8 @@ overview → posts:        ▣ fila de post…                     12 puntos · 
 | Crear comunidad | `POST /comunidades` (`name`, `description`) | 303 a `/c/{slug}`; 422 con el form en `/comunidades` |
 | Publicar post | `POST /posts` (con `community_id` válido) | 303: cortos a `/c/{slug}`, largos a `/posts/{id}`; sin comunidad → 422 |
 | Comentar | `POST /posts/{id}/comments` (con `parent_id` y `csrf`) | 303 al post |
+| Editar post | `GET/POST /posts/{id}/edit` (solo el autor) | página de edición; 303 al post; 422 con el borrador |
+| Borrar post | `POST /posts/{id}/delete` (`confirmar=borrar`) | 303 a `/c/{slug}`; cascada en transacción |
 | Guardar preferencias | `POST /settings` (paleta, modo y preferencias de lectura; cada una con su allowlist) | 303 a `/settings?tab=…` (cookies) — ADR-27 |
 | Limpiar historial | `POST /settings/historial` | 303 a `/settings?tab=lectura`; borra `cdc_recent` |
 | Guardar bio | `POST /settings/perfil` (`bio` ≤ 200) | 303 a `/settings?tab=cuenta`; 422 con el error |

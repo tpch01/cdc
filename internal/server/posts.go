@@ -31,28 +31,7 @@ func (s *Server) handlePostCreate(w http.ResponseWriter, r *http.Request) {
 	content := strings.TrimSpace(r.FormValue("content"))
 	title := strings.TrimSpace(r.FormValue("title"))
 
-	var perr string
-	switch kind {
-	case "short":
-		if content == "" {
-			perr = "el post no puede estar vacío"
-		} else if len([]rune(content)) > maxShortLen {
-			perr = "el post corto supera los 300 caracteres"
-		}
-	case "long":
-		if title == "" {
-			perr = "el post largo necesita un título"
-		} else if len([]rune(title)) > maxTitleLen {
-			perr = "el título supera los 120 caracteres"
-		} else if content == "" {
-			perr = "el post no puede estar vacío"
-		} else if len([]rune(content)) > maxLongLen {
-			perr = "el post largo supera los 10.000 caracteres"
-		}
-	default:
-		perr = "tipo de post inválido"
-	}
-	if perr != "" {
+	if perr := validatePostContent(models.PostKind(kind), title, content); perr != "" {
 		s.renderCommunity(w, r, com.Slug, "lista", 1, composerDraft{
 			Err:     perr,
 			Kind:    kind,
