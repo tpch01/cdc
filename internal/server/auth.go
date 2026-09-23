@@ -24,7 +24,9 @@ func (s *Server) authData(r *http.Request, title string) (AuthData, error) {
 	if err != nil {
 		return AuthData{}, err
 	}
-	p := s.page(r, title)
+	// El layout auth no renderiza el rail del usuario: barePage evita sus
+	// queries (y el redirect de una sesión ya logueada no las necesita).
+	p := s.barePage(r, title)
 	p.Layout = layoutAuth
 	return AuthData{Page: p, Stats: stats}, nil
 }
