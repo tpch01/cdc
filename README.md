@@ -57,6 +57,7 @@ make run     # build + servir
 - Feed con pestañas **recientes · destacados · activos · siguiendo** y **paginación numerada** `[1][2][3]…[N]` (ADR-9)
 - **Buscador** de usuarios y posts (`/buscar?q=…`, con tabs `posts`/`usuarios`, escape de wildcards LIKE, paginación numerada; la comparación case-insensitive de SQLite cubre ASCII) y **sugerencias al tipear** en la barra superior (HTMX, hasta 5 usuarios + 5 posts, rate limit por IP)
 - Posts cortos (≤300 caracteres) y largos (título + contenido ≤10.000), publicados dentro de una comunidad
+- **Edición y borrado de posts** por el autor: conserva el tipo, marca `editado`, y el borrado pide escribir `borrar` y arrastra comentarios, votos, guardados y avisos (ADR-32)
 - Votos ↑↓ de posts **y comentarios** atómicos, con desvoto tocando de nuevo el voto activo (puntos denormalizados en la misma transacción)
 - Interacciones HTMX (votos, seguir, guardar, ocultar) que muestran los errores 4xx/5xx en un toast
 - **Comentarios anidados** con quotelinks `>>123`, greentext `>` y `Responder` que precarga la cita
@@ -119,4 +120,4 @@ La imagen es multi-stage (Go alpine → alpine), corre como usuario no root y gu
 
 ## Roadmap (v2)
 
-Imágenes subidas, búsqueda full-text (FTS5), edición/borrado de posts, moderación, migraciones SQL versionadas (goose).
+Imágenes subidas, búsqueda full-text (FTS5), moderación, migraciones SQL versionadas (goose).

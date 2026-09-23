@@ -46,6 +46,8 @@ type Post struct {
 	Points        int   `gorm:"not null;default:0"`
 	LastCommentAt int64 `gorm:"not null;default:0"`
 	CreatedAt     int64 `gorm:"not null"`
+	// EditedAt es la última edición del autor; nil si nunca se editó.
+	EditedAt *int64
 }
 
 type Vote struct {
