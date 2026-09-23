@@ -69,6 +69,26 @@ func TestSitemapXML(t *testing.T) {
 	}
 }
 
+// El sitemap se sirve de la caché durante una hora: dos requests seguidos no
+// reconsultan la base (un post nuevo aparece recién al expirar el TTL).
+func TestSitemapCached(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	au := seedUser(t, gdb, "autor")
+	seedPost(t, gdb, au, "short", "", "post viejo", 1, 0)
+
+	first := getBody(t, c, ts+"/sitemap.xml")
+	if !strings.Contains(first, "/posts/") {
+		t.Fatal("el sitemap debería listar posts")
+	}
+
+	segundo := seedPost(t, gdb, au, "short", "", "post nuevo", 1, 0)
+	body := getBody(t, c, ts+"/sitemap.xml")
+	if strings.Contains(body, "/posts/"+itoa(segundo)) {
+		t.Fatal("el sitemap debería servirse de la caché hasta que expire el TTL")
+	}
+}
+
 func TestSEOBaseURLConfigured(t *testing.T) {
 	s, _ := newTestServerWith(t, app.Options{BaseURL: "https://cdc.example/"})
 	c, ts := newClient(t, s)
