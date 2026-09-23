@@ -279,7 +279,7 @@ Cada ADR registra: contexto, decisión y consecuencias. Estado: **aceptada** sal
 - **Cuenta, avisos y privacidad: `user_prefs`** (una fila por usuario, PK `user_id`), con los defaults en código cuando la fila no existe (no se crea al registrarse).
 - El panel `/settings` es **una sola página con secciones en tabs** (`?tab=apariencia|lectura|cuenta|avisos|privacidad`, layout tablón) y un `<form>` por acción (`/settings` presentación, `/settings/historial`, y con sesión `/settings/perfil`, `/settings/password`, `/settings/cuenta`, `/settings/avisos`, `/settings/privacidad`). Los anónimos ven solo apariencia y lectura. _(Actualización: las secciones pasaron a tabs; ver `docs/design.md`.)_
 
-**Consecuencias:** Cada preferencia vive donde corresponde: la presentación no ensucia la BD ni exige sesión, y la cuenta/avisos siguen al usuario entre dispositivos. A cambio, la presentación **no viaja** entre dispositivos (decisión deliberada, es del navegador), cada preferencia nueva paga validación server-side y su regla CSS, y el HTML suma unos pocos atributos. Los rails apagados también saltean sus queries (el rail del usuario no corre sus 4 consultas y el del sitio devuelve vacío).
+**Consecuencias:** Cada preferencia vive donde corresponde: la presentación no ensucia la BD ni exige sesión, y la cuenta/avisos siguen al usuario entre dispositivos. A cambio, la presentación **no viaja** entre dispositivos (decisión deliberada, es del navegador), cada preferencia nueva paga validación server-side y su regla CSS, y el HTML suma unos pocos atributos. Los rails apagados también saltean sus queries (el rail del usuario no corre sus 4 consultas y el del sitio devuelve vacío). _(Actualización: el alcance de densidad, texto, ancho e historial y el cierre explícito de sesiones se ajustaron en ADR-35.)_
 
 ## ADR-28: Versionado de sesión para cerrar todas las sesiones
 
@@ -370,3 +370,21 @@ Además: perfil y detalle de post de un bloqueado dan 404; seguir, votar, guarda
 **Decisión:** Reemplazar los temas nombrados por color por un catálogo curado de nueve, cada uno con nombre, linaje y paleta elegida a mano, con claro y oscuro propios: `azul` (default de la marca), `yotsuba` y `burichan` (4chan), `tomorrow` (Tomorrow Night), `photon` (minimalista), `terminal` (fósforo verde), `futaba` (2chan), `pergamino` (papel sepia) y `vino` (borgoña). El mecanismo de tokens no cambia (ADR-12), pero cada tema puede redefinir `--font-sans` (`terminal` en mono, `pergamino` en serif) y `/settings` lista cada tema con nombre, una línea de concepto y una muestra de cuatro colores (fondo, bloque, título, link). La lista de Go pasa a `[]Palette{ID, Label, Blurb}` y `TestPalettesHaveCSS` verifica que cada id tenga sus bloques `.tema-{id}` y `.tema-{id}.dark` en el CSS embebido, para que la lista y el CSS no se desincronicen.
 
 **Consecuencias:** Agregar un tema sigue siendo CSS + una entrada en la lista, ahora con la garantía del test. Las cookies de los temas retirados caen al default por la allowlist, sin migración ni borrado de cookies. Los pares tinta/fondo, link/bloque y título/fondo cumplen AA en los nueve temas; `greentext` y el verde de nombres conservan los colores icónicos de 4chan (por debajo de AA, como ya pasaba en `azul`). El oscuro de `azul` sigue siendo el bloque base `.dark`; el resto mantiene `.tema-{id}.dark`. Si el catálogo creciera mucho, el siguiente paso es agrupar temas por familia en `/settings`.
+
+---
+
+## ADR-35: Alcance de las preferencias de presentación y cierre de sesiones explícito
+
+**Estado:** aceptada
+
+**Contexto:** ADR-27 dejó las preferencias de presentación en cookies y el panel en tabs, pero algunas prometían más de lo que hacían: la densidad compacta solo alcanzaba posts, comentarios y filas (no grillas, rails ni rankings), el tamaño de texto movía el cuerpo pero no las utilidades en `rem` (metadatos, botones, tabs), el ancho fluido no estira documentos ni autenticación, y "ocultar último visitado" seguía grabando la cookie `cdc_recent`. Además, la única forma de cerrar las demás sesiones era cambiar la contraseña (ADR-28), una acción con otro propósito.
+
+**Decisión:** Cinco ajustes, sin cambiar el mecanismo:
+
+- **Densidad**: compacta también `.community-card`, `.sidebar-card`, `.rank-row` y los gaps de `.catalog-grid`/`.community-grid`. La navegación (`.page-head`, `.tabs`, `.pager`) y los controles (`.btn`) quedan cómodos a propósito.
+- **Tamaño de texto**: token `--texto-escala` (default 1) que multiplica `--text-xs|sm|base|lg` y el `font-size` del cuerpo; `cdc_fuente` 12 y 15 setean `calc(12 / 13)` y `calc(15 / 13)`. El layout (paddings, anchos, iconos) no escala: la preferencia cambia el tipo, no hace zoom. Los cuatro `text-[10px]/[11px]/[12px]` (flechas de voto y micro etiquetas) quedan fijos.
+- **Ancho**: fluido estira el contenedor del tablón; los documentos y la autenticación conservan su `max-w-3xl` por medida de lectura, y la etiqueta de `/settings` lo aclara.
+- **Historial**: `cdc_historial=no` no registra (`pushRecent` no corre) y borra lo ya guardado al guardar la preferencia; "limpiar último visitado" sigue disponible.
+- **Sesiones**: `POST /settings/sesiones` sube `session_version` y re-firma la cookie actual reutilizando el mecanismo de ADR-28 (`resignCurrentSession`, compartido con el cambio de contraseña). Sigue sin haber listado ni revocación individual.
+
+**Consecuencias:** Cada preferencia hace lo que dice, y `TestStaticPrefsCSS` cuida que la escala y los selectores de densidad sigan en el CSS servido. Apagar el historial descarta lo guardado (reencender arranca de cero) y cerrar las demás sesiones deja de exigir cambiar la contraseña. Si algún día se quisiera zoom real del layout, es cambiar la unidad base, no la escala del tipo.

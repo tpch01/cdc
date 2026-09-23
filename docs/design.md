@@ -77,7 +77,7 @@ Las paletas se definen como overrides de los tokens: `.tema-{id}` en `<html>` ca
 
 Preferencias del usuario en cookies `cdc_tema` (tema) y `cdc_theme` (modo), editables en `/settings`, donde cada tema se elige por nombre y concepto y muestra una muestra de cuatro colores (fondo, bloque, título, link). `auto` sigue `prefers-color-scheme` con escucha en vivo. Cada tema tiene su propio modo oscuro. Covers e identicons (SVG) mantienen su fondo claro por diseño.
 
-`/settings` también guarda las preferencias de presentación y lectura del dispositivo (ADR-27), todas en cookies con default en código: **densidad** (`cdc_densidad` comoda/compacta), **ancho** (`cdc_ancho` fijo/fluido), **tamaño de texto** (`cdc_fuente` 12/13/15), **links subrayados** (`cdc_links`), **portadas y avatares** (`cdc_imagenes`), **rails** (`cdc_rails`), **"último visitado"** (`cdc_historial`), **tab inicial del feed** (`cdc_tab` recientes/destacados/activos/siguiendo), **cita al responder** (`cdc_cita`) y **posts por página** (`cdc_por_pagina` 20/30/50). Con sesión, el panel suma cuenta, avisos y privacidad (tabla `user_prefs`).
+`/settings` también guarda las preferencias de presentación y lectura del dispositivo (ADR-27; alcance y semántica en ADR-35), todas en cookies con default en código: **densidad** (`cdc_densidad` comoda/compacta; aprieta posts, comentarios, filas, grillas, rankings y rails, no la navegación), **ancho** (`cdc_ancho` fijo/fluido; el tablón usa todo el ancho, los documentos conservan su medida de lectura), **tamaño de texto** (`cdc_fuente` 12/13/15; mueve `--texto-escala`, que multiplica el cuerpo y las utilidades `text-*` sin hacer zoom al layout), **links subrayados** (`cdc_links`), **portadas y avatares** (`cdc_imagenes`), **rails** (`cdc_rails`), **"último visitado"** (`cdc_historial`; apagado no registra ni conserva la cookie `cdc_recent`), **tab inicial del feed** (`cdc_tab` recientes/destacados/activos/siguiendo), **cita al responder** (`cdc_cita`) y **posts por página** (`cdc_por_pagina` 20/30/50). Con sesión, el panel suma cuenta, avisos y privacidad (tabla `user_prefs`).
 
 **Rangos** (derivados de los puntos, `SUM(posts.points)`):
 
@@ -312,7 +312,7 @@ AJUSTES                                                      ┌ estadísticas �
 - Las secciones viven en **tabs** (`?tab=apariencia|lectura|cuenta|avisos|privacidad`), con la activa en azul; una tab inexistente da 404 y las de cuenta piden sesión (un anónimo va a `/login`). Los anónimos solo ven `apariencia` y `lectura`.
 - Cada tab es un `<form>` (o varios) que responde 303 a `/settings?tab=…` (o 422 con el error en la misma página); los valores se validan contra allowlist y caen al default si vienen manipulados. **Lo que no viaja en el POST no se toca**: así cada tab guarda solo sus preferencias.
 - Las preferencias de presentación y lectura son del dispositivo (cookies); la cuenta, avisos y privacidad viven en la base (ADR-27).
-- **Cuenta**: la bio es el `users.bio` que ya se muestra en el perfil; cambiar la contraseña sube `session_version` y cierra las demás sesiones (ADR-28); borrar la cuenta pide escribir el usuario y elimina posts, comentarios, votos, follows, guardados, ocultos, avisos, mensajes y preferencias en una transacción, ajustando los puntos denormalizados; la descarga es un JSON con lo que escribió el usuario.
+- **Cuenta**: la bio es el `users.bio` que ya se muestra en el perfil; cambiar la contraseña sube `session_version` y cierra las demás sesiones (ADR-28), y el botón **cerrar las demás sesiones** hace lo mismo sin tocar la contraseña (ADR-35); borrar la cuenta pide escribir el usuario y elimina posts, comentarios, votos, follows, guardados, ocultos, avisos, mensajes y preferencias en una transacción, ajustando los puntos denormalizados; la descarga es un JSON con lo que escribió el usuario.
 - **Avisos y privacidad**: los toggles por tipo de aviso filtran en `notify()` (sin fila, todo activado); `who_can_message` acepta `todos`, `seguidos` (solo a quienes el usuario sigue) y `nadie`, y la conversación muestra el motivo en lugar del composer cuando no se puede escribir; `profile_noindex` saca el perfil del sitemap y agrega `meta robots`; `hide_online` lo excluye del contador de online.
 - **Bloqueados**: lista de las cuentas que bloqueé, con desbloquear; el bloqueo en sí se activa desde el perfil (ADR-29).
 
@@ -366,10 +366,11 @@ overview → posts:        ▣ fila de post…                     12 puntos · 
 | Borrar post | `POST /posts/{id}/delete` (`confirmar=borrar`) | 303 a `/c/{slug}`; cascada en transacción |
 | Reportar | `POST /posts/{id}/report`, `POST /comments/{id}/report` (`motivo` ≤ 200) | 303 de vuelta al contenido |
 | Moderar | `POST /moderacion/reportes/{id}/descartar\|borrar` (solo admin) | 303 a `/moderacion`; borrar usa la cascada |
-| Guardar preferencias | `POST /settings` (paleta, modo y preferencias de lectura; cada una con su allowlist) | 303 a `/settings?tab=…` (cookies) — ADR-27 |
+| Guardar preferencias | `POST /settings` (paleta, modo y preferencias de lectura; cada una con su allowlist) | 303 a `/settings?tab=…` (cookies) — ADR-27; apagar `historial` borra `cdc_recent` — ADR-35 |
 | Limpiar historial | `POST /settings/historial` | 303 a `/settings?tab=lectura`; borra `cdc_recent` |
 | Guardar bio | `POST /settings/perfil` (`bio` ≤ 200) | 303 a `/settings?tab=cuenta`; 422 con el error |
 | Cambiar contraseña | `POST /settings/password` (`actual`, `nueva`, `repetir`) | 303 a `/settings?tab=cuenta`; sube `session_version` (ADR-28) |
+| Cerrar las demás sesiones | `POST /settings/sesiones` | 303 a `/settings?tab=cuenta`; sube `session_version` y re-firma la actual (ADR-35) |
 | Borrar cuenta | `POST /settings/cuenta` (`confirmar` = usuario) | 303 a `/`; cascada en transacción y sesión cerrada |
 | Descargar datos | `GET /settings/datos` | JSON como adjunto (`cdc-{usuario}.json`) |
 | Guardar avisos | `POST /settings/avisos` (checkboxes por tipo) | 303 a `/settings?tab=…` (upsert en `user_prefs`) |
