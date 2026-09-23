@@ -34,8 +34,9 @@ func TestSettingsAccountSectionsAnonymous(t *testing.T) {
 		t.Fatal(err)
 	}
 	res.Body.Close()
-	if res.StatusCode != stdhttp.StatusSeeOther || res.Header.Get("Location") != "/login" {
-		t.Fatalf("?tab=cuenta sin sesión debería ir al login, status=%d loc=%q", res.StatusCode, res.Header.Get("Location"))
+	if res.StatusCode != stdhttp.StatusSeeOther ||
+		res.Header.Get("Location") != "/login?next=%2Fsettings%3Ftab%3Dcuenta" {
+		t.Fatalf("?tab=cuenta sin sesión debería ir al login con next, status=%d loc=%q", res.StatusCode, res.Header.Get("Location"))
 	}
 }
 
@@ -408,8 +409,8 @@ func TestSettingsAccountRequiresLogin(t *testing.T) {
 		if res.StatusCode != stdhttp.StatusSeeOther {
 			t.Fatalf("%s sin sesión debería redirigir al login, status=%d", path, res.StatusCode)
 		}
-		if loc := res.Header.Get("Location"); loc != "/login" {
-			t.Fatalf("%s debería redirigir a /login, Location=%q", path, loc)
+		if loc := res.Header.Get("Location"); !strings.HasPrefix(loc, "/login?next=") {
+			t.Fatalf("%s debería redirigir a /login con next, Location=%q", path, loc)
 		}
 	}
 	res, err := c.Get(ts + "/settings/datos")

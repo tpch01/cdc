@@ -52,7 +52,7 @@
   </div>
 </form>
 {{else}}
-<p class="empty mt-3"><a href="/login">ingresá</a> para responder</p>
+<p class="empty mt-3"><a href="/login?next={{urlquery (printf "/posts/%d" .Post.ID)}}">ingresá</a> para responder</p>
 {{end}}
 </div>
 <aside class="rail order-2 space-y-3 lg:order-none lg:sticky lg:top-14 lg:self-start">

@@ -226,7 +226,7 @@ func (s *Server) handleSettingsForm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if settingsTabNeedsLogin(tab) && ctxUser(r) == nil {
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		loginRedirect(w, r)
 		return
 	}
 	data, err := s.settingsPage(r, tab)

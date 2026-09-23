@@ -10,7 +10,7 @@
     </button>
   </form>
 {{else}}
-  <a href="/login" class="meta">ingresá para seguir</a>
+  <a href="/login?next={{urlquery (printf "/u/%s" .Username)}}" class="meta">ingresá para seguir</a>
 {{end}}
 </span>
 {{end}}

@@ -131,6 +131,47 @@ func TestLoginWrongPassword(t *testing.T) {
 	}
 }
 
+// El login respeta un ?next= interno y descarta los externos (open redirect).
+func TestLoginNextRedirect(t *testing.T) {
+	s, gdb := newTestServer(t)
+	gdb.Create(&models.User{Username: "nextuser", PasswordHash: mustHash(t, "clave12345"), CreatedAt: models.Now()})
+
+	c, ts := newClient(t, s)
+	form := getBody(t, c, ts+"/login?next=%2Fposts%2F42")
+	if !strings.Contains(form, `name="next" value="/posts/42"`) {
+		t.Fatalf("el formulario debería conservar el next; body: %.400s", form)
+	}
+
+	token := pageCSRF(t, c, ts+"/login?next=%2Fposts%2F42")
+	res, err := c.PostForm(ts+"/login", url.Values{
+		"username": {"nextuser"}, "password": {"clave12345"},
+		"next": {"/posts/42"}, "csrf": {token},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusSeeOther || res.Header.Get("Location") != "/posts/42" {
+		t.Fatalf("login con next debería volver al post, status=%d loc=%q", res.StatusCode, res.Header.Get("Location"))
+	}
+
+	for _, evil := range []string{"https://evil.example/x", "//evil.example/x", `/\evil.example`} {
+		c2, ts2 := newClient(t, s)
+		token := pageCSRF(t, c2, ts2+"/login")
+		res, err := c2.PostForm(ts2+"/login", url.Values{
+			"username": {"nextuser"}, "password": {"clave12345"},
+			"next": {evil}, "csrf": {token},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if res.Header.Get("Location") != "/" {
+			t.Fatalf("next %q debería descartarse, loc=%q", evil, res.Header.Get("Location"))
+		}
+	}
+}
+
 // El login anónimo también exige CSRF: sin token, un sitio externo podría
 // forzar la sesión de la víctima en la cuenta del atacante.
 func TestLoginRejectsMissingCSRF(t *testing.T) {

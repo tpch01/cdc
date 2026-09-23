@@ -96,7 +96,7 @@ func (s *Server) markNotificationsRead(userID uint) error {
 func (s *Server) handleNotifications(w http.ResponseWriter, r *http.Request) {
 	user := ctxUser(r)
 	if user == nil {
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		loginRedirect(w, r)
 		return
 	}
 	page := parsePage(r)

@@ -165,8 +165,8 @@ func TestMessagesRequireLogin(t *testing.T) {
 			t.Fatal(err)
 		}
 		res.Body.Close()
-		if res.StatusCode != stdhttp.StatusSeeOther || res.Header.Get("Location") != "/login" {
-			t.Fatalf("%s: anónimo debería ir a /login (status=%d loc=%q)", path, res.StatusCode, res.Header.Get("Location"))
+		if res.StatusCode != stdhttp.StatusSeeOther || !strings.HasPrefix(res.Header.Get("Location"), "/login?next=") {
+			t.Fatalf("%s: anónimo debería ir a /login con next (status=%d loc=%q)", path, res.StatusCode, res.Header.Get("Location"))
 		}
 	}
 }
