@@ -262,6 +262,43 @@ func TestPrefsHistoryClear(t *testing.T) {
 	}
 }
 
+func TestPrefsHistoryOffDoesNotRecord(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	au := seedUser(t, gdb, "autor")
+	pid := seedPost(t, gdb, au, "short", "", "un post", 1, 0)
+
+	prefsPost(t, c, ts, url.Values{"historial": {"no"}})
+
+	res, err := c.Get(ts + postPath(pid))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if ck := cookieNamed(res, "cdc_recent"); ck != nil {
+		t.Fatalf("con el historial apagado no debería grabarse cdc_recent, cookie=%+v", ck)
+	}
+}
+
+func TestPrefsHistoryOffClearsSaved(t *testing.T) {
+	s, gdb := newTestServer(t)
+	c, ts := newClient(t, s)
+	au := seedUser(t, gdb, "autor")
+	pid := seedPost(t, gdb, au, "short", "", "un post", 1, 0)
+
+	// Visitar el post deja la cookie; apagar el historial la borra.
+	if res, err := c.Get(ts + postPath(pid)); err != nil {
+		t.Fatal(err)
+	} else {
+		res.Body.Close()
+	}
+	res := prefsPost(t, c, ts, url.Values{"historial": {"no"}})
+	ck := cookieNamed(res, "cdc_recent")
+	if ck == nil || ck.MaxAge >= 0 {
+		t.Fatalf("apagar el historial debería borrar cdc_recent, cookie=%+v", ck)
+	}
+}
+
 func TestPrefsQuoteOff(t *testing.T) {
 	s, gdb := newTestServer(t)
 	c, ts := newClient(t, s)

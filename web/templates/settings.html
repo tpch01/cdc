@@ -154,17 +154,17 @@
         <legend class="meta mb-1">historial</legend>
         <label class="flex items-center gap-2 font-mono text-xs">
           <input type="radio" name="historial" value="si" {{if .Prefs.Historial}}checked{{end}}>
-          mostrar "último visitado" en el rail
+          guardar y mostrar "último visitado" en el rail
         </label>
         <label class="flex items-center gap-2 font-mono text-xs">
           <input type="radio" name="historial" value="no" {{if not .Prefs.Historial}}checked{{end}}>
-          ocultar "último visitado"
+          no guardar ni mostrar
         </label>
       </fieldset>
       <button class="btn btn-primary mt-3">guardar</button>
     </form>
     <section class="post">
-      <p class="meta mb-2">los últimos posts visitados se guardan en este navegador (cookie <code>cdc_recent</code>).</p>
+      <p class="meta mb-2">los últimos posts visitados se guardan en este navegador (cookie <code>cdc_recent</code>) solo con el historial activado.</p>
       <form method="post" action="/settings/historial">
         <input type="hidden" name="csrf" value="{{.CSRF}}">
         <button class="btn">limpiar último visitado</button>
