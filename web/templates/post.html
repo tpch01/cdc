@@ -4,7 +4,7 @@
 <article class="post" id="p{{.Post.ID}}">
   <div class="post-head">
     <span class="{{rankClass .Post.AuthorPoints}} font-bold">{{.Post.AuthorUsername}}</span>
-    <span class="meta">· {{absTime .Post.CreatedAt}} · No.{{.Post.ID}}</span>
+    <span class="meta">· {{absTime .Post.CreatedAt}}{{if .Post.EditedAt}} · editado {{relTime .Post.EditedAt}}{{end}} · No.{{.Post.ID}}</span>
     {{if .Post.CommunitySlug}}<a href="/c/{{.Post.CommunitySlug}}" class="tag">#{{.Post.CommunityName}}</a>{{end}}
     <span class="ml-auto flex items-center gap-1">
       {{template "vote" dict "Post" .Post "CSRF" .CSRF "Me" (not (eq .User nil))}}
@@ -21,6 +21,10 @@
       </form>
       <span class="text-tinta/40">·</span>
       <a href="#reply" class="no-underline">Responder</a>
+      {{if eq .User.ID .Post.AuthorID}}
+      <span class="text-tinta/40">·</span>
+      <a href="/posts/{{.Post.ID}}/edit" class="no-underline">Editar</a>
+      {{end}}
       {{end}}
     </span>
   </div>

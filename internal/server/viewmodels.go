@@ -76,6 +76,9 @@ type PostView struct {
 	MyVote         int
 	Saved          bool
 	Hidden         bool
+	// EditedAt aplana el puntero del modelo (0 = nunca editado) para que el
+	// template pueda formatearlo.
+	EditedAt int64
 }
 
 type Stats struct {
@@ -125,6 +128,17 @@ type CommentNode struct {
 	AuthorPoints   int64
 	MyVote         int
 	Children       []*CommentNode
+}
+
+// PostEditData es la página de edición de un post; con el borrador y los
+// errores del 422. La zona de borrado pide escribir "borrar" para confirmar.
+type PostEditData struct {
+	Page
+	Post      PostView
+	Title     string
+	Content   string
+	Err       string
+	DeleteErr string
 }
 
 // commentDraft conserva el comentario rechazado cuando el POST falla: el

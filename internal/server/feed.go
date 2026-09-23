@@ -175,6 +175,9 @@ func (s *Server) enrich(posts []models.Post, uid uint) ([]PostView, error) {
 			Post: p, CommentCount: countByPost[p.ID], MyVote: voteByPost[p.ID],
 			AuthorPoints: points[p.AuthorID], Saved: savedByPost[p.ID],
 		}
+		if p.EditedAt != nil {
+			fp.EditedAt = *p.EditedAt
+		}
 		if a, ok := authorByID[p.AuthorID]; ok {
 			fp.AuthorUsername = a.Username
 		}

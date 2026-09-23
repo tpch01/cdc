@@ -46,7 +46,8 @@ CREATE TABLE posts (
     community_id    INTEGER REFERENCES communities(id) ON DELETE SET NULL,
     points          INTEGER NOT NULL DEFAULT 0,      -- denormalizado (ADR-4)
     last_comment_at INTEGER NOT NULL DEFAULT 0,      -- bump del tab "activos" y comunidades
-    created_at      INTEGER NOT NULL
+    created_at      INTEGER NOT NULL,
+    edited_at       INTEGER                          -- última edición del autor (ADR-32)
 );
 
 CREATE TABLE votes (

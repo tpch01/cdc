@@ -330,3 +330,15 @@ Además: perfil y detalle de post de un bloqueado dan 404; seguir, votar, guarda
 **Decisión:** `withCSRF` valida el token en **todo** POST. Para los anónimos el token es `HMAC(secret, 0)` —el mismo esquema con el userID en 0—, que los formularios de login y registro incluyen como campo oculto y que el `<meta name="csrf">` de todas las páginas expone. Ningún userID real es 0, así que el token anónimo no vale para acciones autenticadas ni al revés.
 
 **Consecuencias:** Login y registro dejan de ser CSRF-eables sin sumar estado ni cookies nuevas, y cualquier ruta POST futura queda cubierta por defecto (también las anónimas). A cambio, un formulario POST que no incluya el token recibe 403, y el token anónimo es estático hasta rotar `CDC_SECRET`: filtrarlo solo permite enviar esos dos formularios desde fuera, que es exactamente lo que la víctima ya puede hacer.
+
+---
+
+## ADR-32: Edición y borrado de posts por el autor
+
+**Estado:** aceptada
+
+**Contexto:** Un post publicado era inmutable: un error de tipeo solo se corregía borrando la cuenta. El roadmap v2 pedía edición/borrado y había que decidir quién, con qué límites y qué pasa con lo que cuelga del post (comentarios, votos, guardados, avisos).
+
+**Decisión:** Solo el **autor** edita y borra su post (el admin se suma en ADR-33). La edición vive en `GET/POST /posts/{id}/edit`: conserva el `kind` (un corto no se convierte en largo), aplica las mismas reglas que publicar (`validatePostContent`) y marca `posts.edited_at`; el detalle muestra "editado hace …". El borrado vive en `POST /posts/{id}/delete` y pide escribir `borrar` para confirmar (mismo patrón que el borrado de cuenta, sin JS). La cascada es explícita en una transacción (`deletePost`): comentarios, votos de posts y de comentarios, guardados, ocultos y avisos que referencian el post o sus comentarios; después se borra el post. Tras borrar se vuelve a la comunidad (`/c/{slug}`).
+
+**Consecuencias:** El autor puede corregir y deshacer sin dejar basura colgando ni avisos apuntando a contenido inexistente. A cambio: el borrado es duro y sin papelera, un `>>N` de otro post queda sin destino (el link sigue, el ancla no), y la edición no guarda historial ni avisa a quien votó o comentó; si se necesitara trazabilidad, el paso siguiente es una tabla de revisiones. Los votos del post editado se conservan.
