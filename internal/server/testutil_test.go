@@ -75,6 +75,17 @@ func loginAs(t *testing.T, c *stdhttp.Client, ts, user, pass string) string {
 	return homeCSRF(t, c, ts)
 }
 
+// readBody lee y cierra una respuesta ya obtenida.
+func readBody(t *testing.T, res *stdhttp.Response) string {
+	t.Helper()
+	body, err := io.ReadAll(res.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	return string(body)
+}
+
 // pageCSRF lee el token csrf del meta de una página.
 func pageCSRF(t *testing.T, c *stdhttp.Client, url string) string {
 	t.Helper()
