@@ -18,15 +18,18 @@ func TestOpenMigratesAndIndexes(t *testing.T) {
 	if err := gdb.Raw("SELECT name FROM sqlite_master WHERE type IN ('table','index') AND name LIKE 'idx_%'").Scan(&names).Error; err != nil {
 		t.Fatal(err)
 	}
-	for _, idx := range []string{"idx_posts_created", "idx_posts_popular", "idx_posts_bump", "idx_posts_author", "idx_posts_comm", "idx_posts_comm_bump", "idx_votes_user", "idx_votes_created", "idx_follows_followee", "idx_comments_post", "idx_comments_author", "idx_saved_user", "idx_saved_created", "idx_hidden_user", "idx_community_visits_day", "idx_notifications_user", "idx_notifications_unread", "idx_messages_inbox", "idx_messages_from", "idx_messages_unread"} {
+	for _, idx := range []string{"idx_posts_created", "idx_posts_popular", "idx_posts_bump", "idx_posts_author", "idx_posts_comm", "idx_posts_comm_bump", "idx_votes_user_created", "idx_follows_followee", "idx_community_follows_comm", "idx_comments_post", "idx_comments_author", "idx_saved_user", "idx_hidden_user", "idx_blocks_blocked", "idx_community_visits_day", "idx_notifications_user", "idx_notifications_unread", "idx_messages_inbox", "idx_messages_from", "idx_messages_unread"} {
 		if !containsIdx(names, idx) {
 			t.Errorf("falta el índice %s; presentes: %v", idx, names)
 		}
 	}
-	// Redundante con la PK de comment_votes: se eliminó y el DROP del schema
-	// debe limpiarlo también en bases ya creadas.
-	if containsIdx(names, "idx_comment_votes_user") {
-		t.Errorf("idx_comment_votes_user no debería existir; presentes: %v", names)
+	// Redundantes con la PK de comment_votes y con idx_votes_user_created: se
+	// eliminaron y los DROP del schema deben limpiarlos también en bases ya
+	// creadas.
+	for _, gone := range []string{"idx_comment_votes_user", "idx_votes_user", "idx_votes_created", "idx_saved_created"} {
+		if containsIdx(names, gone) {
+			t.Errorf("%s no debería existir; presentes: %v", gone, names)
+		}
 	}
 }
 
