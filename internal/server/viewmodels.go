@@ -152,6 +152,8 @@ type AuthData struct {
 	Page
 	Stats Stats
 	Error string
+	// Next es el destino interno al que volver después de entrar (?next=).
+	Next string
 }
 
 type SearchData struct {

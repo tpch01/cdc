@@ -22,7 +22,7 @@ func (s *Server) unreadMessages(userID uint) (int64, error) {
 func (s *Server) handleMessages(w http.ResponseWriter, r *http.Request) {
 	user := ctxUser(r)
 	if user == nil {
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		loginRedirect(w, r)
 		return
 	}
 	page := parsePage(r)
@@ -140,7 +140,7 @@ func (s *Server) unreadByPeer(userID uint) (map[uint]int64, error) {
 func (s *Server) handleConversation(w http.ResponseWriter, r *http.Request) {
 	user := ctxUser(r)
 	if user == nil {
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		loginRedirect(w, r)
 		return
 	}
 	peer, ok := s.messagePeer(w, r, user)

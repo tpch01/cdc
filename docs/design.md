@@ -359,6 +359,8 @@ overview → posts:        ▣ fila de post…                     12 puntos · 
 
 **Parámetros inválidos:** los tabs de navegación pública (feed, `/popular`, `/comunidades`) caen a su default; los tabs privados del perfil y las secciones de cuenta de `/settings` que no corresponden dan 404; `?vista=` desconocida en una comunidad cae a Lista; una `?pagina=` fuera de rango da 404 en las listas paginadas.
 
+**Después de entrar:** las páginas que piden sesión (`/mensajes`, `/notificaciones`, las secciones de cuenta, responder o seguir) mandan a `/login?next=…` y el login/registro vuelven ahí si el destino es una ruta interna; un `next` externo o protocol-relative se descarta.
+
 ## 6. Datos
 
 - `users.last_seen` — presencia; online = `last_seen >= now-300`; se actualiza con throttle de 60 s.

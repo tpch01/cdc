@@ -133,6 +133,7 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 - **Recientes:** la cookie `cdc_recent` guarda los últimos 5 posts visitados (`HttpOnly`, `SameSite=Lax`, 30 días, `Secure` bajo TLS). No va firmada: los IDs se validan contra la base al renderizar el rail (ADR-10).
 - **Preferencias:** presentación y lectura en cookies por dispositivo (allowlist en `settings.go`, default en código) que solo cambian atributos `data-*` de `<html>`; cuenta, avisos y privacidad en `user_prefs` (ADR-27). Nada de lo que llega del formulario se guarda sin validar.
 - **Sin información interna en errores:** los mensajes de error al usuario nunca exponen detalles de la BD.
+- **Open redirect:** el `?next=` de login/registro se valida con `safeNext` (ruta interna: empieza con `/`, sin `//` ni `\`) antes de usarlo como `Location`.
 
 ## 8. Rendimiento
 
