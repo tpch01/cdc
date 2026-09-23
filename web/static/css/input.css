@@ -203,11 +203,14 @@
     color: var(--color-link);
   }
   /* Sobre bg-bloque el azul base no llega a 4.5:1 (AA): los enlaces no
-     visitados de tarjetas y posts usan el tono hover; botones y tags quedan
-     con su propio color. */
+     visitados de posts, tarjetas, tabs y catálogo usan el tono hover; botones
+     y tags quedan con su propio color. */
   .post a:link:not(.btn):not(.tag),
   .comment a:link:not(.btn):not(.tag),
   .sidebar-card a:link:not(.btn):not(.tag),
+  .community-card a:link:not(.btn):not(.tag),
+  .catalog-item:link:not(.tag),
+  .tabs a:link:not(.tab-active),
   .empty a:link:not(.btn) {
     color: var(--color-link-hover);
   }
