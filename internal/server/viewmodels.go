@@ -286,7 +286,8 @@ type ConversationView struct {
 
 type MessagesData struct {
 	Page
-	Items []ConversationView
+	Items      []ConversationView
+	Pagination Pagination
 }
 
 type MessageView struct {

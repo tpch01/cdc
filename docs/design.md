@@ -288,7 +288,7 @@ MENSAJES                                              ┌ estadísticas ──�
 ```
 
 - Solo para sesión iniciada (un anónimo va a `/login`); no hay auto-mensajes.
-- La bandeja lista una fila por interlocutor con el último mensaje y los no leídos; abrir la conversación los marca leídos y el badge del header se actualiza.
+- La bandeja lista una fila por interlocutor con el último mensaje y los no leídos, con pager numerado; abrir la conversación los marca leídos y el badge del header se actualiza.
 - La conversación pagina los mensajes (20) y se leen del más viejo al más nuevo; el composer acepta hasta 1.000 caracteres y tiene rate limit.
 - `who_can_message` de la contraparte decide si el composer aparece o queda el aviso con el motivo; el POST bloqueado responde 403 (ADR-27). Un bloqueo en cualquier dirección corta los mensajes igual que `nadie` (ADR-29).
 
