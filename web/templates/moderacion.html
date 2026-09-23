@@ -1,0 +1,41 @@
+{{define "content"}}
+<div class="con-rail grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
+  <div class="order-1 min-w-0 space-y-3 lg:order-none">
+    <div class="page-head">
+      <div class="page-head-bar">
+        <h1 class="page-head-title">moderación</h1>
+        <span class="meta">reportes pendientes</span>
+      </div>
+    </div>
+    <div class="border border-borde bg-white">
+      {{range .Items}}
+      <article class="community-post">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="meta">#{{.ID}}</span>
+          <a href="/u/{{.ReporterUsername}}" class="no-underline">@{{.ReporterUsername}}</a>
+          <span class="meta">reportó un {{.TargetKind}}</span>
+          <span class="meta ml-auto">{{relTime .CreatedAt}}</span>
+        </div>
+        {{if .TargetURL}}<a href="{{.TargetURL}}" class="row-title">{{.TargetPreview}}</a>
+        {{else}}<span class="text-sm text-tinta/70">{{.TargetPreview}}</span>{{end}}
+        <p class="text-xs mt-1">{{.Reason}}</p>
+        <div class="mt-1 flex flex-wrap gap-1">
+          {{if .TargetURL}}
+          <form method="post" action="/moderacion/reportes/{{.ID}}/borrar" class="inline">
+            <input type="hidden" name="csrf" value="{{$.CSRF}}">
+            <button class="btn text-alerta">borrar contenido</button>
+          </form>
+          {{end}}
+          <form method="post" action="/moderacion/reportes/{{.ID}}/descartar" class="inline">
+            <input type="hidden" name="csrf" value="{{$.CSRF}}">
+            <button class="btn">descartar</button>
+          </form>
+        </div>
+      </article>
+      {{else}}<p class="empty border-0">no hay reportes pendientes</p>{{end}}
+    </div>
+    {{template "pager" .}}
+  </div>
+  {{template "rail_site_aside" .}}
+</div>
+{{end}}

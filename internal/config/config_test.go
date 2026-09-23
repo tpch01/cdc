@@ -1,6 +1,9 @@
 package config
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 func TestValidate(t *testing.T) {
 	cases := []struct {
@@ -40,6 +43,34 @@ func TestLoadDefaults(t *testing.T) {
 	}
 	if err := cfg.Validate(); err != nil {
 		t.Fatalf("los defaults deberían validar: %v", err)
+	}
+}
+
+func TestParseAdmins(t *testing.T) {
+	got := parseAdmins(" Ana, beto ,ana,, inválido!,carlos")
+	want := []string{"ana", "beto", "carlos"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("parseAdmins = %v, se esperaba %v", got, want)
+	}
+	if got := parseAdmins(""); got != nil {
+		t.Fatalf("sin CDC_ADMIN no debería haber admins, hay %v", got)
+	}
+}
+
+// En dev el seed crea "admin": se usa como moderador por defecto.
+func TestLoadDevDefaultAdmin(t *testing.T) {
+	t.Setenv("CDC_SECRET", "secreto-de-prueba-1234")
+	t.Setenv("CDC_DEV", "1")
+	t.Setenv("CDC_ADMIN", "")
+	cfg := Load()
+	if !slices.Equal(cfg.Admins, []string{"admin"}) {
+		t.Fatalf("en dev el admin por defecto debería ser admin, es %v", cfg.Admins)
+	}
+
+	t.Setenv("CDC_DEV", "")
+	cfg = Load()
+	if len(cfg.Admins) != 0 {
+		t.Fatalf("fuera de dev no hay admin por defecto, es %v", cfg.Admins)
 	}
 }
 

@@ -25,6 +25,16 @@
       <span class="text-tinta/40">·</span>
       <a href="/posts/{{.Post.ID}}/edit" class="no-underline">Editar</a>
       {{end}}
+      <span class="text-tinta/40">·</span>
+      {{template "report_button" dict "Base" "/posts" "ID" .Post.ID "Prefix" "post" "CSRF" .CSRF "Me" true}}
+      {{if and .User.IsAdmin (ne .User.ID .Post.AuthorID)}}
+      <span class="text-tinta/40">·</span>
+      <form method="post" action="/posts/{{.Post.ID}}/delete" class="inline">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <input type="hidden" name="confirmar" value="borrar">
+        <button class="link-btn text-alerta">borrar</button>
+      </form>
+      {{end}}
       {{end}}
     </span>
   </div>

@@ -40,6 +40,7 @@ Abrí http://localhost:8080. El primer arranque crea `data/cdc.db`; `make run`/`
 | `CDC_DEV` | `""` | Solo desarrollo: con `1` permite arrancar sin `CDC_SECRET` (secreto de ejemplo) y siembra los datos demo. `make run`/`make dev` lo setean solos. |
 | `CDC_TRUST_PROXY` | `""` | Con `1`, el rate limit lee la IP del primer salto de `X-Forwarded-For`. Activalo solo detrás de un reverse proxy propio. |
 | `CDC_BASE_URL` | `""` | URL pública (ej. `https://cdc.example`) para `robots.txt` y `sitemap.xml`. Si está vacía se deriva del request. |
+| `CDC_ADMIN` | `""` | Usuarios con moderación, separados por coma. En dev, si está vacía, `admin`. Se sincroniza en cada arranque (ADR-33). |
 
 ## Comandos útiles
 
@@ -58,6 +59,7 @@ make run     # build + servir
 - **Buscador** de usuarios y posts (`/buscar?q=…`, con tabs `posts`/`usuarios`, escape de wildcards LIKE, paginación numerada; la comparación case-insensitive de SQLite cubre ASCII) y **sugerencias al tipear** en la barra superior (HTMX, hasta 5 usuarios + 5 posts, rate limit por IP)
 - Posts cortos (≤300 caracteres) y largos (título + contenido ≤10.000), publicados dentro de una comunidad
 - **Edición y borrado de posts** por el autor: conserva el tipo, marca `editado`, y el borrado pide escribir `borrar` y arrastra comentarios, votos, guardados y avisos (ADR-32)
+- **Moderación** (ADR-33): admins definidos por `CDC_ADMIN`, reportes de posts y comentarios con motivo, y cola en `/moderacion` para descartar el reporte o borrar el contenido; el admin también puede borrar comentarios ajenos
 - Votos ↑↓ de posts **y comentarios** atómicos, con desvoto tocando de nuevo el voto activo (puntos denormalizados en la misma transacción)
 - Interacciones HTMX (votos, seguir, guardar, ocultar) que muestran los errores 4xx/5xx en un toast
 - **Comentarios anidados** con quotelinks `>>123`, greentext `>` y `Responder` que precarga la cita
@@ -120,4 +122,4 @@ La imagen es multi-stage (Go alpine → alpine), corre como usuario no root y gu
 
 ## Roadmap (v2)
 
-Imágenes subidas, búsqueda full-text (FTS5), moderación, migraciones SQL versionadas (goose).
+Imágenes subidas, búsqueda full-text (FTS5), migraciones SQL versionadas (goose).

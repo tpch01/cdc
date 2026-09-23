@@ -10,6 +10,9 @@ type User struct {
 	SessionVersion int64  `gorm:"not null;default:0"`
 	LastSeen       int64  `gorm:"not null;default:0"`
 	CreatedAt      int64  `gorm:"not null"`
+	// IsAdmin lo define CDC_ADMIN al arrancar (ADR-33): puede borrar
+	// contenido ajeno y ver la cola de reportes.
+	IsAdmin bool `gorm:"not null;default:false"`
 }
 
 type Community struct {
@@ -124,6 +127,19 @@ type Notification struct {
 	CommentID *uint
 	CreatedAt int64 `gorm:"not null"`
 	ReadAt    *int64
+}
+
+// Report es un reporte de un post o un comentario (uno de los dos es no nulo)
+// para la cola de moderación. ResolvedAt nil = pendiente.
+type Report struct {
+	ID         uint `gorm:"primaryKey"`
+	ReporterID uint `gorm:"not null"`
+	PostID     *uint
+	CommentID  *uint
+	Reason     string `gorm:"not null;size:200"`
+	CreatedAt  int64  `gorm:"not null"`
+	ResolvedAt *int64
+	ResolvedBy *uint
 }
 
 type HiddenPost struct {
