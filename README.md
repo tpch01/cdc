@@ -13,7 +13,7 @@ Red social retro: **tablón** híbrido entre Taringa (listas densas, puntos, top
 | Estilos | Tailwind CSS v4 (CLI standalone, CSS ~24 KB) |
 | Auth | argon2id + cookie firmada HMAC (sesiones sin estado) |
 
-Documentación: [diseño](docs/design.md) · [arquitectura](docs/architecture.md) · [base de datos](docs/database.md) · [decisiones (ADRs)](docs/decisions.md) · [plan de implementación](docs/superpowers/plans/2026-09-12-comunidad-retro.md)
+Documentación: [diseño](docs/design.md) · [arquitectura](docs/architecture.md) · [base de datos](docs/database.md) · [decisiones (ADRs)](docs/decisions.md)
 
 ## Requerimientos
 
@@ -73,7 +73,7 @@ make run     # build + servir
 - **Bloqueos** (ADR-29): bloquear desde el perfil, efecto mutuo (ni contenido ni perfil ni posts ni comentarios ni menciones), corta follows, avisos y mensajes, y se deshacen desde `/settings`
 - **Páginas de información**: `/bienvenida`, `/faq`, `/reglas`, `/soporte`, `/acerca`, `/legal`, `/noticias`, `/blog`, enlazadas desde el footer
 - Portadas y avatares SVG generados (sin imágenes), con cache de 24 h
-- gzip en todo, ETag en estáticos, queries verificadas con EXPLAIN QUERY PLAN
+- gzip en todo, ETag en estáticos, avatares y portadas, queries verificadas con EXPLAIN QUERY PLAN
 - Páginas 404/500 propias, CSP + headers de seguridad, `robots.txt` y `sitemap.xml`
 - Apagado ordenado (SIGINT/SIGTERM + `PRAGMA optimize`)
 
