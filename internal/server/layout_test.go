@@ -112,7 +112,7 @@ func TestPageLayouts(t *testing.T) {
 // usuario): con sesión muestra ajustes y los avisos; sin sesión, solo ajustes.
 func TestHeaderSessionLinks(t *testing.T) {
 	s, gdb := newTestServer(t)
-	_, _, _, autor := loginUser(t, s, gdb, "autor")
+	loginUser(t, s, gdb, "autor")
 
 	anon, tsAnon := newClient(t, s)
 	anonHTML := getBody(t, anon, tsAnon+"/")
@@ -146,5 +146,4 @@ func TestHeaderSessionLinks(t *testing.T) {
 	if !strings.Contains(html, "mi perfil") || !strings.Contains(html, `action="/logout"`) {
 		t.Error("el rail debería tener mi perfil y salir")
 	}
-	_ = autor
 }

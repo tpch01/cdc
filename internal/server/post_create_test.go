@@ -15,11 +15,12 @@ func usermodel(t *testing.T, user, pass string) *models.User {
 	return &models.User{Username: user, PasswordHash: mustHash(t, pass), CreatedAt: models.Now()}
 }
 
-func publishForm(c *stdhttp.Client, ts, token string, vals url.Values) (*stdhttp.Response, []byte) {
+func publishForm(t *testing.T, c *stdhttp.Client, ts, token string, vals url.Values) (*stdhttp.Response, []byte) {
+	t.Helper()
 	vals["csrf"] = []string{token}
 	res, err := c.PostForm(ts+"/posts", vals)
 	if err != nil {
-		return nil, nil
+		t.Fatal(err)
 	}
 	body, _ := io.ReadAll(res.Body)
 	res.Body.Close()
@@ -32,7 +33,7 @@ func TestPublishWithoutCommunityRejected(t *testing.T) {
 	mustRegister(t, c, ts, "autor", "clave12345")
 	token := homeCSRF(t, c, ts)
 
-	res, body := publishForm(c, ts, token, url.Values{
+	res, body := publishForm(t, c, ts, token, url.Values{
 		"kind": {"short"}, "content": {"hola mundo corto"},
 	})
 	if res.StatusCode != stdhttp.StatusUnprocessableEntity {
@@ -57,7 +58,7 @@ func TestPublishLongPostRedirectsToDetail(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	res, _ := publishForm(c, ts, token, url.Values{
+	res, _ := publishForm(t, c, ts, token, url.Values{
 		"kind": {"long"}, "title": {"Mi post largo"}, "content": {strings.Repeat("a", 50)},
 		"community_id": {itoa(com.ID)},
 	})
@@ -94,7 +95,7 @@ func TestPublishValidation(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			res, body := publishForm(c, ts, token, tc.vals)
+			res, body := publishForm(t, c, ts, token, tc.vals)
 			if res.StatusCode != stdhttp.StatusUnprocessableEntity {
 				t.Errorf("se esperaba 422, status=%d body=%.120s", res.StatusCode, body)
 			}
@@ -114,7 +115,7 @@ func TestPublishErrorKeepsDraft(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	res, body := publishForm(c, ts, token, url.Values{
+	res, body := publishForm(t, c, ts, token, url.Values{
 		"kind": {"long"}, "title": {"título en borrador"},
 		"content": {strings.Repeat("x", 10001)}, "community_id": {itoa(com.ID)},
 	})
@@ -139,7 +140,7 @@ func TestPublishErrorKeepsDraft(t *testing.T) {
 func TestPublishRequiresLogin(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
-	res, _ := publishForm(c, ts, pageCSRF(t, c, ts+"/"), url.Values{"kind": {"short"}, "content": {"x"}})
+	res, _ := publishForm(t, c, ts, pageCSRF(t, c, ts+"/"), url.Values{"kind": {"short"}, "content": {"x"}})
 	if res.StatusCode != stdhttp.StatusUnauthorized {
 		t.Fatalf("publicar sin login debería dar 401, status=%d", res.StatusCode)
 	}
@@ -157,7 +158,7 @@ func TestPublishLongPostWithCommunity(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	res, _ := publishForm(c, ts, token, url.Values{
+	res, _ := publishForm(t, c, ts, token, url.Values{
 		"kind": {"long"}, "title": {"En juegos"}, "content": {"contenido del post"},
 		"community_id": {itoa(com.ID)},
 	})
@@ -179,7 +180,7 @@ func TestPublishUnknownCommunityRejected(t *testing.T) {
 	gdb.Create(usermodel(t, "autor5", "clave12345"))
 	token := loginAs(t, c, ts, "autor5", "clave12345")
 
-	res, _ := publishForm(c, ts, token, url.Values{
+	res, _ := publishForm(t, c, ts, token, url.Values{
 		"kind": {"long"}, "title": {"Sin comunidad"}, "content": {"contenido"},
 		"community_id": {"9999"},
 	})
@@ -207,7 +208,7 @@ func TestPublishShortPostWithCommunity(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	res, _ := publishForm(c, ts, token, url.Values{
+	res, _ := publishForm(t, c, ts, token, url.Values{
 		"kind": {"short"}, "content": {"corto en juegos"}, "community_id": {itoa(com.ID)},
 	})
 	if res.StatusCode != stdhttp.StatusSeeOther || res.Header.Get("Location") != "/c/juegos" {
@@ -232,7 +233,7 @@ func TestPublishShortIgnoresTitle(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	res, _ := publishForm(c, ts, token, url.Values{
+	res, _ := publishForm(t, c, ts, token, url.Values{
 		"kind": {"short"}, "title": {"título colado"}, "content": {"corto sin título"},
 		"community_id": {itoa(com.ID)},
 	})
