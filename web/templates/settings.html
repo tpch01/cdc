@@ -179,9 +179,12 @@
       <form method="post" action="/settings/password" class="mt-4 space-y-2">
         <input type="hidden" name="csrf" value="{{.CSRF}}">
         <p class="meta">cambiar la contraseña cierra las demás sesiones.</p>
-        <input type="password" name="actual" placeholder="contraseña actual" class="field" autocomplete="current-password">
-        <input type="password" name="nueva" placeholder="nueva (mínimo 8 caracteres)" class="field" autocomplete="new-password">
-        <input type="password" name="repetir" placeholder="repetir la nueva" class="field" autocomplete="new-password">
+        <label class="sr-only" for="pass-actual">contraseña actual</label>
+        <input id="pass-actual" type="password" name="actual" placeholder="contraseña actual" class="field" autocomplete="current-password">
+        <label class="sr-only" for="pass-nueva">nueva contraseña</label>
+        <input id="pass-nueva" type="password" name="nueva" placeholder="nueva (mínimo 8 caracteres)" class="field" autocomplete="new-password">
+        <label class="sr-only" for="pass-repetir">repetir la nueva contraseña</label>
+        <input id="pass-repetir" type="password" name="repetir" placeholder="repetir la nueva" class="field" autocomplete="new-password">
         {{if .PasswordErr}}<p class="form-error">{{.PasswordErr}}</p>{{end}}
         <button class="btn">cambiar contraseña</button>
       </form>
@@ -193,7 +196,8 @@
       <form method="post" action="/settings/cuenta" class="mt-4 space-y-2">
         <input type="hidden" name="csrf" value="{{.CSRF}}">
         <p class="meta">borrar la cuenta elimina tus posts, comentarios, votos, mensajes y guardados. no se puede deshacer.</p>
-        <input name="confirmar" placeholder="escribí {{.User.Username}} para confirmar" class="field" autocomplete="off">
+        <label class="sr-only" for="confirmar">escribí tu usuario para confirmar</label>
+        <input id="confirmar" name="confirmar" placeholder="escribí {{.User.Username}} para confirmar" class="field" autocomplete="off">
         {{if .DeleteErr}}<p class="form-error">{{.DeleteErr}}</p>{{end}}
         <button class="btn text-alerta">borrar mi cuenta</button>
       </form>

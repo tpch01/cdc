@@ -28,7 +28,7 @@
     <summary>mis comunidades</summary>
     <ul class="mt-1 space-y-0.5 font-mono text-xs">
       {{range .MyCommunities}}<li><a href="/c/{{.Slug}}" class="no-underline">#{{.Name}}</a></li>
-      {{else}}<li class="text-tinta/70">seguí comunidades desde su página</li>{{end}}
+      {{else}}<li class="text-tinta/70"><a href="/comunidades">seguí comunidades</a> desde su página</li>{{end}}
     </ul>
   </details>
   {{if .Suggestions}}

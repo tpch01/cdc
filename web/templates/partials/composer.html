@@ -10,9 +10,11 @@
     <span class="text-tinta/60">publicando en <a href="/c/{{.Community.Slug}}" class="tag">#{{.Community.Name}}</a></span>
   </div>
   <div class="kind-long-fields space-y-1 mb-2">
-    <input name="title" maxlength="120" placeholder="título" class="field font-bold" value="{{.Composer.Title}}">
+    <label class="sr-only" for="composer-title">título del post largo</label>
+    <input id="composer-title" name="title" maxlength="120" placeholder="título" class="field font-bold" value="{{.Composer.Title}}">
   </div>
-  <textarea name="content" rows="3" maxlength="10000" placeholder="¿qué estás pensando?" class="field mb-1">{{.Composer.Content}}</textarea>
+  <label class="sr-only" for="composer-content">contenido del post</label>
+  <textarea id="composer-content" name="content" rows="3" maxlength="10000" placeholder="¿qué estás pensando?" class="field mb-1">{{.Composer.Content}}</textarea>
   {{if .Composer.Err}}<p class="form-error mb-1">{{.Composer.Err}}</p>{{end}}
   <div class="flex justify-between items-center font-mono text-xs">
     <span>corto: 300 / largo: 10.000 caracteres</span>

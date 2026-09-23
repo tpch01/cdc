@@ -34,6 +34,7 @@ func (s *Server) handleMessages(w http.ResponseWriter, r *http.Request) {
 		Page:  s.page(r, "mensajes"),
 		Items: items,
 	}
+	data.Nav = "mensajes"
 	if err := s.siteSidebarData(r, &data.Page); err != nil {
 		s.serverError(w, r, err)
 		return
@@ -175,6 +176,7 @@ func (s *Server) renderConversation(w http.ResponseWriter, r *http.Request, user
 		Draft:      draft.Content,
 		SendErr:    draft.Err,
 	}
+	data.Nav = "mensajes"
 	if err := s.siteSidebarData(r, &data.Page); err != nil {
 		s.serverError(w, r, err)
 		return

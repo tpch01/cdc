@@ -36,10 +36,10 @@
       <div id="sugerencias" class="suggestions" aria-live="polite"></div>
     </form>
     <nav class="ml-auto flex shrink-0 items-center gap-1 font-mono text-xs">
-      <a href="/settings" class="btn">ajustes</a>
+      <a href="/settings" class="btn" {{if eq .Nav "ajustes"}}aria-current="page"{{end}}>ajustes</a>
       {{if .User}}
-      <a href="/notificaciones" class="btn">notificaciones{{if .UnreadNotes}} <b>{{num .UnreadNotes}}</b>{{end}}</a>
-      <a href="/mensajes" class="btn">mensajes{{if .UnreadMessages}} <b>{{num .UnreadMessages}}</b>{{end}}</a>
+      <a href="/notificaciones" class="btn" {{if eq .Nav "notificaciones"}}aria-current="page"{{end}}>notificaciones{{if .UnreadNotes}} <b>{{num .UnreadNotes}}</b>{{end}}</a>
+      <a href="/mensajes" class="btn" {{if eq .Nav "mensajes"}}aria-current="page"{{end}}>mensajes{{if .UnreadMessages}} <b>{{num .UnreadMessages}}</b>{{end}}</a>
       {{end}}
     </nav>
   </div>
