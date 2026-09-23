@@ -90,7 +90,7 @@ Footer (opcional): `Refs: #123` o `Closes: #123` cuando haya issues.
 - `cdc` (binario compilado)
 - `data/` (base de datos y archivos generados)
 - `tools/` (binario de Tailwind CLI)
-- `web/static/css/style.css` (generado; commitear solo si se regeneró intencionalmente)
+- `web/static/css/style.css` se regenera con `make css` **y va commiteado**: es input de `go:embed` y el build no lo genera.
 
 Confirmar con `git status` antes de `git add`.
 
