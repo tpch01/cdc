@@ -55,7 +55,7 @@ make run     # build + servir
 
 - Registro / login / logout con CSRF
 - Feed con pestañas **recientes · destacados · activos · siguiendo** y **paginación numerada** `[1][2][3]…[N]` (ADR-9)
-- **Buscador** de usuarios y posts (`/buscar?q=…`, con escape de wildcards LIKE, paginación numerada; la comparación case-insensitive de SQLite cubre ASCII) y **sugerencias al tipear** en la barra superior (HTMX, hasta 5 usuarios + 5 posts, rate limit por IP)
+- **Buscador** de usuarios y posts (`/buscar?q=…`, con tabs `posts`/`usuarios`, escape de wildcards LIKE, paginación numerada; la comparación case-insensitive de SQLite cubre ASCII) y **sugerencias al tipear** en la barra superior (HTMX, hasta 5 usuarios + 5 posts, rate limit por IP)
 - Posts cortos (≤300 caracteres) y largos (título + contenido ≤10.000), publicados dentro de una comunidad
 - Votos ↑↓ de posts **y comentarios** atómicos, con desvoto tocando de nuevo el voto activo (puntos denormalizados en la misma transacción)
 - Interacciones HTMX (votos, seguir, guardar, ocultar) que muestran los errores 4xx/5xx en un toast

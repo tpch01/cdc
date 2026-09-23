@@ -158,7 +158,11 @@ type AuthData struct {
 
 type SearchData struct {
 	Page
-	TooShort   bool
+	TooShort bool
+	// Tab es "posts" o "usuarios"; UserTotal es el total de usuarios que
+	// matchean (la tab de posts muestra los primeros 10 como pista).
+	Tab        string
+	UserTotal  int64
 	Users      []models.User
 	Posts      []PostView
 	Pagination Pagination
