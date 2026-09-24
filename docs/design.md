@@ -98,7 +98,7 @@ Preferencias del usuario en cookies `cdc_tema` (tema) y `cdc_theme` (modo), edit
 | `.page-head` | cabecera del tablón: título, meta, acciones y tabs, una sola forma para todas las vistas |
 | `.post-titlebar` | franja azul con título, para cajas de login/registro |
 | `.post` | bloque del OP: borde, fondo de bloque y padding |
-| `.post-head` | cabecera del detalle: portada, `#comunidad` en negrita y autor (color por rango) con timestamp y `No.` |
+| `.post-head` | cabecera del detalle: portada, `#comunidad` en negrita y el tiempo relativo (con la fecha exacta en el `title`) |
 | `.post-community` | `#comunidad` del detalle, en negrita |
 | `.post-title` | título del post largo |
 | `.post-body` | cuerpo del post |
@@ -109,7 +109,7 @@ Preferencias del usuario en cookies `cdc_tema` (tema) y `cdc_theme` (modo), edit
 | `.thumb` | portada generada, borde 1px |
 | `.pts` | puntos como número |
 | `.vote-btn` / `.vote-btn-on` | botones compactos `▲ n ▼` para posts y comentarios |
-| `.row` | fila densa del feed: thumb, título, meta, puntos/comentarios |
+| `.row` | fila densa del feed: thumb, `#comunidad`, tiempo, título y acciones (votos, comentarios, guardar) |
 | `.community-post` | fila de comunidad: post + últimos comentarios |
 | `.catalog-grid` / `.catalog-item` | catálogo de portadas |
 | `.community-grid` / `.community-card` | grilla de comunidades: nombre, visitas de la semana, descripción y seguir |
@@ -138,7 +138,7 @@ El main tiene el mismo ancho en todas las vistas del tablón y los rails caen de
 - Los cuerpos se **escapan primero** y después se decoran: greentext por línea y linkificado de `>>123` (solo dígitos). Nunca se inyecta HTML del usuario.
 - Los `>>123` apuntan a `#c{id}` del mismo post; en vistas sin el post completo (perfil) usan `bodyIn` y apuntan a `/posts/{id}#c{id}`.
 - El formulario de comentario acepta `?reply=123` y precarga `>>123` en el textarea (sin JS).
-- Un post editado muestra `editado` junto a la fecha del detalle; los votos y comentarios existentes no cambian.
+- Un post editado muestra `editado` junto al tiempo relativo del detalle; los votos y comentarios existentes no cambian.
 
 ## 4. Wireframes
 
@@ -162,9 +162,9 @@ El main tiene el mismo ancho en todas las vistas del tablón y los rails caen de
 │ ▣ @user           │  [recientes] destacados activos siguiendo    │ miembros/posts │
 │   Novato · 12 pts │  ─────────────────────────────────────────   ├ top usuarios ──┤
 │ [perfil]           │  ▣ Título del post        12 puntos · 3 com │ 1 @user  12pts │
-├ siguiendo ────────┤    @user · #comunidad · hace 2 h            │ … ver popular  │
+├ siguiendo ────────┤    #comunidad · hace 2 horas                │ … ver popular  │
 │ @a @b …           │  ▣ Otro título                  4 puntos    ├ comunidades ───┤
-├ mis comunidades ──┤    @otro · #comunidad · hace 4 h            │ #arte #humor   │
+├ mis comunidades ──┤    #comunidad · hace 4 horas                │ #arte #humor   │
 │ #arte #humor      │  …                                         │ ver todas »    │
 └───────────────────┘                                             ├ último visitado│
                                                                   │ Título…        │
@@ -195,8 +195,8 @@ El main tiene el mismo ancho en todas las vistas del tablón y los rails caen de
 ```
 #programacion         12 posts                    [Lista] [Catálogo] [+ seguir]
 ──────────────────────────────────────────────────────────────────────
- ▣ Título del post                                    hace 5 min · 12 comentarios
-   @autor · No.15 · 14/09/26(Sun)12:36
+ ▣ Título del post                                    hace 5 minutos · 12 comentarios
+   @autor · No.15 · hace 2 horas
    └ >>16 @otro: comentario más reciente…
    └ >>17 @otra: …
 ```
@@ -222,8 +222,8 @@ No.15  @autor  #comunidad  14/09/26(Sun)12:36:15   ▲12 ▼   [Responder] [Edit
 ```
 POPULAR                                       [recientes] [más puntos]    ┌ estadísticas ──┐
 ──────────────────────────────────────────────────────────────           │ miembros/posts │
- 1  Título del post              #comunidad    hace 2 h    12 puntos      ├ top usuarios ──┤
- 2  …                           #comunidad    hace 5 h     8 puntos      │ 1 @user  12pts │
+ 1  Título del post              #comunidad    hace 2 horas    12 puntos  ├ top usuarios ──┤
+ 2  …                           #comunidad    hace 5 horas     8 puntos  │ 1 @user  12pts │
  …                                                                       ├ comunidades ───┤
                                                                [1] [2] » │ #arte #humor   │
                                                                          ├ último visitado│
@@ -264,7 +264,7 @@ COMUNIDADES                   4 comunidades                          ┌ estadí
 NOTIFICACIONES                                        ┌ estadísticas ──┐
 ────────────────────────────────────────────────      │ miembros/posts │
  ▣ @tecla votó tu post  Índices y WAL: lo que aprendí ├ top usuarios ──┤
- ▣ @gato comentó tu post  Dormí 18 horas…        hace 2 h            ├ comunidades ───┤
+ ▣ @gato comentó tu post  Dormí 18 horas…        hace 2 horas        ├ comunidades ───┤
  ▣ @retro te empezó a seguir                                        └────────────────┘
 ```
 
@@ -281,10 +281,10 @@ MENSAJES                                              ┌ estadísticas ──�
 
 @beto · 12 puntos                                            [ver perfil]
 ──────────────────────────────────────────────────────────────────────
- vos · hace 5 min
+ vos · hace 5 minutos
  che, mirá el post nuevo…
 
- @beto · hace 2 min
+ @beto · hace 2 minutos
  ahí lo leí, está bueno
 
  [ escribir mensaje…__________________________ ]              [enviar]
@@ -324,7 +324,7 @@ AJUSTES                                                      ┌ estadísticas �
 ```
 MODERACIÓN                                          ┌ estadísticas ──┐
 ──────────────────────────────────────────────      │ miembros/posts │
- #12 @reporter reportó un post              hace 2 h ├ top usuarios ──┤
+ #12 @reporter reportó un post              hace 2 horas ├ top usuarios ──┤
  «post reportado»                                    └────────────────┘
  spam
  [borrar contenido] [descartar]

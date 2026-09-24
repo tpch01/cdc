@@ -2,10 +2,9 @@
 <article class="row" id="post-{{.Post.ID}}">
   <a href="/posts/{{.Post.ID}}" class="no-underline"><img class="thumb" src="{{cover .Post.ID}}" width="72" height="54" alt=""></a>
   <div class="min-w-0 flex-1">
-    <a href="/posts/{{.Post.ID}}" class="row-title">{{if eq .Post.Kind "long"}}{{.Post.Title}}{{else}}{{preview .Post.Content 90}}{{end}}</a>
-    <div class="meta mt-0.5">
-      <span class="{{rankClass .Post.AuthorPoints}}">@{{.Post.AuthorUsername}}</span>{{if .Post.CommunitySlug}} · <a href="/c/{{.Post.CommunitySlug}}" class="tag">#{{.Post.CommunityName}}</a>{{end}} · {{relTime .Post.CreatedAt}}
-    </div>
+    {{if .Post.CommunitySlug}}<a href="/c/{{.Post.CommunitySlug}}" class="post-community">#{{.Post.CommunityName}}</a>{{end}}
+    <div class="meta">{{relTime .Post.CreatedAt}}</div>
+    <a href="/posts/{{.Post.ID}}" class="row-title mt-0.5">{{if eq .Post.Kind "long"}}{{.Post.Title}}{{else}}{{preview .Post.Content 90}}{{end}}</a>
     <div class="mt-1 flex flex-wrap items-center gap-1">
       {{template "vote" dict "Post" .Post "CSRF" .CSRF "Me" (not (eq .User nil))}}
       <span class="text-tinta/70">{{num .Post.CommentCount}} {{plural .Post.CommentCount "comentario" "comentarios"}}</span>

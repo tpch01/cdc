@@ -85,12 +85,18 @@ func relTime(unix int64) string {
 	switch {
 	case d < time.Minute:
 		return "ahora"
+	case d < 2*time.Minute:
+		return "hace un minuto"
 	case d < time.Hour:
-		return fmt.Sprintf("hace %d min", int(d.Minutes()))
+		return fmt.Sprintf("hace %d minutos", int(d.Minutes()))
+	case d < 2*time.Hour:
+		return "hace una hora"
 	case d < 24*time.Hour:
-		return fmt.Sprintf("hace %d h", int(d.Hours()))
+		return fmt.Sprintf("hace %d horas", int(d.Hours()))
+	case d < 48*time.Hour:
+		return "hace un día"
 	case d < 30*24*time.Hour:
-		return fmt.Sprintf("hace %d d", int(d.Hours()/24))
+		return fmt.Sprintf("hace %d días", int(d.Hours()/24))
 	default:
 		return time.Unix(unix, 0).Format("02/01/2006")
 	}
