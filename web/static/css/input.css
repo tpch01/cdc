@@ -193,8 +193,21 @@
   .post-head {
     @apply mb-1 flex flex-wrap items-center gap-2 font-mono text-xs;
   }
-  .post-body {
-    @apply flex gap-2;
+  /* Título del post largo: ancho completo, separado del cuerpo. */
+  .post-title {
+    @apply mb-2 border-b border-borde pb-1 text-base font-bold;
+  }
+  /* El cuerpo no usa flex: la portada flota a la izquierda y el texto la
+     rodea. Con flex, la preflight (img height:auto) estiraba la portada a
+     todo el alto del post y quedaba un bloque huérfano en el medio. */
+  .post-body::after {
+    content: "";
+    display: block;
+    clear: both;
+  }
+  .post-body > .thumb {
+    float: left;
+    margin: 0 0.5rem 0.25rem 0;
   }
   .comment {
     @apply mt-2 border border-borde bg-bloque p-2;
@@ -228,6 +241,9 @@
   .thumb {
     @apply shrink-0 border border-borde;
     image-rendering: pixelated;
+    /* En contenedores flex, la preflight (height:auto) estiraba la imagen a
+       todo el alto; que arranque arriba la deja con su tamaño real. */
+    align-self: flex-start;
   }
   a:hover > .thumb {
     opacity: 0.85;

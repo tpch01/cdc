@@ -38,12 +38,10 @@
       {{end}}
     </span>
   </div>
+  {{if eq .Post.Kind "long"}}<h1 class="post-title">{{.Post.Title}}</h1>{{end}}
   <div class="post-body">
     <img class="thumb" src="{{cover .Post.ID}}" width="72" height="54" alt="">
-    <div class="min-w-0 flex-1">
-      {{if eq .Post.Kind "long"}}<h1 class="text-base mb-1">{{.Post.Title}}</h1>{{end}}
-      <div class="whitespace-pre-wrap">{{body .Post.Content}}</div>
-    </div>
+    <div class="whitespace-pre-wrap">{{body .Post.Content}}</div>
   </div>
 </article>
 <section>
