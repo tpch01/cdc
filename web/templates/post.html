@@ -2,46 +2,50 @@
 <div class="con-rail grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
 <div class="order-1 min-w-0 space-y-3 lg:order-none">
 <article class="post" id="p{{.Post.ID}}">
-  <div class="post-head">
-    <span class="{{rankClass .Post.AuthorPoints}} font-bold">{{.Post.AuthorUsername}}</span>
-    <span class="meta">· {{absTime .Post.CreatedAt}}{{if .Post.EditedAt}} · editado {{relTime .Post.EditedAt}}{{end}} · No.{{.Post.ID}}</span>
-    {{if .Post.CommunitySlug}}<a href="/c/{{.Post.CommunitySlug}}" class="tag">#{{.Post.CommunityName}}</a>{{end}}
-    <span class="ml-auto flex items-center gap-1">
-      {{template "vote" dict "Post" .Post "CSRF" .CSRF "Me" (not (eq .User nil))}}
-      {{if .User}}
-      <span class="text-tinta/40">·</span>
-      <form class="inline" method="post" action="/posts/{{.Post.ID}}/save">
-        <input type="hidden" name="csrf" value="{{.CSRF}}">
-        {{template "save_button" dict "PostID" .Post.ID "Saved" .Post.Saved}}
-      </form>
-      <span class="text-tinta/40">·</span>
-      <form class="inline" method="post" action="/posts/{{.Post.ID}}/hide">
-        <input type="hidden" name="csrf" value="{{.CSRF}}">
-        {{template "hide_button" dict "PostID" .Post.ID "Hidden" .Post.Hidden}}
-      </form>
-      <span class="text-tinta/40">·</span>
-      <a href="#reply" class="no-underline">Responder</a>
-      {{if eq .User.ID .Post.AuthorID}}
-      <span class="text-tinta/40">·</span>
-      <a href="/posts/{{.Post.ID}}/edit" class="no-underline">Editar</a>
-      {{end}}
-      <span class="text-tinta/40">·</span>
-      {{template "report_button" dict "Base" "/posts" "ID" .Post.ID "Prefix" "post" "CSRF" .CSRF "Me" true}}
-      {{if and .User.IsAdmin (ne .User.ID .Post.AuthorID)}}
-      <span class="text-tinta/40">·</span>
-      <form method="post" action="/posts/{{.Post.ID}}/delete" class="inline">
-        <input type="hidden" name="csrf" value="{{.CSRF}}">
-        <input type="hidden" name="confirmar" value="borrar">
-        <button class="link-btn text-alerta">borrar</button>
-      </form>
-      {{end}}
-      {{end}}
-    </span>
+  <div class="post-head items-start">
+    <img class="thumb" src="{{cover .Post.ID}}" width="72" height="54" alt="">
+    <div class="min-w-0">
+      {{if .Post.CommunitySlug}}<a href="/c/{{.Post.CommunitySlug}}" class="post-community">#{{.Post.CommunityName}}</a>{{end}}
+      <div class="meta">
+        <span class="{{rankClass .Post.AuthorPoints}} font-bold">{{.Post.AuthorUsername}}</span>
+        · {{absTime .Post.CreatedAt}}{{if .Post.EditedAt}} · editado {{relTime .Post.EditedAt}}{{end}} · No.{{.Post.ID}}
+      </div>
+    </div>
   </div>
   {{if eq .Post.Kind "long"}}<h1 class="post-title">{{.Post.Title}}</h1>{{end}}
   <div class="post-body">
-    <img class="thumb" src="{{cover .Post.ID}}" width="72" height="54" alt="">
     <div class="whitespace-pre-wrap">{{body .Post.Content}}</div>
+  </div>
+  <div class="post-actions">
+    {{template "vote" dict "Post" .Post "CSRF" .CSRF "Me" (not (eq .User nil))}}
+    {{if .User}}
+    <span class="text-tinta/40">·</span>
+    <form class="inline" method="post" action="/posts/{{.Post.ID}}/save">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button class="link-btn" aria-label="{{if .Post.Saved}}quitar de guardados{{else}}guardar post{{end}}">{{if .Post.Saved}}guardado{{else}}guardar{{end}}</button>
+    </form>
+    <span class="text-tinta/40">·</span>
+    <a href="#reply" class="no-underline">Responder</a>
+    {{if eq .User.ID .Post.AuthorID}}
+    <span class="text-tinta/40">·</span>
+    <a href="/posts/{{.Post.ID}}/edit" class="no-underline">editar</a>
+    {{end}}
+    <span class="text-tinta/40">·</span>
+    <form class="inline" method="post" action="/posts/{{.Post.ID}}/hide">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button class="link-btn" aria-label="{{if .Post.Hidden}}mostrar post{{else}}ocultar post{{end}}">{{if .Post.Hidden}}mostrar{{else}}ocultar{{end}}</button>
+    </form>
+    <span class="text-tinta/40">·</span>
+    {{template "report_button" dict "Base" "/posts" "ID" .Post.ID "Prefix" "post" "CSRF" .CSRF "Me" true}}
+    {{if and .User.IsAdmin (ne .User.ID .Post.AuthorID)}}
+    <span class="text-tinta/40">·</span>
+    <form method="post" action="/posts/{{.Post.ID}}/delete" class="inline">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <input type="hidden" name="confirmar" value="borrar">
+      <button class="link-btn text-alerta">borrar</button>
+    </form>
+    {{end}}
+    {{end}}
   </div>
 </article>
 <section>
