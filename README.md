@@ -28,7 +28,7 @@ make build                 # descarga Tailwind CLI, genera CSS y compila ./cdc
 make run                   # build + arranca en :8080
 ```
 
-Abrí http://localhost:8080. El primer arranque crea `data/cdc.db`; `make run`/`make dev` activan `CDC_DEV=1`, que siembra los datos demo (no hace falta registrarse para mirar; probá con `admin` / `demo1234`).
+Abrí http://localhost:8080. El primer arranque crea `data/cdc.db`; `make run`/`make dev` activan `CDC_DEV=1`, que siembra los datos demo (no hace falta registrarse para mirar; probá con `admin` / `demo1234`). Son 18 usuarios, 9 comunidades y ~50 posts con hilos, votos, mensajes y avisos; todas las cuentas usan `demo1234`. Para volver a sembrar desde cero: `make seed` (hace backup de la base y el próximo `make dev`/`run` la carga de nuevo).
 
 ## Configuración (env vars)
 
@@ -50,6 +50,7 @@ make test-race  # go test -race ./...
 make vet     # go vet ./...
 make css     # solo regenerar el CSS (Tailwind standalone, sin Node)
 make run     # build + servir
+make seed    # reinicia data/cdc.db (con backup) para resembrar el demo
 ```
 
 ## Funcionalidades
