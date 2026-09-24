@@ -13,7 +13,8 @@ import (
 
 // Seed carga el dataset demo (ver seed_data.go) en una base vacía. Corre solo
 // en dev y es idempotente: con datos existentes no toca nada. Todas las
-// cuentas usan la contraseña demo1234.
+// cuentas usan la contraseña demo1234. Los posts largos llevan varios
+// párrafos, greentext y algún quotelink: se lucen al abrir el detalle.
 func Seed(gdb *gorm.DB) error {
 	var count int64
 	if err := gdb.Model(&models.User{}).Count(&count).Error; err != nil {

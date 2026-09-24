@@ -219,6 +219,15 @@ func TestSeedDemoRichness(t *testing.T) {
 	if flojas != 0 {
 		t.Errorf("%d comunidades con menos de 4 posts", flojas)
 	}
+	// Los largos tienen que ser largos de verdad: varios párrafos, no un
+	// título con dos frases.
+	var cortos int64
+	if err := gdb.Raw(`SELECT COUNT(*) FROM posts WHERE kind = 'long' AND LENGTH(content) < 400`).Scan(&cortos).Error; err != nil {
+		t.Fatal(err)
+	}
+	if cortos != 0 {
+		t.Errorf("%d posts largos con menos de 400 caracteres", cortos)
+	}
 	// Alguien tiene que llegar a Colaborador (100 puntos) y alguien quedarse en
 	// Novato: si no, los rangos no se ven.
 	var maxPoints, minPoints int64

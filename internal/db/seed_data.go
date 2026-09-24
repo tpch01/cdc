@@ -64,53 +64,55 @@ type demoPost struct {
 
 // Orden de demoPosts: 6 de retro, 5 de tecnologia, 7 de programacion, 6 de
 // videojuegos, 6 de musica, 5 de arte, 5 de anime, 5 de libros y 5 de cocina.
-// Los comentarios y avisos referencian este orden por índice.
+// Los comentarios y avisos referencian este orden por índice. Los largos
+// llevan varios párrafos, greentext y algún quotelink: es lo que se ve al
+// abrir el detalle.
 var demoPosts = []demoPost{
 	// retro
 	{"retro", "retro", models.KindLong, "Mi CRT volvió a casa",
-		"Después de años en un altillo, rescaté el monitor de tubo de 15 pulgadas. Lo conecté por VGA, calibré los colores y no hay panel que se le acerque: los negros son negros y el movimiento se ve limpio.\n\n> si no pesara catorce kilos lo llevo a todos lados", 120, false},
+		"Después de años en un altillo, rescaté el monitor de tubo de 15 pulgadas. Lo conecté por VGA, calibré los colores y no hay panel que se le acerque: los negros son negros y el movimiento se ve limpio.\n\nEl tubo venía con la carcasa amarillenta y una mancha verde en la esquina inferior. La mancha se fue sola con el uso (era magnetización) y la carcasa la limpié con agua y jabón neutro, sin cloro, que se come el plástico.\n\nCalibración, en corto:\n\n1. Brillo bien bajo y contraste alto; después ajustá el negro con un patrón de barras.\n2. Temperatura de color en 6500K para trabajar de día.\n3. Si la imagen tiembla, revisá el cable antes de tocar el menú de servicio.\n\nLo que nadie te dice: pesa catorce kilos, calienta como una estufa y hace un silbido apenas audible que el cerebro ignora después de una hora. Para jugar en 4:3 y mirar películas viejas, no hay comparación.\n\n> si no pesara catorce kilos lo llevo a todos lados\n\nEl siguiente paso es conseguir un cable SCART decente para la consola. Acepto recomendaciones.", 120, false},
 	{"pixel", "retro", models.KindShort, "",
 		"Los cassettes suenan mejor con el ruido incluido.", 100, false},
 	{"consola", "retro", models.KindLong, "Guía: revivir una consola de los 90",
-		"Limpieza de contactos con alcohol isopropílico, capacitores nuevos si están hinchados y paciencia. El ochenta por ciento de las consolas que llegan muertas reviven solo con eso.\n\n> no la enchufes antes de revisar la fuente", 90, false},
+		"Me llegó una consola de 1994 que no encendía y salió andando en una tarde. Lo que hice, en orden:\n\n1. Abrir y mirar. Antes de tocar nada, buscá capacitores hinchados, quemaduras o pistas cortadas. Una foto del interior te salva al armar.\n2. Limpiar los contactos del cartucho y de la ranura con alcohol isopropílico y un cotonete. La mitad de las consolas \"muertas\" solo tienen la ranura sucia.\n3. Revisar la fuente. Si es externa, medí el voltaje con carga; muchas fallan en el arranque y no en vacío.\n4. Reflow de soldaduras frías en el conector de alimentación: con el tiempo se rajan y hacen falso contacto.\n\n> no la enchufes antes de revisar la fuente\n\nSi enciende pero no da imagen, probá con otro cable y otra tele antes de culpar al chip de video. Y si no tenés tester, no improvises con la fuente: ahí conviene llevarla a alguien que sepa.\n\nCon paciencia, el ochenta por ciento revive. La mía quedó con la luz de encendido original y el lector un poco ruidoso, pero funciona.", 90, false},
 	{"tecla", "retro", models.KindShort, "",
 		"¿Alguien más guarda los manuales en papel? Los PDF no huelen a nada.", 72, false},
 	{"mapa", "retro", models.KindShort, "",
 		"Encontré un diskette con saves de 1997. Todavía no me animo a ver qué hay adentro.", 60, false},
 	{"retro", "retro", models.KindLong, "Las revistas de computación eran el internet de antes",
-		"Hojas de trucos, cartas al editor, publicidad de placas que nunca ibas a comprar. Aprendí más de hardware leyendo esas revistas que en cualquier curso.\n\n> y el correo del lector era el foro", 30, true},
+		"Hojas de trucos, cartas al editor, publicidad de placas que nunca ibas a comprar. Aprendí más de hardware leyendo esas revistas que en cualquier curso.\n\nEran el foro, el buscador y la red social, todo en papel y con un mes de latencia. Escribías una carta, esperabas la edición siguiente y a veces te contestaba alguien del otro lado del país. La paciencia era parte del formato.\n\nLo que se perdió con el cambio:\n\n1. El filtro de la edición: lo que llegaba a la revista solía estar chequeado.\n2. El archivo físico: una colección de revistas es una base de datos que no depende de ninguna nube.\n3. La publicidad honesta: un monitor de 14 pulgadas y su precio, sin \"consulte condiciones\".\n\n> y el correo del lector era el foro\n\nTodavía tengo una pila en el placard. Cada tanto saco una al azar y siempre termino aprendiendo algo.", 30, true},
 
 	// tecnologia
 	{"kernel", "tecnologia", models.KindLong, "SSD, TRIM y por qué tu disco viejo se arrastra",
-		"Un SSD sin TRIM se degrada escribiendo: el controlador no sabe qué bloques están libres y copia de más. En Linux alcanza con el timer de systemd; en Windows ya lo hace el sistema. Si tu equipo tiene años, revisalo: se nota.\n\n> y no, no hace falta desfragmentar un SSD", 96, false},
+		"Un SSD sin TRIM se degrada escribiendo: cuando borrás un archivo, el sistema marca las páginas como libres, pero el disco no lo sabe hasta que le avisás. Sin ese aviso, el controlador copia bloques que ya no sirven y el rendimiento se cae con los meses.\n\nCómo revisarlo, según el sistema:\n\n1. Linux: `systemctl status fstrim.timer`. Si está inactivo, `sudo systemctl enable --now fstrim.timer` y listo. A mano, `sudo fstrim -av` te dice cuánto libera.\n2. Windows: ya lo hace solo en NTFS. Si tenés un disco de otra marca con su utilidad, corré el \"optimize\" una vez y olvidate.\n3. macOS: no hay comando; el sistema se encarga.\n\n> y no, no hace falta desfragmentar un SSD\n\nSeñales de que el disco está sufriendo: escrituras que se arrastran, el ventilador sube sin motivo y los tiempos de arranque empeoran. Ojo: un disco muy gastado no revive con TRIM; ahí ya es cambiar la unidad.\n\nEn equipos de 2012 o anteriores, revisá que el controlador esté en AHCI antes de tocar nada. En IDE no hay TRIM que valga.", 96, false},
 	{"tecla", "tecnologia", models.KindShort, "",
 		"El mejor upgrade sigue siendo RAM y un SSD. Discutible, pero cierto.", 80, false},
 	{"consola", "tecnologia", models.KindShort, "",
 		"Mi router viejo ahora es servidor de archivos. No lo jubilo.", 55, false},
 	{"admin", "tecnologia", models.KindLong, "Un servidor casero que no hace ruido",
-		"Mini PC de bajo consumo, un SSD y un ventilador que no se escucha. Corre el tablón, las copias y un par de servicios. Lo importante: medir el consumo antes de comprar, no después.\n\n> la factura de luz también es un requisito", 40, false},
+		"El objetivo no era potencia, era silencio. Un mini PC de bajo consumo, un SSD y un ventilador grande girando lento hacen menos ruido que el router de la esquina.\n\nQué corre: el tablón, una copia diaria de la base, un par de servicios y nada más. Cada servicio extra es una cosa más que se rompe a las 3 AM.\n\nConsumo medido con un medidor de enchufe: ocho watts en reposo y veinticinco a full. Traducido: menos que una lámpara encendida todo el día.\n\n> la factura de luz también es un requisito\n\nCopias: la base SQLite se copia con `sqlite3 .backup` o con el servicio detenido, nunca con `cp` a mano y el proceso escribiendo. Un cron, un archivo con fecha y a dormir.\n\nLo que no haría de nuevo: comprar el gabinete más chico. El silencio se paga con espacio para un ventilador grande.", 40, false},
 	{"tecla", "tecnologia", models.KindShort, "",
 		"¿Un cargador de 65W para todo? Por fin.", 12, false},
 
 	// programacion
 	{"tecla", "programacion", models.KindLong, "Go vs Python para un sitio liviano",
-		"Después de este proyecto no vuelvo atrás: un binario de 15 MB, cero dependencias de runtime y arranque instantáneo. Para una página así, no hace falta más.", 110, false},
+		"Después de este proyecto no vuelvo atrás: un binario de 15 MB, cero dependencias de runtime y arranque instantáneo. Para una página así, no hace falta más.\n\nEl contexto: un tablón con SQLite, templates server-side y HTMX. Nada de Node, nada de contenedores de 300 MB. El deploy es copiar un archivo y reiniciar un servicio.\n\nLo que me convenció:\n\n1. Arranque en milisegundos, incluso en una máquina modesta.\n2. Un solo artefacto: templates, CSS y JS van embebidos con `embed`. No hay \"¿y este archivo de dónde salió?\".\n3. El tipado te encuentra los errores de refactor antes de que los encuentre el usuario.\n4. `go test` con la biblioteca estándar alcanza; no hay que armar un entorno.\n\nLo que extraño de Python: la REPL para probar una idea en treinta segundos y la cantidad de bibliotecas para cualquier cosa rara. Para un servicio que tiene que estar arriba y no sorprender, no hay discusión.\n\n> el mejor lenguaje es el que te deja dormir tranquilo", 110, false},
 	{"kernel", "programacion", models.KindShort, "",
 		"SQLite no necesita permiso para ser genial.", 88, false},
 	{"tecla", "programacion", models.KindLong, "Índices y WAL: lo que aprendí",
-		"Nunca más una app sin índices explícitos. EXPLAIN QUERY PLAN debería ser obligatorio en el code review. Y WAL hace que SQLite vuele.", 50, false},
+		"Nunca más una app sin índices explícitos. EXPLAIN QUERY PLAN debería ser obligatorio en el code review.\n\nTres cosas que me costaron tiempo real:\n\n1. El índice que no se usa también cuesta: se mantiene en cada escritura. Un índice de más hace lentas las altas y no acelera nada.\n2. El orden de las columnas en un índice compuesto importa. `(user_id, created_at)` sirve para listar por usuario y por fecha; `(created_at, user_id)` no sirve para lo primero.\n3. Las consultas con `LIKE '%algo%'` no usan índice. Si la búsqueda es difusa, o normalizás el texto en otra columna o asumís el costo.\n\nWAL es el modo de diario que permite leer mientras se escribe. En una app con un solo escritor y muchas lecturas, cambia la vida. El costo es un archivo `-wal` que hay que dejar crecer con cuidado y checkpointear cada tanto.\n\n> medí antes de optimizar, pero medí siempre\n\nY si el plan dice SCAN en una tabla que crece, arreglalo hoy: mañana es un incidente.", 50, false},
 	{"sprite", "programacion", models.KindShort, "",
 		"El bug no era el compilador. Nunca es el compilador.", 36, false},
 	{"libro", "programacion", models.KindShort, "",
 		"Code review: si no lo podés explicar en una frase, sobra.", 20, false},
 	{"kernel", "programacion", models.KindLong, "Un binario, cero dependencias",
-		"Empaquetar templates, CSS y JS con embed y firmar todo con un solo `go build`. El deploy es copiar un archivo y reiniciar. Menos piezas, menos cosas que se rompen a las 3 AM.", 8, false},
+		"Empaquetar templates, CSS y JS con embed y firmar todo con un solo `go build`. El deploy es copiar un archivo y reiniciar.\n\nPor qué me gusta:\n\n1. No hay pasos de instalación que se desincronicen: si el binario arranca, tiene todo lo que necesita.\n2. Las versiones quedan atadas: el CSS y el HTML que van juntos viajan juntos.\n3. El rollback es volver al archivo anterior. Nada de migrar dependencias hacia atrás.\n\nEl costo: cada cambio de CSS pide recompilar. Se compensa con un `make` que corre en segundos, y con la tranquilidad de que producción no tiene nada que no esté en el repo.\n\n> menos piezas, menos cosas que se rompen a las 3 AM", 8, false},
 	{"tecla", "programacion", models.KindLong, "Nombres: el problema difícil de la computación",
-		"Hay dos problemas difíciles en esto: la invalidación de caché, los nombres y los errores por uno. Un nombre bueno ahorra un comentario; uno malo pide tres.\n\n> si necesitás explicarlo en el nombre, capaz la función hace demasiado", 22, false},
+		"Hay dos problemas difíciles en esto: la invalidación de caché, los nombres y los errores por uno. Un nombre bueno ahorra un comentario; uno malo pide tres.\n\nLo que aprendí a base de renombrar:\n\n1. El nombre tiene que decir qué devuelve o qué hace, no cómo. `usuariosActivos()` se entiende; `filtrarTabla()` no.\n2. Si necesitás un comentario para explicar el nombre, el nombre está mal.\n3. Los nombres largos no son un problema; los ambiguos sí. `config` puede ser cualquier cosa; `configServidor` no.\n4. Evitá las abreviaturas que solo entiende el que las escribió.\n\n> si necesitás explicarlo en el nombre, capaz la función hace demasiado\n\nEl test que me sirve: leer el nombre en voz alta dentro de una frase. \"Traigo los usuarios activos\" se dice; \"ejecuto el filtro de la tabla\" no dice nada.", 22, false},
 
 	// videojuegos
 	{"sprite", "videojuegos", models.KindLong, "Terminé el sprite de mi juego. 16 colores, como debe ser.",
-		"Quedó redondo: contorno de un píxel, sombra dura y nada de degradados. Ahora toca animar el caminar, que es donde siempre se complica.\n\n> el truco es exagerar el rebote del cuerpo", 105, false},
+		"Quedó redondo: contorno de un píxel, sombra dura y nada de degradados. Ahora toca animar el caminar, que es donde siempre se complica.\n\nEl proceso, por si le sirve a alguien:\n\n1. Dibujé la silueta en negro puro y la miré en tamaño real y al 400%. Si a tamaño real no se entiende, no hay detalle que lo salve.\n2. Elegí la paleta de 16 colores antes de pintar, con tres tonos por familia (base, sombra, luz) y dos para la piel.\n3. Contorno de un píxel, sin excepciones. El contorno de dos píxeles hace que todo se vea blando.\n4. Sombra dura, siempre del mismo lado, según una luz que definí al principio y respeté hasta el final.\n\n> el truco es exagerar el rebote del cuerpo\n\nLo que sigue: el caminar de cuatro frames y después el ataque. Prometo compartir la paleta cuando termine el menú.", 105, false},
 	{"pixel", "videojuegos", models.KindShort, "",
 		"Las peleas se ganan en el frame uno.", 92, false},
 	{"anime", "videojuegos", models.KindShort, "",
@@ -118,15 +120,15 @@ var demoPosts = []demoPost{
 	{"gato", "videojuegos", models.KindShort, "",
 		"Perdí la partida por mirar el minimapa. Miau.", 44, false},
 	{"sprite", "videojuegos", models.KindLong, "Game jam de 48 horas: qué aprendí",
-		"Alcance corto, una mecánica y nada más. Dormir cuatro horas también es parte del plan: el código de las 5 AM siempre se borra.\n\n> el arte feo a tiempo vale más que el arte lindo que no llega", 26, false},
+		"Alcance corto, una mecánica y nada más. Dormir cuatro horas también es parte del plan: el código de las 5 AM siempre se borra.\n\nLo que hice bien: definir la mecánica en la primera hora, hacer un prototipo feo el primer día y recién el segundo dedicarlo a que se vea lindo.\n\n> el arte feo a tiempo vale más que el arte lindo que no llega\n\nLo que hice mal: elegir un género que no domino, subestimar el menú (siempre lleva más de lo que parece) y no probar con alguien ajeno antes de entregar. Los tres se arreglan con la misma regla: recortar.\n\nSi van a una jam, lleven comida, una lista de tareas escrita y un compañero que les diga \"no, eso no entra\". Y duerman: el juego no vale un burnout.", 26, false},
 	{"consola", "videojuegos", models.KindShort, "",
 		"El modo difícil no es difícil: es el modo original.", 6, false},
 
 	// musica
 	{"dama", "musica", models.KindLong, "Los mejores discos de 1979",
-		"Una lista que no te podés perder: Unknown Pleasures, Highway to Hell, The Wall. La época dorada del vinilo.", 100, false},
+		"Una lista que no te podés perder: Unknown Pleasures, Highway to Hell, The Wall. La época dorada del vinilo.\n\n1979 fue el año en que el punk se cansó de ser punk y el rock empezó a mirar para otro lado. La lista, con por qué:\n\n1. Unknown Pleasures: la tapa ya es un manifiesto y suena a ciudad de noche.\n2. Highway to Hell: el disco más divertido de la lista, y el último de la banda en su formación clásica.\n3. The Wall: doble, ambicioso y con partes que envejecieron mejor que otras. Se escucha entero una vez y después por partes.\n\n> la lista sigue abierta, acepto agregados\n\nSi tienen que elegir uno para empezar, empiecen por el segundo: es el más fácil de querer a la primera escucha.", 100, false},
 	{"vinilo", "musica", models.KindLong, "La aguja correcta para tu púa",
-		"Cónica para vinilos gastados, elíptica para discos impecables. Si la aguja salta en el mismo surco, revisá el peso antes de culpar al disco.\n\n> y limpiá el disco, siempre", 76, false},
+		"Cónica para vinilos gastados, elíptica para discos impecables. Si la aguja salta en el mismo surco, revisá el peso antes de culpar al disco.\n\nLo básico, en orden:\n\n1. Peso de seguimiento: el que pide el fabricante de la cápsula, ni más ni menos. Un gramo de más arruina el surco de a poco.\n2. Anti-skate: que la aguja no se vaya hacia adentro cuando la soltás. Se ajusta con un disco liso y paciencia.\n3. Limpieza: cepillo de carbón para el polvo seco y paño con solución para la grasa. La aguja se limpia con la misma brocha, de atrás hacia adelante.\n\n> y limpiá el disco, siempre\n\nCambiar la aguja es barato comparado con cambiar los discos. Si no sabés cuándo se cambió, cambiala: son unas horas de escucha y te ahorra un surco gastado para siempre.", 76, false},
 	{"dama", "musica", models.KindShort, "",
 		"El damasco es el color más infravalorado.", 58, false},
 	{"vinilo", "musica", models.KindShort, "",
@@ -138,7 +140,7 @@ var demoPosts = []demoPost{
 
 	// arte
 	{"pixel", "arte", models.KindLong, "Pixel art en la terminal",
-		"Con caracteres bloque se puede hacer de todo: sprites, mapas y hasta animaciones. Lo único que necesitás es paciencia y una buena fuente mono.", 98, false},
+		"Con caracteres bloque se puede hacer de todo: sprites, mapas y hasta animaciones. Lo único que necesitás es paciencia y una buena fuente mono.\n\nEl truco es que cada celda de la terminal es un \"píxel\" de dos colores: fondo y frente. Con `▀` (medio bloque) pintás dos píxeles verticales en una sola celda, y ahí la resolución se duplica. Con `▄` y `█` jugás con la misma idea.\n\nUn flujo que me sirve:\n\n1. Dibujar primero en una cuadrícula 2:1 (cada carácter es el doble de alto que de ancho).\n2. Exportar la paleta a mano y anotar los códigos de color ANSI.\n3. Un script que convierta la imagen a texto, celda por celda.\n\n> el límite no es la terminal, es tu paciencia\n\nLo bueno: corre en cualquier terminal, hasta por SSH, y pesa nada. Lo malo: si la fuente del sistema no es monoespaciada, se desarma todo.", 98, false},
 	{"sprite", "arte", models.KindShort, "",
 		"Paleta limitada, mente abierta.", 64, false},
 	{"bruma", "arte", models.KindShort, "",
@@ -146,11 +148,11 @@ var demoPosts = []demoPost{
 	{"dama", "arte", models.KindShort, "",
 		"El collage es paciencia con tijera.", 22, false},
 	{"pixel", "arte", models.KindLong, "Dithering: el truco que salvó a los 8 bits",
-		"Cuando la paleta no alcanza, se mezcla a mano: puntos alternados que el ojo lee como un color nuevo. Sigue vigente en pantallas chicas.\n\n> el patrón correcto es el que no se ve", 10, false},
+		"Cuando la paleta no alcanza, se mezcla a mano: puntos alternados que el ojo lee como un color nuevo. Sigue vigente en pantallas chicas.\n\nLos patrones clásicos: tablero de ajedrez para el 50%, líneas para los tonos medios y un patrón más denso para los oscuros. El orden importa: si el patrón se repite demasiado, el ojo lo ve como textura y no como color.\n\nDónde se nota la diferencia: en degradados de cielo, en sombras sobre piel y en el agua. Un degradado con cuatro tonos y buen dithering se ve mejor que uno con dieciséis tonos y bandas.\n\n> el patrón correcto es el que no se ve\n\nEn pantallas de alta densidad casi no hace falta, pero en un panel chico o en una consola portátil vieja sigue siendo la diferencia entre una imagen y una mancha.", 10, false},
 
 	// anime
 	{"anime", "anime", models.KindLong, "Maratón de los 90: por dónde empezar",
-		"Elegí tres series cortas, una de cada género, y no leas nada antes. La mitad de la gracia era llegar sin spoilers ni rankings.\n\n> y en lo posible, audio original con subtítulos", 94, false},
+		"Elegí tres series cortas, una de cada género, y no leas nada antes. La mitad de la gracia era llegar sin spoilers ni rankings.\n\nCómo armé el maratón:\n\n1. Una de ciencia ficción con final cerrado, de 26 episodios o menos.\n2. Una de la vida cotidiana, para descansar entre arcos.\n3. Una de acción, para el final, cuando ya tenés el ritmo.\n\nReglas de la casa: un episodio por noche, sin celular, y el opening completo las primeras veces. Si a la mitad no te engancha, se cambia: no hay premio por terminar algo que no disfrutás.\n\n> y en lo posible, audio original con subtítulos\n\nLo que no haría: empezar por la serie más larga y famosa. Es la receta para abandonar en el episodio doce y culpar al género.", 94, false},
 	{"michi", "anime", models.KindShort, "",
 		"El gato del protagonista siempre sabe más que el protagonista.", 66, false},
 	{"anime", "anime", models.KindShort, "",
@@ -162,7 +164,7 @@ var demoPosts = []demoPost{
 
 	// libros
 	{"libro", "libros", models.KindLong, "Tres libros cortos para volver a leer",
-		"Menos de doscientas páginas cada uno, de esos que se leen en dos tardes. Volver a leer seguido es más fácil si el libro no te intimida.\n\n> el hábito se arma con libros cortos", 86, false},
+		"Menos de doscientas páginas cada uno, de esos que se leen en dos tardes. Volver a leer seguido es más fácil si el libro no te intimida.\n\nLos tres, sin nombres para no spoilear:\n\n1. Una novela corta de un autor que escribe como si tuviera apuro, con capítulos de tres páginas.\n2. Un libro de cuentos donde cada relato es una escena y nada más.\n3. Una crónica de viaje de alguien que no sabe adónde va.\n\nLa regla que me sirvió: veinte minutos por día, siempre a la misma hora, con el libro a la vista y el celular en otra habitación.\n\n> el hábito se arma con libros cortos\n\nEl más corto de los tres tiene noventa páginas. Si arrancás por ese, en una semana ya estás leyendo el segundo.", 86, false},
 	{"libro", "libros", models.KindShort, "",
 		"Terminé uno de 600 páginas. Mi espalda no perdona.", 62, false},
 	{"michi", "libros", models.KindShort, "",
@@ -174,7 +176,7 @@ var demoPosts = []demoPost{
 
 	// cocina
 	{"hornero", "cocina", models.KindLong, "Pan de campo: masa madre sin drama",
-		"Harina, agua, sal y tiempo. El secreto no es la fuerza, es esperar: fermentación larga en la heladera y horno bien caliente con una fuente de agua abajo.\n\n> si la masa se pega, no agregues harina: mojate las manos", 78, true},
+		"Harina, agua, sal y tiempo. El secreto no es la fuerza, es esperar.\n\nLa receta base, en porcentajes para que escale: 100 de harina, 70 de agua, 2 de sal y 20 de masa madre. Mezclar, dejar reposar veinte minutos y recién ahí amasar un poco. No hace falta amasar diez minutos como dicen los videos.\n\nFermentación: cuatro horas a temperatura ambiente y después heladera, de un día para el otro. El frío hace que el sabor se ponga ácido y complejo. Si tenés apuro, dos horas y a horno: sale rico, pero se nota.\n\nHorneado: horno bien caliente con una fuente de agua abajo los primeros quince minutos, y después sin vapor hasta que la corteza cante al golpearla.\n\n> si la masa se pega, no agregues harina: mojate las manos\n\nErrores que cometí: usar levadura comercial de más (sale con sabor a pan de molde), hornear con el horno tibio y cortar el pan caliente. El último es el más difícil de evitar.", 78, true},
 	{"hornero", "cocina", models.KindShort, "",
 		"El secreto del guiso es no apurarlo.", 56, false},
 	{"michi", "cocina", models.KindShort, "",
@@ -182,7 +184,7 @@ var demoPosts = []demoPost{
 	{"bruma", "cocina", models.KindShort, "",
 		"La cocina con buena luz hace que todo salga mejor.", 11, false},
 	{"hornero", "cocina", models.KindLong, "Tres desastres y una receta que salió bien",
-		"El primero se quemó, al segundo le faltó sal y el tercero quedó crudo en el centro. El cuarto salió bien y no tengo idea de qué hice distinto.\n\n> anotá siempre lo que hacés, incluso cuando sale mal", 2, false},
+		"El primero se quemó, al segundo le faltó sal y el tercero quedó crudo en el centro. El cuarto salió bien y no tengo idea de qué hice distinto.\n\nEl primer desastre: horno a temperatura de \"más o menos\" y un molde que no conocía. Salió carbón por fuera y masa por dentro. Lección: termómetro de horno, no confianza.\n\nEl segundo: me olvidé la sal. Un pan sin sal se puede comer, pero no se disfruta. Lección: dejar los ingredientes medidos antes de empezar.\n\nEl tercero: apuro. Lo saqué antes de tiempo porque la corteza se veía dorada, y adentro estaba crudo. Lección: golpear la base y escuchar hueco.\n\nEl cuarto: misma receta que el primero, misma harina, misma levadura. Salió bien. La única diferencia fue el tiempo de fermentación, que ese día no apuré.\n\n> anotá siempre lo que hacés, incluso cuando sale mal\n\nLa receta no es el problema; el problema es cocinar sin medir ni anotar. Ahora tengo un cuaderno con fechas y resultados, y el pan sale igual dos veces seguidas.", 2, false},
 }
 
 type demoComment struct {
