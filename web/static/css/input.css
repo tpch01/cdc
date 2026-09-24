@@ -193,21 +193,17 @@
   .post-head {
     @apply mb-1 flex flex-wrap items-center gap-2 font-mono text-xs;
   }
-  /* Título del post largo: ancho completo, separado del cuerpo. */
+  /* Cabecera del detalle: portada a la izquierda; comunidad y autor al lado. */
+  .post-community {
+    @apply block font-bold text-titulo no-underline;
+  }
+  /* Título del post largo, entre la cabecera y el cuerpo. */
   .post-title {
-    @apply mb-2 border-b border-borde pb-1 text-base font-bold;
+    @apply mt-2 mb-1 text-base font-bold;
   }
-  /* El cuerpo no usa flex: la portada flota a la izquierda y el texto la
-     rodea. Con flex, la preflight (img height:auto) estiraba la portada a
-     todo el alto del post y quedaba un bloque huérfano en el medio. */
-  .post-body::after {
-    content: "";
-    display: block;
-    clear: both;
-  }
-  .post-body > .thumb {
-    float: left;
-    margin: 0 0.5rem 0.25rem 0;
+  /* Acciones del post, al pie: votos, guardar, responder y moderación. */
+  .post-actions {
+    @apply mt-2 flex flex-wrap items-center gap-2 border-t border-borde pt-2 font-mono text-xs;
   }
   .comment {
     @apply mt-2 border border-borde bg-bloque p-2;

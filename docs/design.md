@@ -98,9 +98,11 @@ Preferencias del usuario en cookies `cdc_tema` (tema) y `cdc_theme` (modo), edit
 | `.page-head` | cabecera del tablón: título, meta, acciones y tabs, una sola forma para todas las vistas |
 | `.post-titlebar` | franja azul con título, para cajas de login/registro |
 | `.post` | bloque del OP: borde, fondo de bloque y padding |
-| `.post-head` | nombre (color por rango), timestamp, `No.`, votos, responder |
-| `.post-title` | título del post largo: ancho completo, con separador |
-| `.post-body` | cuerpo: la portada flota a la izquierda y el texto la rodea |
+| `.post-head` | cabecera del detalle: portada, `#comunidad` en negrita y autor (color por rango) con timestamp y `No.` |
+| `.post-community` | `#comunidad` del detalle, en negrita |
+| `.post-title` | título del post largo |
+| `.post-body` | cuerpo del post |
+| `.post-actions` | al pie: votos, guardar, responder y moderación |
 | `.comment` | comentario; `.comment .comment` acumula indentación y línea guía |
 | `.quote-link` | `>>123` linkificado, azul |
 | `.greentext` | línea `>…` en oliva |
