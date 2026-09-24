@@ -181,6 +181,70 @@ func TestSeedDemoData(t *testing.T) {
 	}
 }
 
+// El dataset demo tiene que alcanzar para ver el tablón vivo: varias
+// comunidades con contenido, hilos con respuestas y rangos variados.
+func TestSeedDemoRichness(t *testing.T) {
+	gdb := dbtest.OpenTest(t)
+	if err := db.Seed(gdb); err != nil {
+		t.Fatal(err)
+	}
+	count := func(model any) int64 {
+		t.Helper()
+		var n int64
+		if err := gdb.Model(model).Count(&n).Error; err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	for _, tc := range []struct {
+		name  string
+		model any
+		min   int64
+	}{
+		{"usuarios", &models.User{}, 15},
+		{"comunidades", &models.Community{}, 8},
+		{"posts", &models.Post{}, 40},
+		{"comentarios", &models.Comment{}, 50},
+		{"votos", &models.Vote{}, 200},
+	} {
+		if got := count(tc.model); got < tc.min {
+			t.Errorf("%s: hay %d, el demo debería tener al menos %d", tc.name, got, tc.min)
+		}
+	}
+	var flojas int64
+	if err := gdb.Raw(`SELECT COUNT(*) FROM communities c
+		WHERE (SELECT COUNT(*) FROM posts p WHERE p.community_id = c.id) < 4`).Scan(&flojas).Error; err != nil {
+		t.Fatal(err)
+	}
+	if flojas != 0 {
+		t.Errorf("%d comunidades con menos de 4 posts", flojas)
+	}
+	// Los largos tienen que ser largos de verdad: varios párrafos, no un
+	// título con dos frases.
+	var cortos int64
+	if err := gdb.Raw(`SELECT COUNT(*) FROM posts WHERE kind = 'long' AND LENGTH(content) < 400`).Scan(&cortos).Error; err != nil {
+		t.Fatal(err)
+	}
+	if cortos != 0 {
+		t.Errorf("%d posts largos con menos de 400 caracteres", cortos)
+	}
+	// Alguien tiene que llegar a Colaborador (100 puntos) y alguien quedarse en
+	// Novato: si no, los rangos no se ven.
+	var maxPoints, minPoints int64
+	if err := gdb.Raw(`SELECT COALESCE(MAX(total), 0) FROM (SELECT SUM(points) AS total FROM posts GROUP BY author_id)`).Scan(&maxPoints).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := gdb.Raw(`SELECT COALESCE(MIN(total), 0) FROM (SELECT SUM(points) AS total FROM posts GROUP BY author_id)`).Scan(&minPoints).Error; err != nil {
+		t.Fatal(err)
+	}
+	if maxPoints < 100 {
+		t.Errorf("ningún usuario llega a Colaborador: el máximo es %d puntos", maxPoints)
+	}
+	if minPoints > 9 {
+		t.Errorf("ningún autor queda en Novato: el mínimo es %d puntos", minPoints)
+	}
+}
+
 func TestSeedPointsConsistent(t *testing.T) {
 	gdb := dbtest.OpenTest(t)
 	if err := db.Seed(gdb); err != nil {

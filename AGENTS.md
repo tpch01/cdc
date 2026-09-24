@@ -15,6 +15,7 @@ Documentación de diseño y arquitectura en `docs/`.
 | `make build` | Genera CSS y compila `./cdc` |
 | `make run` | Build + sirve en :8080 |
 | `make dev` | Hot reload con air: recompila y reinicia `./cdc` al cambiar `.go`, templates, CSS o JS |
+| `make seed` | Reinicia `data/cdc.db` (con backup) para que el próximo `make dev`/`run` cargue el dataset demo |
 | `make test` | `go test ./...` |
 | `make test-race` | `go test -race ./...` |
 | `make vet` | `go vet ./...` |
