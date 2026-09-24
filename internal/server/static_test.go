@@ -63,6 +63,37 @@ func TestStaticHtmxErrorsJS(t *testing.T) {
 	}
 }
 
+// TestStaticPrefsCSS cuida el contrato entre las preferencias de presentación
+// y el CSS servido: la escala de texto y la densidad compacta tienen que
+// llegar a las grillas y los rails, no solo a los posts.
+func TestStaticPrefsCSS(t *testing.T) {
+	s, _ := newTestServer(t)
+	c, ts := newClient(t, s)
+	css := getBody(t, c, ts+"/static/css/style.css")
+
+	sinEspacios := strings.ReplaceAll(css, " ", "")
+	for _, want := range []string{
+		"--texto-escala:calc(12/13)",
+		"--texto-escala:calc(15/13)",
+		"--text-xs:calc(.75rem*var(--texto-escala))",
+	} {
+		if !strings.Contains(sinEspacios, want) {
+			t.Errorf("style.css debería contener %q", want)
+		}
+	}
+
+	sinComillas := strings.ReplaceAll(css, `"`, "")
+	for _, want := range []string{
+		"[data-densidad=compacta] .community-card",
+		"[data-densidad=compacta] .rank-row",
+		"[data-densidad=compacta] .catalog-grid",
+	} {
+		if !strings.Contains(sinComillas, want) {
+			t.Errorf("style.css debería contener %q", want)
+		}
+	}
+}
+
 func TestStaticUnknownFile(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)

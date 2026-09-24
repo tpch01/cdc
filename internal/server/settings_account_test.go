@@ -206,6 +206,50 @@ func TestSettingsPasswordChangeClosesOtherSessions(t *testing.T) {
 	}
 }
 
+func TestSettingsSessionsClose(t *testing.T) {
+	s, gdb := newTestServer(t)
+	a, ts := newClient(t, s)
+	b, _ := newClient(t, s)
+	u := models.User{Username: "temero", PasswordHash: mustHash(t, "clave12345"), CreatedAt: models.Now()}
+	if err := gdb.Create(&u).Error; err != nil {
+		t.Fatal(err)
+	}
+	token := loginAs(t, a, ts, "temero", "clave12345")
+	loginAs(t, b, ts, "temero", "clave12345")
+
+	res, err := a.PostForm(ts+"/settings/sesiones", url.Values{"csrf": {token}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusSeeOther {
+		t.Fatalf("cerrar las demás sesiones: status=%d", res.StatusCode)
+	}
+	if loc := res.Header.Get("Location"); loc != "/settings?tab=cuenta" {
+		t.Fatalf("debería volver a la tab de cuenta, Location=%q", loc)
+	}
+	var got models.User
+	if err := gdb.First(&got, u.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if got.SessionVersion != u.SessionVersion+1 {
+		t.Fatalf("la versión de sesión debería subir, es %d", got.SessionVersion)
+	}
+
+	// La sesión que apretó el botón sigue viva; la otra quedó cerrada.
+	html := getBody(t, a, ts+"/settings?tab=cuenta")
+	if !strings.Contains(html, "cerrar las demás sesiones") {
+		t.Fatal("la sesión actual debería seguir viva")
+	}
+	html = getBody(t, b, ts+"/")
+	if strings.Contains(html, "mi perfil") {
+		t.Fatal("la otra sesión debería haber quedado cerrada")
+	}
+	if !strings.Contains(html, "únete a cdc") {
+		t.Fatal("la sesión invalidada debería verse como anónima")
+	}
+}
+
 func TestSettingsPasswordWrongCurrent(t *testing.T) {
 	s, gdb := newTestServer(t)
 	c, ts := newClient(t, s)
@@ -400,7 +444,7 @@ func TestSettingsExport(t *testing.T) {
 func TestSettingsAccountRequiresLogin(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
-	for _, path := range []string{"/settings/perfil", "/settings/password", "/settings/cuenta"} {
+	for _, path := range []string{"/settings/perfil", "/settings/password", "/settings/sesiones", "/settings/cuenta"} {
 		res, err := c.PostForm(ts+path, withCSRF(t, c, ts, nil))
 		if err != nil {
 			t.Fatal(err)
@@ -432,7 +476,7 @@ func TestSettingsAccountCSRF(t *testing.T) {
 	}
 	loginAs(t, c, ts, "temero", "clave12345")
 
-	for _, path := range []string{"/settings/perfil", "/settings/password", "/settings/cuenta"} {
+	for _, path := range []string{"/settings/perfil", "/settings/password", "/settings/sesiones", "/settings/cuenta"} {
 		res, err := c.PostForm(ts+path, url.Values{"csrf": {"invalido"}})
 		if err != nil {
 			t.Fatal(err)
