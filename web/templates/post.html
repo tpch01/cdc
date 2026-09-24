@@ -8,7 +8,7 @@
       {{if .Post.CommunitySlug}}<a href="/c/{{.Post.CommunitySlug}}" class="post-community">#{{.Post.CommunityName}}</a>{{end}}
       <div class="meta">
         <span class="{{rankClass .Post.AuthorPoints}} font-bold">{{.Post.AuthorUsername}}</span>
-        · {{absTime .Post.CreatedAt}}{{if .Post.EditedAt}} · editado {{relTime .Post.EditedAt}}{{end}} · No.{{.Post.ID}}
+        · <time title="{{absTime .Post.CreatedAt}}">{{relTime .Post.CreatedAt}}</time>{{if .Post.EditedAt}} · editado {{relTime .Post.EditedAt}}{{end}} · No.{{.Post.ID}}
       </div>
     </div>
   </div>

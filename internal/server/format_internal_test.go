@@ -197,9 +197,12 @@ func TestRelTime(t *testing.T) {
 		want string
 	}{
 		{"ahora", now.Add(-30 * time.Second).Unix(), "ahora"},
-		{"minutos", now.Add(-5 * time.Minute).Unix(), "hace 5 min"},
-		{"horas", now.Add(-3 * time.Hour).Unix(), "hace 3 h"},
-		{"días", now.Add(-2 * 24 * time.Hour).Unix(), "hace 2 d"},
+		{"un minuto", now.Add(-time.Minute).Unix(), "hace un minuto"},
+		{"minutos", now.Add(-5 * time.Minute).Unix(), "hace 5 minutos"},
+		{"una hora", now.Add(-time.Hour).Unix(), "hace una hora"},
+		{"horas", now.Add(-3 * time.Hour).Unix(), "hace 3 horas"},
+		{"un día", now.Add(-24 * time.Hour).Unix(), "hace un día"},
+		{"días", now.Add(-2 * 24 * time.Hour).Unix(), "hace 2 días"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.desc, func(t *testing.T) {
