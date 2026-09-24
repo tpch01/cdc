@@ -62,7 +62,7 @@ endif
 
 AIR_URL := https://github.com/air-verse/air/releases/download/v$(AIR_VERSION)/$(AIR_ASSET)
 
-.PHONY: all css build run dev test test-race vet fmt tidy clean verify hooks
+.PHONY: all css build run dev seed test test-race vet fmt tidy clean verify hooks
 
 all: build
 
@@ -102,6 +102,14 @@ tools/air:
 
 dev: tools/air
 	CDC_DEV=1 ./$(AIR_BIN)
+
+# Reinicia la base local (con backup) para que el próximo make dev/run cargue
+# el dataset demo de seed_data.go.
+seed:
+	@ts=$$(date +%Y%m%d-%H%M%S); \
+	if [ -f data/cdc.db ]; then mv data/cdc.db "data/cdc.db.bak-$$ts"; echo "backup: data/cdc.db.bak-$$ts"; fi; \
+	rm -f data/cdc.db-wal data/cdc.db-shm; \
+	echo "base reiniciada: el próximo make dev/run la siembra con el dataset demo"
 
 test:
 	$(GO) test ./...
