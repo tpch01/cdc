@@ -167,9 +167,10 @@ func (s *Server) renderPost(w http.ResponseWriter, r *http.Request, id uint, dra
 		s.serverError(w, r, err)
 		return
 	}
-	// El post visitado se recuerda solo en el alta normal: un 422 no es una
-	// visita nueva.
-	if status == http.StatusOK {
+	// El post visitado se recuerda solo en el alta normal (un 422 no es una
+	// visita nueva) y solo con el historial activado: apagado no se registra
+	// nada, no es solo ocultarlo (ADR-35).
+	if status == http.StatusOK && data.Prefs.Historial {
 		s.pushRecent(w, r, id)
 	}
 	s.render(w, r, "post", data, status)

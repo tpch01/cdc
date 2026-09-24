@@ -275,6 +275,11 @@ func (s *Server) handleSettingsSave(w http.ResponseWriter, r *http.Request) {
 		}
 		s.setPrefCookie(w, r, p.cookie, formChoice(r, p.field, p.def, p.valid...))
 	}
+	// Apagar el historial además lo borra: la preferencia es "no guardar", no
+	// solo "no mostrar" (ADR-35).
+	if _, ok := r.PostForm["historial"]; ok && formChoice(r, "historial", prefSi, prefSi, prefNo) == prefNo {
+		s.clearRecentCookie(w, r)
+	}
 	tab := r.URL.Query().Get("tab")
 	if !isSettingsTab(tab) {
 		tab = settingsTabApariencia
@@ -284,6 +289,12 @@ func (s *Server) handleSettingsSave(w http.ResponseWriter, r *http.Request) {
 
 // handleSettingsHistoryClear borra la cookie de últimos visitados.
 func (s *Server) handleSettingsHistoryClear(w http.ResponseWriter, r *http.Request) {
+	s.clearRecentCookie(w, r)
+	http.Redirect(w, r, "/settings?tab="+settingsTabLectura, http.StatusSeeOther)
+}
+
+// clearRecentCookie borra la cookie de últimos visitados.
+func (s *Server) clearRecentCookie(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     recentCookie,
 		Value:    "",
@@ -293,7 +304,6 @@ func (s *Server) handleSettingsHistoryClear(w http.ResponseWriter, r *http.Reque
 		Secure:   s.isHTTPS(r),
 		MaxAge:   -1,
 	})
-	http.Redirect(w, r, "/settings?tab="+settingsTabLectura, http.StatusSeeOther)
 }
 
 // formChoice valida el campo del formulario contra la allowlist: un valor

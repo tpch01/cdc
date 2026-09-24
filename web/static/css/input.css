@@ -19,6 +19,13 @@
   --color-white: #FFFFFF; /* superficie de tarjetas; los temas oscuros la sobreescriben */
   --font-sans: Verdana, Geneva, Tahoma, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Escala del tamaño de texto: la preferencia de fuente mueve el tipo (cuerpo
+     y utilidades rem) sin hacer zoom al layout, que sigue en rem fijo. */
+  --texto-escala: 1;
+  --text-xs: calc(0.75rem * var(--texto-escala));
+  --text-sm: calc(0.875rem * var(--texto-escala));
+  --text-base: calc(1rem * var(--texto-escala));
+  --text-lg: calc(1.125rem * var(--texto-escala));
 }
 
 @layer base {
@@ -28,7 +35,7 @@
   body {
     @apply flex min-h-screen flex-col bg-fondo text-tinta font-sans;
     min-height: 100dvh;
-    font-size: 13px;
+    font-size: calc(13px * var(--texto-escala));
     line-height: 1.35;
   }
   a {
@@ -174,7 +181,8 @@
     @apply bg-titulo text-fondo;
   }
   .link-btn {
-    @apply cursor-pointer border-0 bg-transparent p-0 font-mono text-xs text-link underline;
+    @apply cursor-pointer border-0 bg-transparent p-0 font-mono text-xs text-link;
+    text-decoration-line: var(--link-deco, underline);
   }
   .link-btn:hover {
     color: var(--color-link-hover);
@@ -705,27 +713,40 @@
 /* Preferencias de presentación y lectura (ADR-27): el servidor las baja a
    atributos data-* en <html> desde las cookies. Estas reglas van sin capa
    para ganarle a las utilidades de Tailwind; los componentes con estilo
-   propio (.btn, .link-btn, .no-underline) conservan su decoración. */
+   propio (.btn, .tag, .no-underline) conservan su decoración. */
 [data-links="no"] {
   --link-deco: none;
 }
 [data-ancho="fluido"] .contenedor {
   max-width: none;
 }
-[data-fuente="12"] body {
-  font-size: 12px;
+/* La fuente mueve la escala del tipo (body y utilidades rem), no el layout. */
+[data-fuente="12"] {
+  --texto-escala: calc(12 / 13);
 }
-[data-fuente="15"] body {
-  font-size: 15px;
+[data-fuente="15"] {
+  --texto-escala: calc(15 / 13);
 }
+/* Densidad compacta: contenido, grillas y rails; la navegación (page-head,
+   tabs, pager) y los controles (.btn) quedan cómodos a propósito. */
 [data-densidad="compacta"] .post,
-[data-densidad="compacta"] .comment {
+[data-densidad="compacta"] .comment,
+[data-densidad="compacta"] .community-card,
+[data-densidad="compacta"] .sidebar-card {
   padding: 0.25rem;
 }
 [data-densidad="compacta"] .row,
 [data-densidad="compacta"] .community-post {
   padding-top: 0.25rem;
   padding-bottom: 0.25rem;
+}
+[data-densidad="compacta"] .rank-row {
+  padding-top: 0.125rem;
+  padding-bottom: 0.125rem;
+}
+[data-densidad="compacta"] .catalog-grid,
+[data-densidad="compacta"] .community-grid {
+  gap: 0.5rem;
 }
 [data-imagenes="no"] .thumb {
   display: none;
