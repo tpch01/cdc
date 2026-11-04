@@ -157,12 +157,33 @@ func TestSettingsShowsAllPalettes(t *testing.T) {
 	// Cada tema se muestra con su nombre y una línea de concepto.
 	for _, want := range []string{
 		"el clásico crema de 4chan",
-		"fósforo verde, todo mono",
-		"papel sepia con serifas",
+		"vidrio, cielo y brillos de los 2000",
+		"metal pulido, biseles y filos plateados",
+		"mac os x: escritorio azul, pinstripes y gel",
+		"panther y leopard: aluminio cepillado y brillo",
+		"luna: barra azul, crema y controles beige",
+		"vista y 7: vidrio, aurora verde y brillo",
+		"escritorio teal y biseles",
 	} {
 		if !strings.Contains(html, want) {
 			t.Fatalf("la página de settings debería describir el tema: %q", want)
 		}
+	}
+}
+
+// TestSettingsGroupsPalettes cuida que el catálogo crecido siga agrupado por
+// familia en el formulario.
+func TestSettingsGroupsPalettes(t *testing.T) {
+	s, _ := newTestServer(t)
+	c, ts := newClient(t, s)
+	html := getBody(t, c, ts+"/settings")
+	for _, label := range []string{"base", "imageboards", "sistemas", "2000s"} {
+		if !strings.Contains(html, ">"+label+"</p>") {
+			t.Errorf("el formulario debería mostrar la familia %q", label)
+		}
+	}
+	if got := len(paletteIDsFromPage(t, html)); got < 11 {
+		t.Fatalf("el catálogo agrupado debería listar al menos 11 temas, lista %d", got)
 	}
 }
 
@@ -187,11 +208,162 @@ func TestPalettesHaveCSS(t *testing.T) {
 			}
 		}
 	}
-	// Los temas de color retirados no vuelven por la puerta de atrás.
-	for _, viejo := range []string{"verde", "morado", "rojo", "rosa", "gris", "cafe", "naranja"} {
+	// Los temas retirados no vuelven por la puerta de atrás.
+	for _, viejo := range []string{
+		"verde", "morado", "rojo", "rosa", "gris", "cafe", "naranja",
+		"tomorrow", "photon", "terminal", "pergamino", "vino",
+	} {
 		if strings.Contains(css, ".tema-"+viejo+"{") {
 			t.Fatalf("el CSS no debería conservar el tema viejo %s", viejo)
 		}
+	}
+}
+
+// TestThemeSkinsHaveCSS cuida las pieles decorativas: además de los tokens,
+// sistemas y 2000s visten los componentes con variables propias, en claro y
+// oscuro. Las reglas van scopeadas para no tocar al resto del catálogo.
+func TestThemeSkinsHaveCSS(t *testing.T) {
+	s, _ := newTestServer(t)
+	c, ts := newClient(t, s)
+	css := strings.ReplaceAll(getBody(t, c, ts+"/static/css/style.css"), " ", "")
+
+	for _, want := range []string{
+		"--frutiger-panel:",
+		"--frutiger-campo:",
+		"--frutiger-activo:",
+		".tema-frutiger body",
+		".tema-frutiger.dark body",
+		"--cromo-metal:",
+		"--cromo-activo:",
+		"--cromo-logo:",
+		".tema-cromo body",
+		".tema-cromo.dark body",
+		"--aqua-panel:",
+		"--aqua-activo:",
+		"--aqua-boton:",
+		".tema-aqua body",
+		".tema-aqua.dark body",
+		"--alu-panel:",
+		"--alu-activo:",
+		"--alu-barra:",
+		".tema-aluminio body",
+		".tema-aluminio.dark body",
+		"--luna-barra:",
+		"--luna-activo:",
+		"--luna-verde:",
+		"--luna-verde-primario:",
+		".tema-luna body",
+		".tema-luna.dark body",
+		"--vista-panel:",
+		"--vista-activo:",
+		".tema-aero body",
+		".tema-aero.dark body",
+		"--noventa-brillo:",
+		".tema-noventa body",
+		".tema-noventa.dark body",
+		".muestra.tema-frutiger",
+		".muestra.tema-cromo",
+		".muestra.tema-aqua",
+		".muestra.tema-luna",
+		".muestra.tema-aero",
+		".muestra.tema-noventa",
+		"--select-arrow:",
+		"background-image:var(--select-arrow)",
+		"--aqua-campo:",
+		"--aqua-luces:",
+		".tema-aqua .page-head-bar:before",
+		".tema-aqua .kind-radio",
+		"--alu-campo:",
+		"--alu-luces:",
+		".tema-aluminio .page-head-bar:before",
+		".tema-aluminio .sidebar-card",
+		".tema-aluminio .kind-radio",
+		"--luna-campo:",
+		"--luna-ventana:",
+		".tema-luna .page-head-bar:after",
+		".tema-luna .site-header .logo",
+		".tema-luna .sidebar-card",
+		".tema-luna .kind-radio",
+		".tema-luna.dark .tab-active",
+		"--vista-campo:",
+		"--vista-ventana:",
+		".tema-aero .page-head-bar:after",
+		".tema-aero .kind-radio",
+		"--noventa-campo:",
+		".tema-noventa .page-head-bar:after",
+		".tema-noventa .kind-radio",
+		".tema-noventa :focus-visible",
+	} {
+		if !strings.Contains(css, strings.ReplaceAll(want, " ", "")) {
+			t.Errorf("style.css debería contener %q", want)
+		}
+	}
+}
+
+// TestSkinThemesDarkMode cuida la paridad del modo oscuro: cada piel redefine
+// en su bloque .dark las variables que visten el chrome y los campos, para que
+// no queden superficies claras sobre fondo oscuro.
+func TestSkinThemesDarkMode(t *testing.T) {
+	s, _ := newTestServer(t)
+	c, ts := newClient(t, s)
+	css := strings.ReplaceAll(getBody(t, c, ts+"/static/css/style.css"), " ", "")
+
+	checks := map[string][]string{
+		".tema-frutiger.dark": {
+			"--frutiger-campo:", "--frutiger-panel:", "--frutiger-borde:",
+		},
+		".tema-aqua.dark": {
+			"--aqua-panel:", "--aqua-barra:", "--aqua-titulo:", "--aqua-titulo-borde:",
+			"--aqua-campo:", "--aqua-boton-activo:", "--aqua-activo-hover:",
+			"--aqua-brillo-boton-activo:",
+		},
+		".tema-aluminio.dark": {
+			"--alu-panel:", "--alu-barra:", "--alu-titulo-texto:", "--alu-titulo-borde:",
+			"--alu-campo:", "--alu-boton-activo:", "--alu-activo-hover:",
+			"--alu-brillo-boton-activo:",
+		},
+		".tema-luna.dark": {
+			"--luna-campo:", "--luna-titulo-borde:",
+			"--luna-boton-activo:", "--luna-brillo-activo:", "--luna-ventana:",
+		},
+		".tema-aero.dark": {
+			"--vista-campo:", "--vista-titulo-borde:", "--vista-activo-hover:",
+			"--vista-boton-activo:", "--vista-brillo-activo:", "--vista-ventana:",
+		},
+		".tema-noventa.dark": {
+			"--noventa-campo:",
+		},
+	}
+	for selector, vars := range checks {
+		block := cssBlock(css, selector)
+		if block == "" {
+			t.Fatalf("no se encontró el bloque %s en style.css", selector)
+		}
+		for _, v := range vars {
+			if !strings.Contains(block, v) {
+				t.Errorf("%s debería definir %s", selector, v)
+			}
+		}
+	}
+}
+
+// cssBlock concatena las declaraciones de todos los bloques selector{...} del
+// CSS minificado: un tema puede repartir sus variables en más de un bloque.
+func cssBlock(css, selector string) string {
+	var out strings.Builder
+	rest := css
+	for {
+		start := strings.Index(rest, selector+"{")
+		if start < 0 {
+			return out.String()
+		}
+		body := rest[start+len(selector)+1:]
+		end := strings.Index(body, "}")
+		if end < 0 {
+			return out.String()
+		}
+		out.WriteString(body[:end])
+		rest = body[end+1:]
 	}
 }
 
@@ -200,13 +372,15 @@ func TestPalettesHaveCSS(t *testing.T) {
 func TestSettingsRemovedPaletteFallsBack(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
-	res, err := c.PostForm(ts+"/settings", withCSRF(t, c, ts, map[string][]string{"tema": {"cafe"}}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	res.Body.Close()
-	if got := cookieValue(res, "cdc_tema"); got != "azul" {
-		t.Fatalf("un tema retirado debería caer a azul, es %q", got)
+	for _, viejo := range []string{"cafe", "tomorrow", "photon", "terminal", "pergamino", "vino"} {
+		res, err := c.PostForm(ts+"/settings", withCSRF(t, c, ts, map[string][]string{"tema": {viejo}}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if got := cookieValue(res, "cdc_tema"); got != "azul" {
+			t.Fatalf("el tema retirado %s debería caer a azul, es %q", viejo, got)
+		}
 	}
 }
 
@@ -214,7 +388,7 @@ func TestSettingsOnlyPaletteWithoutMode(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
 	res, err := c.PostForm(ts+"/settings", withCSRF(t, c, ts, map[string][]string{
-		"tema": {"vino"},
+		"tema": {"aero"},
 	}))
 	if err != nil {
 		t.Fatal(err)
@@ -224,8 +398,8 @@ func TestSettingsOnlyPaletteWithoutMode(t *testing.T) {
 	for _, ck := range res.Cookies() {
 		cookies[ck.Name] = ck.Value
 	}
-	if cookies["cdc_tema"] != "vino" {
-		t.Fatalf("la cookie de tema debería ser vino, es %q", cookies["cdc_tema"])
+	if cookies["cdc_tema"] != "aero" {
+		t.Fatalf("la cookie de tema debería ser aero, es %q", cookies["cdc_tema"])
 	}
 	// Lo que no viaja en el POST no se toca: el modo sigue en su default.
 	if got := cookies["cdc_theme"]; got != "" {
@@ -245,7 +419,7 @@ func TestSettingsLoggedInSave(t *testing.T) {
 
 	res, err := c.PostForm(ts+"/settings", map[string][]string{
 		"theme": {"oscuro"},
-		"tema":  {"tomorrow"},
+		"tema":  {"luna"},
 		"csrf":  {token},
 	})
 	if err != nil {
@@ -255,8 +429,8 @@ func TestSettingsLoggedInSave(t *testing.T) {
 	if res.StatusCode != stdhttp.StatusSeeOther {
 		t.Fatalf("guardar logueado: status=%d", res.StatusCode)
 	}
-	if got := cookieValue(res, "cdc_tema"); got != "tomorrow" {
-		t.Fatalf("la cookie de tema debería ser tomorrow, es %q", got)
+	if got := cookieValue(res, "cdc_tema"); got != "luna" {
+		t.Fatalf("la cookie de tema debería ser luna, es %q", got)
 	}
 
 	res, err = c.PostForm(ts+"/settings", map[string][]string{
@@ -281,7 +455,7 @@ func TestSettingsCookieFlags(t *testing.T) {
 	c, ts := newClient(t, s)
 	res, err := c.PostForm(ts+"/settings", withCSRF(t, c, ts, map[string][]string{
 		"theme": {"claro"},
-		"tema":  {"pergamino"},
+		"tema":  {"noventa"},
 	}))
 	if err != nil {
 		t.Fatal(err)

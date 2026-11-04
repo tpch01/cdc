@@ -19,6 +19,9 @@
   --color-white: #FFFFFF; /* superficie de tarjetas; los temas oscuros la sobreescriben */
   --font-sans: Verdana, Geneva, Tahoma, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* La flecha del select se pinta con el acento de cada tema (los temas de
+     sistemas la redefinen en su bloque). */
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%232563EB' stroke-width='2'/%3E%3C/svg%3E");
   /* Escala del tamaño de texto: la preferencia de fuente mueve el tipo (cuerpo
      y utilidades rem) sin hacer zoom al layout, que sigue en rem fijo. */
   --texto-escala: 1;
@@ -142,7 +145,7 @@
   }
   .select {
     @apply w-full appearance-none border border-borde bg-white px-1.5 py-1 pr-6 font-mono text-xs text-tinta;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%232563EB' stroke-width='2'/%3E%3C/svg%3E");
+    background-image: var(--select-arrow);
     background-repeat: no-repeat;
     background-position: right 0.4rem center;
     background-size: 0.65rem;
@@ -435,57 +438,6 @@
   --color-tinta: #000000;
 }
 
-.tema-tomorrow {
-  color-scheme: light;
-  --color-fondo: #FFFFFF;
-  --color-bloque: #EFEFEF;
-  --color-bloque-hover: #E0E0E0;
-  --color-borde: #D6D6D6;
-  --color-titulo: #4271AE;
-  --color-link: #4271AE;
-  --color-link-hover: #8959A8;
-  --color-visitado: #8959A8;
-  --color-nombre: #556B00;
-  --color-greentext: #718C00;
-  --color-alerta: #C82829;
-  --color-exito: #718C00;
-  --color-tinta: #4D4D4C;
-}
-
-.tema-photon {
-  color-scheme: light;
-  --color-fondo: #FAFAFA;
-  --color-bloque: #FFFFFF;
-  --color-bloque-hover: #F0F0F0;
-  --color-borde: #DDDDDD;
-  --color-titulo: #444444;
-  --color-link: #0B6E99;
-  --color-link-hover: #075E85;
-  --color-visitado: #6B4E9B;
-  --color-nombre: #3E6B1F;
-  --color-greentext: #6B7A00;
-  --color-alerta: #B3261E;
-  --color-exito: #3E6B1F;
-  --color-tinta: #2B2B2B;
-}
-
-.tema-terminal {
-  color-scheme: light;
-  --color-fondo: #F2F4EC;
-  --color-bloque: #E6EBDD;
-  --color-bloque-hover: #DCE3D0;
-  --color-borde: #B8C4A8;
-  --color-titulo: #005F20;
-  --color-link: #006B2E;
-  --color-link-hover: #00511F;
-  --color-visitado: #4A5D23;
-  --color-nombre: #006B2E;
-  --color-greentext: #4F7A00;
-  --color-alerta: #B00020;
-  --color-exito: #006B2E;
-  --color-tinta: #10240F;
-}
-
 .tema-futaba {
   color-scheme: light;
   --color-fondo: #FFF0F5;
@@ -503,38 +455,138 @@
   --color-tinta: #000000;
 }
 
-.tema-pergamino {
+/* Frutiger aero: cielo, vidrio y superficies lustradas. La piel (degradados y
+   brillos) vive en el bloque "Pieles de tema" al final del archivo. */
+.tema-frutiger {
   color-scheme: light;
-  --color-fondo: #F4ECD8;
-  --color-bloque: #E9DEC0;
-  --color-bloque-hover: #DFD1AC;
-  --color-borde: #C4B48C;
-  --color-titulo: #5B3A1E;
-  --color-link: #7B3F00;
-  --color-link-hover: #5C2E00;
-  --color-visitado: #6B4E71;
-  --color-nombre: #3E5C2F;
-  --color-greentext: #6B7A1F;
-  --color-alerta: #9B1C1C;
-  --color-exito: #3E5C2F;
-  --color-tinta: #2B2118;
+  --color-fondo: #E3F4FD;
+  --color-bloque: #F8FDFF;
+  --color-bloque-hover: #DDF1FC;
+  --color-borde: #A9D8EC;
+  --color-titulo: #12658F;
+  --color-link: #0B6C99;
+  --color-link-hover: #0A5578;
+  --color-visitado: #6B4FA8;
+  --color-nombre: #177347;
+  --color-greentext: #5C7A12;
+  --color-alerta: #B3261E;
+  --color-exito: #177347;
+  --color-tinta: #12394B;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2312658F' stroke-width='2'/%3E%3C/svg%3E");
 }
 
-.tema-vino {
+/* Cromo y2k: plata pulida, azul eléctrico y violeta de fin de milenio. */
+.tema-cromo {
   color-scheme: light;
-  --color-fondo: #FBF2EE;
-  --color-bloque: #F0D9D2;
-  --color-bloque-hover: #E7C7BE;
-  --color-borde: #C99A8C;
-  --color-titulo: #6E1423;
-  --color-link: #8C2F39;
-  --color-link-hover: #6E1423;
-  --color-visitado: #5C3A6E;
-  --color-nombre: #3E5C2F;
-  --color-greentext: #789922;
-  --color-alerta: #B00020;
-  --color-exito: #3E5C2F;
-  --color-tinta: #1F1214;
+  --color-fondo: #C9CFD9;
+  --color-bloque: #E9ECF2;
+  --color-bloque-hover: #F5F7FA;
+  --color-borde: #7C8698;
+  --color-titulo: #1E2A6E;
+  --color-link: #0B4FC2;
+  --color-link-hover: #8A1FB8;
+  --color-visitado: #6B2FA0;
+  --color-nombre: #0B6B4F;
+  --color-greentext: #4E6B00;
+  --color-alerta: #B3121F;
+  --color-exito: #0B6B4F;
+  --color-tinta: #131722;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231E2A6E' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+/* Aqua: mac os x 10, pinstripes, gel y ventanas blancas. */
+.tema-aqua {
+  color-scheme: light;
+  --color-fondo: #B9D7EE;
+  --color-bloque: #FFFFFF;
+  --color-bloque-hover: #EDF5FC;
+  --color-borde: #A3B8CC;
+  --color-titulo: #0B4F8A;
+  --color-link: #003F7F;
+  --color-link-hover: #002B5C;
+  --color-visitado: #5B3A8E;
+  --color-nombre: #007A3D;
+  --color-greentext: #5C7A12;
+  --color-alerta: #C62828;
+  --color-exito: #007A3D;
+  --color-tinta: #1A1A1A;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230B4F8A' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+/* Aluminio: panther y leopard, metal cepillado y controles graphite. */
+.tema-aluminio {
+  color-scheme: light;
+  --color-fondo: #C9CED4;
+  --color-bloque: #ECEDEF;
+  --color-bloque-hover: #F7F8F9;
+  --color-borde: #9A9EA3;
+  --color-titulo: #2C2C2E;
+  --color-link: #0B3A66;
+  --color-link-hover: #062A4C;
+  --color-visitado: #5B3A8E;
+  --color-nombre: #2E6B3E;
+  --color-greentext: #6B7A00;
+  --color-alerta: #B3261E;
+  --color-exito: #2E6B3E;
+  --color-tinta: #1C1C1E;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%232C2C2E' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+/* Luna: windows xp, azul de la barra de título, beige de los controles. */
+.tema-luna {
+  color-scheme: light;
+  --color-fondo: #ECE9D8;
+  --color-bloque: #FFFFFF;
+  --color-bloque-hover: #F7F4E8;
+  --color-borde: #7F9DB9;
+  --color-titulo: #003C8F;
+  --color-link: #0033CC;
+  --color-link-hover: #001F7A;
+  --color-visitado: #800080;
+  --color-nombre: #006600;
+  --color-greentext: #808000;
+  --color-alerta: #C00000;
+  --color-exito: #008000;
+  --color-tinta: #000000;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23003C8F' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+/* Aero: vista y 7, vidrio, aurora y brillo azul. */
+.tema-aero {
+  color-scheme: light;
+  --color-fondo: #CFE6F5;
+  --color-bloque: #F7FBFE;
+  --color-bloque-hover: #E8F3FC;
+  --color-borde: #9CC6E2;
+  --color-titulo: #0B4F7A;
+  --color-link: #005A9E;
+  --color-link-hover: #00406F;
+  --color-visitado: #6B4FA8;
+  --color-nombre: #107C41;
+  --color-greentext: #5C7A12;
+  --color-alerta: #C42B1C;
+  --color-exito: #107C41;
+  --color-tinta: #102A3C;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230B4F7A' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+/* Windows 9x: gris de ventana, biseles duros y barra azul marino. */
+.tema-noventa {
+  color-scheme: light;
+  --color-fondo: #C0C0C0;
+  --color-bloque: #C0C0C0;
+  --color-bloque-hover: #D4D0C8;
+  --color-borde: #808080;
+  --color-titulo: #000080;
+  --color-link: #0000EE;
+  --color-link-hover: #000080;
+  --color-visitado: #551A8B;
+  --color-nombre: #008000;
+  --color-greentext: #808000;
+  --color-alerta: #C00000;
+  --color-exito: #008000;
+  --color-tinta: #000000;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23000000' stroke-width='2'/%3E%3C/svg%3E");
 }
 
 /* Modo oscuro: se activa con la clase .dark en <html>. El bloque base
@@ -594,60 +646,6 @@
   --color-tinta: #E0E7FF;
 }
 
-.tema-tomorrow.dark {
-  color-scheme: dark;
-  --color-fondo: #1D1F21;
-  --color-bloque: #282A2E;
-  --color-bloque-hover: #373B41;
-  --color-borde: #373B41;
-  --color-titulo: #81A2BE;
-  --color-link: #81A2BE;
-  --color-link-hover: #B294BB;
-  --color-visitado: #B294BB;
-  --color-nombre: #B5BD68;
-  --color-greentext: #B5BD68;
-  --color-alerta: #CC6666;
-  --color-exito: #B5BD68;
-  --color-white: #222427;
-  --color-tinta: #C5C8C6;
-}
-
-.tema-photon.dark {
-  color-scheme: dark;
-  --color-fondo: #121212;
-  --color-bloque: #1E1E1E;
-  --color-bloque-hover: #2A2A2A;
-  --color-borde: #3A3A3A;
-  --color-titulo: #DADADA;
-  --color-link: #7AB8FF;
-  --color-link-hover: #A8CFFF;
-  --color-visitado: #C0A0E0;
-  --color-nombre: #8BC98B;
-  --color-greentext: #A3C46B;
-  --color-alerta: #FF7B72;
-  --color-exito: #8BC98B;
-  --color-white: #181818;
-  --color-tinta: #DDDDDD;
-}
-
-.tema-terminal.dark {
-  color-scheme: dark;
-  --color-fondo: #050805;
-  --color-bloque: #0C120C;
-  --color-bloque-hover: #142014;
-  --color-borde: #1F3A1F;
-  --color-titulo: #33FF66;
-  --color-link: #33FF66;
-  --color-link-hover: #7CFF9E;
-  --color-visitado: #66D9FF;
-  --color-nombre: #33FF66;
-  --color-greentext: #A3E635;
-  --color-alerta: #FF5555;
-  --color-exito: #33FF66;
-  --color-white: #0A0F0A;
-  --color-tinta: #C8FFC8;
-}
-
 .tema-futaba.dark {
   color-scheme: dark;
   --color-fondo: #241016;
@@ -666,50 +664,144 @@
   --color-tinta: #F7E4EA;
 }
 
-.tema-pergamino.dark {
+/* Frutiger aero de noche: agua profunda con brillos de superficie. */
+.tema-frutiger.dark {
   color-scheme: dark;
-  --color-fondo: #1E1811;
-  --color-bloque: #2A2219;
-  --color-bloque-hover: #362C20;
-  --color-borde: #4A3C2A;
-  --color-titulo: #E0B97D;
-  --color-link: #D9A566;
-  --color-link-hover: #E8BC82;
-  --color-visitado: #C9A0DC;
-  --color-nombre: #9CCB86;
-  --color-greentext: #B5C24E;
-  --color-alerta: #E57373;
-  --color-exito: #9CCB86;
-  --color-white: #241D14;
-  --color-tinta: #EDE0CC;
+  --color-fondo: #061A24;
+  --color-bloque: #0D2B39;
+  --color-bloque-hover: #124052;
+  --color-borde: #1C5A70;
+  --color-titulo: #7DE0FF;
+  --color-link: #7DE0FF;
+  --color-link-hover: #B3EDFF;
+  --color-visitado: #C4B5FD;
+  --color-nombre: #6EE7A8;
+  --color-greentext: #BEE86B;
+  --color-alerta: #FF8A80;
+  --color-exito: #6EE7A8;
+  --color-white: #0A2430;
+  --color-tinta: #DCF3FB;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%237DE0FF' stroke-width='2'/%3E%3C/svg%3E");
 }
 
-.tema-vino.dark {
+/* Cromo y2k de noche: gunmetal con cian y violeta de neón. */
+.tema-cromo.dark {
   color-scheme: dark;
-  --color-fondo: #1A0F11;
-  --color-bloque: #2A1519;
-  --color-bloque-hover: #361B21;
-  --color-borde: #55242C;
-  --color-titulo: #E8A0A8;
-  --color-link: #E08A94;
-  --color-link-hover: #F0B0B8;
+  --color-fondo: #08090D;
+  --color-bloque: #14171F;
+  --color-bloque-hover: #1D222C;
+  --color-borde: #3B4455;
+  --color-titulo: #9BE7FF;
+  --color-link: #7DD3FC;
+  --color-link-hover: #C4B5FD;
+  --color-visitado: #C4B5FD;
+  --color-nombre: #6EE7A8;
+  --color-greentext: #BEF264;
+  --color-alerta: #FF7B72;
+  --color-exito: #6EE7A8;
+  --color-white: #10131A;
+  --color-tinta: #E7ECF5;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%239BE7FF' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+/* Aqua de noche: el mismo escritorio azul, ahora de agua profunda. */
+.tema-aqua.dark {
+  color-scheme: dark;
+  --color-fondo: #0A1A2A;
+  --color-bloque: #12304A;
+  --color-bloque-hover: #1A4060;
+  --color-borde: #2A5A80;
+  --color-titulo: #8CC4F0;
+  --color-link: #7DB9F0;
+  --color-link-hover: #A9D3F7;
+  --color-visitado: #C4A5E8;
+  --color-nombre: #6FD69A;
+  --color-greentext: #B5C24E;
+  --color-alerta: #FF7B72;
+  --color-exito: #6FD69A;
+  --color-white: #0F2840;
+  --color-tinta: #E6F3FB;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%237DB9F0' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+/* Aluminio de noche: el mismo metal cepillado, en tono grafito azulado. */
+.tema-aluminio.dark {
+  color-scheme: dark;
+  --color-fondo: #12161B;
+  --color-bloque: #1E252C;
+  --color-bloque-hover: #28323B;
+  --color-borde: #46535F;
+  --color-titulo: #E6E7E9;
+  --color-link: #8CC4F0;
+  --color-link-hover: #B5D8F7;
+  --color-visitado: #C4A5E8;
+  --color-nombre: #7DD68C;
+  --color-greentext: #B5C24E;
+  --color-alerta: #FF7B72;
+  --color-exito: #7DD68C;
+  --color-white: #1A2026;
+  --color-tinta: #E6E7E9;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23E6E7E9' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+/* Luna de noche: Royale Noir, azul profundo y plata. */
+.tema-luna.dark {
+  color-scheme: dark;
+  --color-fondo: #14161C;
+  --color-bloque: #23262E;
+  --color-bloque-hover: #2E323C;
+  --color-borde: #4A4F5E;
+  --color-titulo: #8CB6FF;
+  --color-link: #8AB4F8;
+  --color-link-hover: #B4CEFF;
   --color-visitado: #C9A0DC;
-  --color-nombre: #9CCB86;
+  --color-nombre: #7DD68C;
   --color-greentext: #B5C24E;
   --color-alerta: #FF6B6B;
-  --color-exito: #9CCB86;
-  --color-white: #221114;
-  --color-tinta: #F3E0E0;
+  --color-exito: #7DD68C;
+  --color-white: #1D2027;
+  --color-tinta: #F0F2F7;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238AB4F8' stroke-width='2'/%3E%3C/svg%3E");
 }
 
-/* Tipografía por tema: el cuerpo usa var(--font-sans), así que alcanza con
-   redefinirla en el bloque del tema. */
-.tema-terminal {
-  --font-sans: var(--font-mono);
+/* Aero de noche: vidrio ahumado con aurora cian. */
+.tema-aero.dark {
+  color-scheme: dark;
+  --color-fondo: #071018;
+  --color-bloque: #0F2230;
+  --color-bloque-hover: #163247;
+  --color-borde: #2B5A78;
+  --color-titulo: #8FD8FF;
+  --color-link: #7DD3FC;
+  --color-link-hover: #B3E5FC;
+  --color-visitado: #C4B5FD;
+  --color-nombre: #6EE7A8;
+  --color-greentext: #BEE86B;
+  --color-alerta: #FF8A80;
+  --color-exito: #6EE7A8;
+  --color-white: #0B1B26;
+  --color-tinta: #DCEFFB;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%237DD3FC' stroke-width='2'/%3E%3C/svg%3E");
 }
 
-.tema-pergamino {
-  --font-sans: Georgia, "Times New Roman", serif;
+/* Windows 9x de noche: alto contraste, negro y gris. */
+.tema-noventa.dark {
+  color-scheme: dark;
+  --color-fondo: #000000;
+  --color-bloque: #101010;
+  --color-bloque-hover: #1E1E1E;
+  --color-borde: #404040;
+  --color-titulo: #8AB4F8;
+  --color-link: #6EA8FF;
+  --color-link-hover: #B4CEFF;
+  --color-visitado: #C9A0DC;
+  --color-nombre: #7DD68C;
+  --color-greentext: #B5C24E;
+  --color-alerta: #FF6B6B;
+  --color-exito: #7DD68C;
+  --color-white: #1A1A1A;
+  --color-tinta: #F0F0F0;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23F0F0F0' stroke-width='2'/%3E%3C/svg%3E");
 }
 
 .dark .field::placeholder {
@@ -768,4 +860,2000 @@
 }
 [data-rails="no"] .con-rail {
   display: block;
+}
+
+/* Pieles de tema (ADR-36): además de los tokens, un tema puede vestir los
+   componentes compartidos. Solo CSS: degradados, biseles y sombras, sin
+   imágenes ni requests. Las reglas van sin capa y scopeadas a .tema-{id};
+   las variables propias permiten que .tema-{id}.dark cambie la piel sin
+   repetir selectores. */
+
+/* --- frutiger aero: vidrio, cielo y brillos --- */
+.tema-frutiger {
+  accent-color: var(--color-titulo);
+  --frutiger-radio: 0.75rem;
+  --frutiger-borde: #A9D8EC;
+  --frutiger-campo: linear-gradient(180deg, #E7F4FB 0%, #FFFFFF 35%);
+  --frutiger-panel: linear-gradient(180deg, rgb(255 255 255 / 0.98) 0 2px, transparent 2px), linear-gradient(180deg, #FFFFFF 0%, #F4FBFF 52%, #DFF1FC 100%);
+  --frutiger-barra: linear-gradient(180deg, #FDFEFF 0%, #D8EFFB 44%, #B7E2F7 52%, #DDF3FD 100%);
+  --frutiger-boton: linear-gradient(180deg, #FFFFFF 0%, #EAF7FE 45%, #CBE9FA 55%, #E8F6FE 100%);
+  --frutiger-boton-hover: linear-gradient(180deg, #FFFFFF 0%, #DCF1FC 45%, #B3DCF4 55%, #DDF3FD 100%);
+  --frutiger-activo: linear-gradient(180deg, #8BDCF7 0%, #2E9ACD 48%, #1B7EAF 52%, #4FB5DF 100%);
+  --frutiger-brillo: 0 2px 7px rgb(18 101 143 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.95);
+  --frutiger-brillo-hover: 0 3px 12px rgb(18 101 143 / 0.24), inset 0 1px 0 #FFFFFF;
+  --frutiger-nav-hover: rgb(255 255 255 / 0.6);
+  --font-sans: "Segoe UI", Frutiger, "Helvetica Neue", Arial, sans-serif;
+}
+
+.tema-frutiger.dark {
+  --frutiger-borde: #1C5A70;
+  --frutiger-campo: linear-gradient(180deg, #0B2A38 0%, #12384A 35%, #0D2B39 100%);
+  --frutiger-panel: linear-gradient(180deg, rgb(255 255 255 / 0.08) 0 1px, transparent 1px), linear-gradient(180deg, #12384A 0%, #0D2B39 60%, #0A2330 100%);
+  --frutiger-barra: linear-gradient(180deg, #16495E 0%, #0F3444 44%, #0B2836 52%, #103646 100%);
+  --frutiger-boton: linear-gradient(180deg, #1A4C61 0%, #103646 48%, #0B2A38 55%, #164353 100%);
+  --frutiger-boton-hover: linear-gradient(180deg, #206079 0%, #164356 48%, #103544 55%, #1B4F63 100%);
+  --frutiger-activo: linear-gradient(180deg, #4FC7EC 0%, #1B7EAF 55%, #12658F 100%);
+  --frutiger-brillo: 0 2px 7px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.08);
+  --frutiger-brillo-hover: 0 3px 12px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.14);
+  --frutiger-nav-hover: rgb(125 224 255 / 0.14);
+}
+
+.tema-frutiger body {
+  background-color: #DFF2FC;
+  background-image:
+    radial-gradient(circle at 8% 12%, rgb(255 255 255 / 0.9) 0 10px, rgb(190 235 255 / 0.45) 11px 30px, transparent 31px),
+    radial-gradient(circle at 92% 8%, rgb(255 255 255 / 0.55) 0 6px, rgb(190 235 255 / 0.3) 7px 18px, transparent 19px),
+    radial-gradient(circle at 78% 78%, rgb(255 255 255 / 0.5) 0 8px, rgb(190 235 255 / 0.25) 9px 26px, transparent 27px),
+    radial-gradient(70rem 40rem at 50% -10%, rgb(255 255 255 / 0.95), transparent 70%),
+    linear-gradient(180deg, #EFFAFF 0%, #DFF2FC 45%, #CFEAF9 100%);
+  background-attachment: fixed;
+}
+
+.tema-frutiger.dark body {
+  background-color: #04141C;
+  background-image:
+    radial-gradient(circle at 8% 12%, rgb(125 224 255 / 0.18) 0 10px, transparent 32px),
+    radial-gradient(circle at 92% 8%, rgb(125 224 255 / 0.14) 0 6px, transparent 20px),
+    radial-gradient(circle at 78% 78%, rgb(125 224 255 / 0.1) 0 8px, transparent 28px),
+    linear-gradient(180deg, #08222E 0%, #04141C 55%, #020D13 100%);
+  background-attachment: fixed;
+}
+
+.tema-frutiger .site-header,
+.tema-frutiger .page-head-bar,
+.tema-frutiger footer {
+  background: var(--frutiger-barra);
+  border-color: var(--frutiger-borde);
+  box-shadow: var(--frutiger-brillo);
+}
+
+.tema-frutiger .page-head {
+  overflow: hidden;
+}
+
+.tema-frutiger .logo {
+  color: var(--color-titulo);
+  text-shadow: 0 1px 0 #FFFFFF, 0 2px 5px rgb(18 101 143 / 0.22);
+}
+
+.tema-frutiger .page-head-title {
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.85);
+}
+
+.tema-frutiger.dark .logo,
+.tema-frutiger.dark .page-head-title {
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.55);
+}
+
+.tema-frutiger .nav-link {
+  border-radius: 999px;
+}
+
+.tema-frutiger .nav-link:hover:not([aria-current="page"]) {
+  background: var(--frutiger-nav-hover);
+}
+
+.tema-frutiger .page-head,
+.tema-frutiger .post,
+.tema-frutiger .comment,
+.tema-frutiger .sidebar-card,
+.tema-frutiger .community-card,
+.tema-frutiger .catalog-item,
+.tema-frutiger .empty,
+.tema-frutiger .suggestions,
+.tema-frutiger .tabs {
+  border-color: var(--frutiger-borde);
+  border-radius: var(--frutiger-radio);
+  background: var(--frutiger-panel);
+  box-shadow: var(--frutiger-brillo);
+}
+
+.tema-frutiger .page-head .tabs {
+  border-radius: 0 0 var(--frutiger-radio) var(--frutiger-radio);
+}
+
+.tema-frutiger .tabs {
+  gap: 2px;
+  padding: 2px;
+}
+
+.tema-frutiger .tab {
+  border-radius: 999px;
+}
+
+.tema-frutiger .comment-depth-1,
+.tema-frutiger .comment-depth-3 {
+  background: var(--color-white);
+}
+
+.tema-frutiger .post-titlebar {
+  border-bottom-color: #12658F;
+  border-radius: var(--frutiger-radio) var(--frutiger-radio) 0 0;
+  background: linear-gradient(180deg, #8BDCF7 0%, #2E9ACD 48%, #1B7EAF 52%, #4FB5DF 100%);
+  color: #FFFFFF;
+  text-shadow: 0 1px 1px rgb(9 62 88 / 0.45);
+}
+
+.tema-frutiger .btn,
+.tema-frutiger .tag,
+.tema-frutiger .pager a,
+.tema-frutiger .pager span,
+.tema-frutiger .vote-btn,
+.tema-frutiger .icon-btn,
+.tema-frutiger .tab:not(.tab-active) {
+  border-color: var(--frutiger-borde);
+  border-radius: 999px;
+  background: var(--frutiger-boton);
+  box-shadow: var(--frutiger-brillo);
+}
+
+.tema-frutiger .btn:hover,
+.tema-frutiger .tag:hover,
+.tema-frutiger .vote-btn:not(:disabled):hover,
+.tema-frutiger .icon-btn:not(:disabled):hover,
+.tema-frutiger .tab:not(.tab-active):hover {
+  background: var(--frutiger-boton-hover);
+  box-shadow: var(--frutiger-brillo-hover);
+}
+
+.tema-frutiger .btn-primary:hover {
+  background: var(--frutiger-activo);
+  color: #FFFFFF;
+  text-shadow: 0 1px 1px rgb(9 62 88 / 0.45);
+}
+
+.tema-frutiger .tab-active,
+.tema-frutiger .tab-active:hover,
+.tema-frutiger .nav-link[aria-current="page"],
+.tema-frutiger .vote-btn-on,
+.tema-frutiger .icon-btn-on,
+.tema-frutiger .pager [aria-current="page"] {
+  background: var(--frutiger-activo);
+  color: #FFFFFF;
+  text-shadow: 0 1px 1px rgb(9 62 88 / 0.45);
+}
+
+.tema-frutiger .field,
+.tema-frutiger .select {
+  border-color: var(--frutiger-borde);
+  border-radius: 0.5rem;
+  background: var(--frutiger-campo);
+  box-shadow: inset 0 1px 3px rgb(18 101 143 / 0.16);
+}
+
+.tema-frutiger .row:hover,
+.tema-frutiger .community-post:hover,
+.tema-frutiger .community-card:hover,
+.tema-frutiger .catalog-item:hover {
+  background: var(--frutiger-boton-hover);
+}
+
+.tema-frutiger .thumb {
+  border-radius: 0.5rem;
+  border-color: var(--frutiger-borde);
+  box-shadow: 0 2px 5px rgb(18 101 143 / 0.18);
+}
+
+.tema-frutiger ::selection {
+  background: #BEE6F8;
+  color: #12394B;
+}
+
+/* --- cromo y2k: metal pulido, biseles y filos plateados --- */
+.tema-cromo {
+  accent-color: var(--color-titulo);
+  --cromo-radio: 0.125rem;
+  --cromo-borde: #5A6375;
+  --cromo-metal: linear-gradient(180deg, #FFFFFF 0%, #E8EBF0 10%, #AEB7C6 30%, #FDFDFE 48%, #7C8698 56%, #C9CFD9 78%, #F4F6F9 100%);
+  --cromo-panel: linear-gradient(180deg, rgb(255 255 255 / 0.9) 0 2px, transparent 2px), linear-gradient(180deg, #FDFDFE 0%, #E9ECF2 48%, #D5DAE3 52%, #E9ECF2 100%);
+  --cromo-barra: linear-gradient(180deg, #FFFFFF 0%, #DCE1E9 38%, #9AA4B4 52%, #EDF0F5 100%);
+  --cromo-activo: linear-gradient(180deg, #5A6B85 0%, #1E2A6E 45%, #0B1236 52%, #2B3A7A 100%);
+  --cromo-activo-texto: #F2FBFF;
+  --cromo-brillo: inset 1px 1px 0 #FFFFFF, inset -1px -1px 0 #6F7889, 0 2px 5px rgb(0 0 0 / 0.24);
+  --cromo-brillo-hover: inset 1px 1px 0 #FFFFFF, inset -1px -1px 0 #6F7889, 0 3px 10px rgb(0 0 0 / 0.3);
+  --cromo-logo: linear-gradient(180deg, #FFFFFF 0%, #7C8698 30%, #1E2A6E 48%, #FFFFFF 52%, #3B4455 72%, #AEB7C6 100%);
+  --cromo-sombra-texto: 0 1px 0 rgb(255 255 255 / 0.7);
+  --font-sans: "Trebuchet MS", "Segoe UI", Tahoma, sans-serif;
+}
+
+.tema-cromo.dark {
+  --cromo-borde: #3B4455;
+  --cromo-metal: linear-gradient(180deg, #3A4454 0%, #1B2029 32%, #55617A 50%, #10131A 58%, #2B3444 80%, #4A5568 100%);
+  --cromo-panel: linear-gradient(180deg, rgb(255 255 255 / 0.06) 0 1px, transparent 1px), linear-gradient(180deg, #1B2029 0%, #14171F 55%, #0F1218 100%);
+  --cromo-barra: linear-gradient(180deg, #2C3544 0%, #1A1F28 45%, #0D1016 100%);
+  --cromo-activo: linear-gradient(180deg, #4A6B8A 0%, #123B66 45%, #071A30 52%, #1E4B7A 100%);
+  --cromo-activo-texto: #9BE7FF;
+  --cromo-brillo: inset 1px 1px 0 rgb(255 255 255 / 0.1), inset -1px -1px 0 #05060A, 0 2px 6px rgb(0 0 0 / 0.55);
+  --cromo-brillo-hover: inset 1px 1px 0 rgb(255 255 255 / 0.16), inset -1px -1px 0 #05060A, 0 3px 12px rgb(0 0 0 / 0.65);
+  --cromo-logo: linear-gradient(180deg, #EAF7FF 0%, #7DD3FC 40%, #FFFFFF 52%, #3B82F6 64%, #0EA5E9 100%);
+  --cromo-sombra-texto: 0 1px 1px rgb(0 0 0 / 0.8);
+}
+
+.tema-cromo body {
+  background-color: #C9CFD9;
+  background-image:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.1) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #E2E6EC 0%, #C9CFD9 45%, #B4BCC9 100%);
+  background-attachment: fixed;
+}
+
+.tema-cromo.dark body {
+  background-color: #08090D;
+  background-image:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.03) 0 1px, transparent 1px 4px),
+    radial-gradient(60rem 30rem at 50% -15%, rgb(125 211 252 / 0.12), transparent 70%),
+    linear-gradient(180deg, #0E1118 0%, #08090D 55%, #05060A 100%);
+  background-attachment: fixed;
+}
+
+.tema-cromo .site-header,
+.tema-cromo .page-head-bar,
+.tema-cromo footer {
+  background: var(--cromo-barra);
+  border-color: var(--cromo-borde);
+  box-shadow: var(--cromo-brillo);
+}
+
+.tema-cromo .page-head {
+  overflow: hidden;
+}
+
+.tema-cromo .nav-link,
+.tema-cromo .btn,
+.tema-cromo .tab,
+.tema-cromo .pager {
+  letter-spacing: 0.04em;
+}
+
+/* En claro el logo usa bisel (el degradado a text-fill se lava sobre la barra
+   de metal); en oscuro el cian sí tiene contraste para el cromo gradient. */
+.tema-cromo .logo {
+  color: #1B2450;
+  -webkit-text-fill-color: #1B2450;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 0 #FFFFFF, 0 -1px 0 #6F7889, 0 2px 2px rgb(0 0 0 / 0.2);
+}
+
+.tema-cromo .logo > span {
+  -webkit-text-fill-color: var(--color-titulo);
+  color: var(--color-titulo);
+}
+
+.tema-cromo.dark .logo {
+  background-image: var(--cromo-logo);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.7)) drop-shadow(0 0 4px rgb(125 211 252 / 0.45));
+}
+
+.tema-cromo .page-head-title {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-shadow: var(--cromo-sombra-texto);
+}
+
+.tema-cromo .page-head,
+.tema-cromo .post,
+.tema-cromo .comment,
+.tema-cromo .sidebar-card,
+.tema-cromo .community-card,
+.tema-cromo .catalog-item,
+.tema-cromo .empty,
+.tema-cromo .suggestions,
+.tema-cromo .tabs {
+  border-color: var(--cromo-borde);
+  border-radius: var(--cromo-radio);
+  background: var(--cromo-panel);
+  box-shadow: var(--cromo-brillo);
+}
+
+.tema-cromo .page-head .tabs {
+  border-radius: 0 0 var(--cromo-radio) var(--cromo-radio);
+}
+
+.tema-cromo .comment-depth-1,
+.tema-cromo .comment-depth-3 {
+  background: var(--color-white);
+}
+
+.tema-cromo .post-titlebar {
+  border-bottom-color: #4E5668;
+  border-radius: var(--cromo-radio) var(--cromo-radio) 0 0;
+  background: var(--cromo-metal);
+  color: #131722;
+  letter-spacing: 0.08em;
+  text-shadow: var(--cromo-sombra-texto);
+  text-transform: uppercase;
+}
+
+.tema-cromo.dark .post-titlebar {
+  color: var(--color-tinta);
+}
+
+.tema-cromo .btn,
+.tema-cromo .tag,
+.tema-cromo .pager a,
+.tema-cromo .pager span,
+.tema-cromo .vote-btn,
+.tema-cromo .icon-btn,
+.tema-cromo .tab:not(.tab-active) {
+  border-color: var(--cromo-borde);
+  border-radius: var(--cromo-radio);
+  background: var(--cromo-metal);
+  box-shadow: var(--cromo-brillo);
+}
+
+.tema-cromo .btn:hover,
+.tema-cromo .tag:hover,
+.tema-cromo .vote-btn:not(:disabled):hover,
+.tema-cromo .icon-btn:not(:disabled):hover,
+.tema-cromo .tab:not(.tab-active):hover {
+  background: var(--cromo-barra);
+  box-shadow: var(--cromo-brillo-hover);
+}
+
+.tema-cromo .btn:active,
+.tema-cromo .vote-btn:not(:disabled):active,
+.tema-cromo .icon-btn:not(:disabled):active {
+  box-shadow: inset 1px 1px 2px rgb(0 0 0 / 0.35);
+  transform: translateY(1px);
+}
+
+.tema-cromo .btn-primary:hover {
+  background: var(--cromo-activo);
+  color: var(--cromo-activo-texto);
+  text-shadow: var(--cromo-sombra-texto);
+}
+
+.tema-cromo .tab-active,
+.tema-cromo .tab-active:hover,
+.tema-cromo .nav-link[aria-current="page"],
+.tema-cromo .vote-btn-on,
+.tema-cromo .icon-btn-on,
+.tema-cromo .pager [aria-current="page"] {
+  background: var(--cromo-activo);
+  color: var(--cromo-activo-texto);
+  text-shadow: var(--cromo-sombra-texto);
+}
+
+.tema-cromo .field,
+.tema-cromo .select {
+  border-color: var(--cromo-borde);
+  border-radius: var(--cromo-radio);
+  background: linear-gradient(180deg, #DDE2EA 0%, #F9FAFC 25%, #FFFFFF 100%);
+  box-shadow: inset 1px 1px 2px rgb(0 0 0 / 0.18), inset -1px -1px 0 #FFFFFF;
+}
+
+.tema-cromo.dark .field,
+.tema-cromo.dark .select {
+  background: linear-gradient(180deg, #0C0F15 0%, #161A22 35%, #1B2029 100%);
+  box-shadow: inset 1px 1px 3px rgb(0 0 0 / 0.6), inset -1px -1px 0 rgb(255 255 255 / 0.06);
+}
+
+.tema-cromo .row:hover,
+.tema-cromo .community-post:hover,
+.tema-cromo .community-card:hover,
+.tema-cromo .catalog-item:hover {
+  background: var(--cromo-barra);
+}
+
+.tema-cromo .thumb {
+  border-radius: var(--cromo-radio);
+  border-color: var(--cromo-borde);
+  box-shadow: var(--cromo-brillo);
+}
+
+.tema-cromo ::selection {
+  background: #9BE7FF;
+  color: #08090D;
+}
+
+/* --- aqua: mac os x, pinstripes y controles de gel --- */
+.tema-aqua {
+  accent-color: var(--color-titulo);
+  --aqua-radio: 0.5rem;
+  --aqua-borde: #A3B8CC;
+  --aqua-borde-boton: #3F6E96;
+  --aqua-panel: linear-gradient(180deg, rgb(255 255 255 / 0.98) 0 2px, transparent 2px), linear-gradient(180deg, #FFFFFF 0%, #FBFDFF 55%, #EDF6FD 100%);
+  --aqua-barra: repeating-linear-gradient(0deg, #FFFFFF 0 1px, #D8E6F2 1px 3px), linear-gradient(180deg, #FDFEFF 0%, #E7F0F8 46%, #D5E4F0 54%, #F3F8FC 100%);
+  --aqua-boton:
+    linear-gradient(180deg, rgb(255 255 255 / 0.98) 0%, rgb(255 255 255 / 0.7) 42%, rgb(255 255 255 / 0) 51%),
+    linear-gradient(180deg, #FFFFFF 0%, #F7F8F9 44%, #D8DDE2 52%, #F3F5F7 100%);
+  --aqua-boton-hover:
+    linear-gradient(180deg, rgb(255 255 255 / 0.98) 0%, rgb(255 255 255 / 0.75) 42%, rgb(255 255 255 / 0) 51%),
+    linear-gradient(180deg, #FFFFFF 0%, #EAF6FE 44%, #BFDDF2 52%, #E4F3FC 100%);
+  --aqua-boton-activo: linear-gradient(180deg, #D9EFFB 0%, #B9DFF5 48%, #8CC7E8 52%, #C9E8F7 100%);
+  --aqua-activo:
+    linear-gradient(180deg, rgb(255 255 255 / 0.82) 0%, rgb(255 255 255 / 0.32) 42%, rgb(255 255 255 / 0) 51%),
+    linear-gradient(180deg, #7FC8F0 0%, #2F8FD0 45%, #0B5E9E 65%, #4FA6D8 100%);
+  --aqua-activo-hover:
+    linear-gradient(180deg, rgb(255 255 255 / 0.9) 0%, rgb(255 255 255 / 0.38) 42%, rgb(255 255 255 / 0) 51%),
+    linear-gradient(180deg, #A6E0FF 0%, #4FAFE2 45%, #126FAF 65%, #6FBEEA 100%);
+  --aqua-titulo: linear-gradient(180deg, #8FD0F5 0%, #2F8FD0 48%, #0B62A8 52%, #4AA6DE 100%);
+  --aqua-titulo-borde: #0B4F8A;
+  --aqua-campo: linear-gradient(180deg, #E7F4FB 0%, #FFFFFF 35%);
+  --aqua-brillo: 0 2px 8px rgb(20 70 110 / 0.16), inset 0 1px 0 #FFFFFF;
+  --aqua-brillo-hover: 0 3px 12px rgb(20 70 110 / 0.24), inset 0 1px 0 #FFFFFF;
+  --aqua-brillo-boton: inset 0 0 0 1px rgb(255 255 255 / 0.55), inset 0 1px 0 #FFFFFF, inset 0 -1px 0 #FFFFFF, inset 0 3px 5px rgb(255 255 255 / 0.9), inset 0 -4px 6px rgb(150 205 240 / 0.55), 0 1px 2px rgb(0 0 0 / 0.22);
+  --aqua-brillo-boton-hover: inset 0 0 0 1px rgb(255 255 255 / 0.65), inset 0 1px 0 #FFFFFF, inset 0 -1px 0 #FFFFFF, inset 0 3px 6px rgb(255 255 255 / 0.95), inset 0 -4px 7px rgb(130 195 240 / 0.65), 0 2px 5px rgb(0 0 0 / 0.26);
+  --aqua-brillo-boton-activo: inset 0 2px 5px rgb(20 70 110 / 0.3), inset 0 -1px 0 #FFFFFF;
+  --aqua-nav-hover: rgb(255 255 255 / 0.65);
+  --aqua-luces:
+    radial-gradient(circle at 0.35rem 50%, #FF5F57 0.25rem, #D9443E 0.26rem 0.29rem, transparent 0.3rem),
+    radial-gradient(circle at 1.05rem 50%, #FEBC2E 0.25rem, #D89F1E 0.26rem 0.29rem, transparent 0.3rem),
+    radial-gradient(circle at 1.75rem 50%, #28C840 0.25rem, #1DA32E 0.26rem 0.29rem, transparent 0.3rem);
+  --font-sans: "Lucida Grande", "Lucida Sans Unicode", Helvetica, Arial, sans-serif;
+}
+
+.tema-aqua.dark {
+  --aqua-borde: #2A5A80;
+  --aqua-borde-boton: #4E7A9E;
+  --aqua-panel: linear-gradient(180deg, rgb(255 255 255 / 0.09) 0 1px, transparent 1px), linear-gradient(180deg, #163A56 0%, #102A40 60%, #0B1F31 100%);
+  --aqua-barra: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.04) 0 1px, transparent 1px 3px), linear-gradient(180deg, #245070 0%, #163A56 45%, #102A40 52%, #1B4564 100%);
+  --aqua-boton:
+    linear-gradient(180deg, rgb(255 255 255 / 0.28) 0%, rgb(255 255 255 / 0.12) 42%, transparent 51%),
+    linear-gradient(180deg, #245070 0%, #163A56 50%, #0F2A40 100%);
+  --aqua-boton-hover:
+    linear-gradient(180deg, rgb(255 255 255 / 0.32) 0%, rgb(255 255 255 / 0.15) 42%, transparent 51%),
+    linear-gradient(180deg, #2E6288 0%, #1B4564 50%, #12304A 100%);
+  --aqua-boton-activo: linear-gradient(180deg, #0F2A40 0%, #0B2134 50%, #081A29 100%);
+  --aqua-activo:
+    linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0.18) 42%, transparent 51%),
+    linear-gradient(180deg, #7DB9F0 0%, #2F7FC0 50%, #1B5E96 100%);
+  --aqua-activo-hover:
+    linear-gradient(180deg, rgb(255 255 255 / 0.6) 0%, rgb(255 255 255 / 0.22) 42%, transparent 51%),
+    linear-gradient(180deg, #8FD0F5 0%, #3A9BDC 45%, #1B6FA8 65%, #5AB6E6 100%);
+  --aqua-titulo: linear-gradient(180deg, #3E78A8 0%, #245070 48%, #143A5A 52%, #2F628C 100%);
+  --aqua-titulo-borde: #102A40;
+  --aqua-campo: linear-gradient(180deg, #0B2134 0%, #102A40 55%, #163A56 100%);
+  --aqua-brillo: 0 2px 8px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.08);
+  --aqua-brillo-hover: 0 3px 12px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.14);
+  --aqua-brillo-boton: inset 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -1px 0 rgb(255 255 255 / 0.1), inset 0 3px 5px rgb(255 255 255 / 0.12), inset 0 -4px 6px rgb(0 0 0 / 0.3), 0 1px 2px rgb(0 0 0 / 0.5);
+  --aqua-brillo-boton-hover: inset 0 0 0 1px rgb(255 255 255 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 -1px 0 rgb(255 255 255 / 0.14), inset 0 3px 6px rgb(255 255 255 / 0.18), inset 0 -4px 7px rgb(0 0 0 / 0.36), 0 2px 5px rgb(0 0 0 / 0.55);
+  --aqua-brillo-boton-activo: inset 0 2px 6px rgb(0 0 0 / 0.6), inset 0 -1px 0 rgb(255 255 255 / 0.06);
+  --aqua-nav-hover: rgb(125 185 240 / 0.16);
+}
+
+.tema-aqua body {
+  background-color: #9CC4E4;
+  background-image:
+    radial-gradient(70rem 40rem at 82% 112%, rgb(255 255 255 / 0.38) 0%, transparent 62%),
+    radial-gradient(46rem 26rem at 12% 8%, rgb(255 255 255 / 0.22) 0%, transparent 60%),
+    linear-gradient(160deg, #5E93C4 0%, #8FBCDF 42%, #B9D7EE 70%, #E2F1FB 100%);
+  background-attachment: fixed;
+}
+
+.tema-aqua.dark body {
+  background-color: #071625;
+  background-image:
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.025) 0 2px, transparent 2px 4px),
+    radial-gradient(70rem 40rem at 50% -10%, rgb(125 185 240 / 0.14), transparent 70%),
+    radial-gradient(50rem 30rem at 85% 100%, rgb(60 140 200 / 0.16), transparent 65%),
+    linear-gradient(180deg, #102A40 0%, #0A1A2A 55%, #06111C 100%);
+  background-attachment: fixed;
+}
+
+.tema-aqua .site-header,
+.tema-aqua .page-head-bar,
+.tema-aqua footer {
+  background: var(--aqua-barra);
+  border-color: var(--aqua-borde);
+  box-shadow: var(--aqua-brillo);
+}
+
+/* El pie imita el dock: una repisa de vidrio al ras del escritorio. */
+.tema-aqua footer {
+  border-top: 1px solid rgb(255 255 255 / 0.85);
+  border-radius: 1rem 1rem 0 0;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.8) 0%, rgb(226 240 250 / 0.7) 100%);
+  box-shadow: 0 -3px 14px rgb(10 45 80 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.9);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.tema-aqua.dark footer {
+  border-top-color: rgb(125 185 240 / 0.22);
+  background: linear-gradient(180deg, rgb(24 58 84 / 0.9) 0%, rgb(12 32 48 / 0.85) 100%);
+  box-shadow: 0 -3px 14px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+
+.tema-aqua .page-head {
+  overflow: hidden;
+}
+
+/* Semáforos de ventana al inicio de la barra, como en una ventana Aqua. */
+.tema-aqua .page-head-bar::before {
+  content: "";
+  flex: none;
+  align-self: center;
+  width: 2.05rem;
+  height: 0.7rem;
+  margin-right: 0.15rem;
+  background: var(--aqua-luces);
+}
+
+/* El logo ocupa el lugar del menú Apple: una pastilla azul en la barra. */
+.tema-aqua .logo {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.5rem;
+  border: 1px solid #174A75;
+  border-radius: 0.375rem;
+  background: linear-gradient(180deg, #6FB6E8 0%, #2F7FBF 50%, #1D5F9E 100%);
+  color: #FFFFFF;
+  text-shadow: 0 1px 1px rgb(4 45 80 / 0.5);
+}
+
+.tema-aqua .logo > span {
+  color: #FFFFFF;
+  -webkit-text-fill-color: #FFFFFF;
+}
+
+.tema-aqua.dark .logo {
+  border-color: #1B4C75;
+  background: linear-gradient(180deg, #7DB9F0 0%, #2F7FC0 50%, #1B5E96 100%);
+  color: #FFFFFF;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.55);
+}
+
+.tema-aqua .page-head-title {
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.85);
+}
+
+.tema-aqua.dark .page-head-title {
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.55);
+}
+
+.tema-aqua .nav-link {
+  border-radius: 999px;
+}
+
+.tema-aqua .nav-link:hover:not([aria-current="page"]) {
+  background: var(--aqua-nav-hover);
+}
+
+.tema-aqua .page-head,
+.tema-aqua .post,
+.tema-aqua .comment,
+.tema-aqua .sidebar-card,
+.tema-aqua .community-card,
+.tema-aqua .catalog-item,
+.tema-aqua .empty,
+.tema-aqua .suggestions,
+.tema-aqua .tabs {
+  border-color: var(--aqua-borde);
+  border-radius: var(--aqua-radio);
+  background: var(--aqua-panel);
+  box-shadow: var(--aqua-brillo);
+}
+
+.tema-aqua .page-head .tabs {
+  border-radius: 0 0 var(--aqua-radio) var(--aqua-radio);
+}
+
+.tema-aqua .tabs {
+  gap: 2px;
+  padding: 2px;
+}
+
+.tema-aqua .tab {
+  border-radius: 999px;
+}
+
+.tema-aqua .comment-depth-1,
+.tema-aqua .comment-depth-3 {
+  background: var(--color-white);
+}
+
+.tema-aqua .post-titlebar {
+  border-bottom-color: var(--aqua-titulo-borde);
+  border-radius: var(--aqua-radio) var(--aqua-radio) 0 0;
+  background: var(--aqua-titulo);
+  color: #FFFFFF;
+  text-shadow: 0 1px 1px rgb(4 45 80 / 0.5);
+}
+
+.tema-aqua .btn,
+.tema-aqua .tag,
+.tema-aqua .pager a,
+.tema-aqua .pager span,
+.tema-aqua .vote-btn,
+.tema-aqua .icon-btn,
+.tema-aqua .tab:not(.tab-active) {
+  border-color: var(--aqua-borde-boton);
+  border-radius: 999px;
+  background: var(--aqua-boton);
+  box-shadow: var(--aqua-brillo-boton);
+}
+
+.tema-aqua .btn:hover,
+.tema-aqua .tag:hover,
+.tema-aqua .vote-btn:not(:disabled):hover,
+.tema-aqua .icon-btn:not(:disabled):hover,
+.tema-aqua .tab:not(.tab-active):hover {
+  background: var(--aqua-boton-hover);
+  box-shadow: var(--aqua-brillo-boton-hover);
+}
+
+.tema-aqua .btn:active,
+.tema-aqua .tag:active,
+.tema-aqua .vote-btn:not(:disabled):active,
+.tema-aqua .icon-btn:not(:disabled):active,
+.tema-aqua .tab:not(.tab-active):active {
+  background: var(--aqua-boton-activo);
+  box-shadow: var(--aqua-brillo-boton-activo);
+}
+
+.tema-aqua .btn-primary {
+  border-color: #2F6EA5;
+  background: var(--aqua-activo);
+  color: #FFFFFF;
+  text-shadow: 0 1px 1px rgb(4 45 80 / 0.5);
+}
+
+.tema-aqua .btn-primary:hover {
+  background: var(--aqua-activo-hover);
+  color: #FFFFFF;
+}
+
+.tema-aqua .tab-active,
+.tema-aqua .tab-active:hover,
+.tema-aqua .nav-link[aria-current="page"],
+.tema-aqua .vote-btn-on,
+.tema-aqua .icon-btn-on,
+.tema-aqua .pager [aria-current="page"] {
+  background: var(--aqua-activo);
+  color: #FFFFFF;
+  text-shadow: 0 1px 1px rgb(4 45 80 / 0.5);
+}
+
+.tema-aqua .field,
+.tema-aqua .select {
+  border-color: var(--aqua-borde);
+  border-radius: 0.5rem;
+  background: var(--aqua-campo);
+  box-shadow: inset 0 1px 3px rgb(20 70 110 / 0.16);
+}
+
+.tema-aqua .field:focus,
+.tema-aqua .select:focus {
+  border-color: #2F8FD0;
+  box-shadow: 0 0 0 2px rgb(47 143 208 / 0.25), inset 0 1px 3px rgb(20 70 110 / 0.16);
+}
+
+.tema-aqua .kind-radio + .kind-option {
+  border-color: var(--aqua-borde-boton);
+  border-radius: 999px;
+  background: var(--aqua-boton);
+  box-shadow: var(--aqua-brillo-boton);
+}
+
+.tema-aqua .kind-radio:checked + .kind-option {
+  background: var(--aqua-activo);
+  color: #FFFFFF;
+  text-shadow: 0 1px 1px rgb(4 45 80 / 0.5);
+}
+
+.tema-aqua code {
+  border-color: var(--aqua-borde);
+  border-radius: 0.25rem;
+  background: var(--aqua-campo);
+}
+
+.tema-aqua .row:hover,
+.tema-aqua .community-post:hover,
+.tema-aqua .community-card:hover,
+.tema-aqua .catalog-item:hover {
+  background: var(--aqua-boton-hover);
+}
+
+.tema-aqua .thumb {
+  border-radius: 0.375rem;
+  border-color: var(--aqua-borde);
+  box-shadow: 0 2px 5px rgb(20 70 110 / 0.18);
+}
+
+.tema-aqua ::selection {
+  background: #B9DFF5;
+  color: #0B3A5A;
+}
+
+/* --- aluminio: mac os x panther y leopard, metal cepillado --- */
+.tema-aluminio {
+  accent-color: var(--color-titulo);
+  --alu-radio: 0.25rem;
+  --alu-borde: #9A9EA3;
+  --alu-borde-boton: #5F87A8;
+  --alu-panel: #FFFFFF;
+  --alu-barra: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.32) 0 1px, transparent 1px 2px), linear-gradient(180deg, #F5F6F7 0%, #E4E6E8 38%, #D2D5D8 52%, #E9EAEC 72%, #F2F3F4 100%);
+  --alu-boton: linear-gradient(180deg, #F9FCFF 0%, #E2EFF9 45%, #C6E0F2 55%, #EEF7FD 100%);
+  --alu-boton-hover: linear-gradient(180deg, #FFFFFF 0%, #EAF6FE 45%, #B5D9F0 55%, #E4F3FC 100%);
+  --alu-boton-activo: linear-gradient(180deg, #DCEBF7 0%, #C2DDF0 48%, #A9CCE4 52%, #D8ECF8 100%);
+  --alu-activo: linear-gradient(180deg, #BFE0F5 0%, #4A90C2 48%, #1F5F8B 52%, #6FA8CC 100%);
+  --alu-activo-hover: linear-gradient(180deg, #D6EDFC 0%, #5FA4D2 48%, #2773A5 52%, #8BC0DE 100%);
+  --alu-activo-texto: #FFFFFF;
+  --alu-titulo-texto: #1C1C1E;
+  --alu-titulo-borde: #7C8085;
+  --alu-campo: #FFFFFF;
+  --alu-seleccion: #DCEAF7;
+  --alu-brillo: 0 1px 3px rgb(0 0 0 / 0.16), inset 0 1px 0 #FFFFFF;
+  --alu-brillo-hover: 0 2px 8px rgb(0 0 0 / 0.22), inset 0 1px 0 #FFFFFF;
+  --alu-brillo-boton: inset 0 0 0 1px rgb(255 255 255 / 0.7), inset 0 1px 0 #FFFFFF, inset 0 -1px 0 #FFFFFF, inset 0 3px 5px rgb(255 255 255 / 0.8), inset 0 -4px 6px rgb(170 215 245 / 0.4), 0 1px 2px rgb(0 0 0 / 0.18);
+  --alu-brillo-boton-hover: inset 0 0 0 1px rgb(255 255 255 / 0.8), inset 0 1px 0 #FFFFFF, inset 0 -1px 0 #FFFFFF, inset 0 3px 6px rgb(255 255 255 / 0.9), inset 0 -4px 7px rgb(150 205 240 / 0.5), 0 2px 5px rgb(0 0 0 / 0.22);
+  --alu-brillo-boton-activo: inset 0 2px 5px rgb(0 0 0 / 0.24), inset 0 -1px 0 #FFFFFF;
+  --alu-nav-hover: rgb(255 255 255 / 0.35);
+  --alu-luces:
+    radial-gradient(circle at 0.35rem 50%, #FF5F57 0.25rem, #D9443E 0.26rem 0.29rem, transparent 0.3rem),
+    radial-gradient(circle at 1.05rem 50%, #FEBC2E 0.25rem, #D89F1E 0.26rem 0.29rem, transparent 0.3rem),
+    radial-gradient(circle at 1.75rem 50%, #28C840 0.25rem, #1DA32E 0.26rem 0.29rem, transparent 0.3rem);
+  --font-sans: "Lucida Grande", "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.tema-aluminio.dark {
+  --alu-borde: #46535F;
+  --alu-borde-boton: #4E7A9E;
+  --alu-panel: #1A2026;
+  --alu-barra: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 2px), linear-gradient(180deg, #3A444E 0%, #2A333C 45%, #20272F 52%, #333C45 100%);
+  --alu-boton: linear-gradient(180deg, #2F4F6A 0%, #1E3A52 50%, #122838 100%);
+  --alu-boton-hover: linear-gradient(180deg, #3E6585 0%, #254968 50%, #173449 100%);
+  --alu-boton-activo: linear-gradient(180deg, #1A2026 0%, #141A1F 50%, #0E1317 100%);
+  --alu-activo: linear-gradient(180deg, #7FB4E0 0%, #2F6EA5 50%, #1B4C75 100%);
+  --alu-activo-hover: linear-gradient(180deg, #8FC6E8 0%, #3E7FAE 48%, #1B5A86 52%, #6FA8CC 100%);
+  --alu-activo-texto: #FFFFFF;
+  --alu-titulo-texto: #E6E7E9;
+  --alu-titulo-borde: #46535F;
+  --alu-campo: #12171C;
+  --alu-seleccion: #24384A;
+  --alu-brillo: 0 1px 3px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.08);
+  --alu-brillo-hover: 0 2px 8px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.14);
+  --alu-brillo-boton: inset 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 -1px 0 rgb(255 255 255 / 0.08), inset 0 3px 5px rgb(255 255 255 / 0.1), inset 0 -4px 6px rgb(0 0 0 / 0.35), 0 1px 2px rgb(0 0 0 / 0.5);
+  --alu-brillo-boton-hover: inset 0 0 0 1px rgb(255 255 255 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -1px 0 rgb(255 255 255 / 0.12), inset 0 3px 6px rgb(255 255 255 / 0.16), inset 0 -4px 7px rgb(0 0 0 / 0.4), 0 2px 5px rgb(0 0 0 / 0.55);
+  --alu-brillo-boton-activo: inset 0 2px 6px rgb(0 0 0 / 0.6), inset 0 -1px 0 rgb(255 255 255 / 0.06);
+  --alu-nav-hover: rgb(255 255 255 / 0.1);
+}
+
+.tema-aluminio body {
+  background-color: #C6CBD0;
+  background-image:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.3) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #B4B9BF 0%, #D3D7DB 30%, #E9EBEC 48%, #DDE0E3 55%, #C3C8CC 78%, #D9DDE0 100%);
+  background-attachment: fixed;
+}
+
+.tema-aluminio.dark body {
+  background-color: #12161B;
+  background-image:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #0E1216 0%, #20272F 30%, #3A444E 48%, #2A333C 52%, #171D23 72%, #252D35 100%);
+  background-attachment: fixed;
+}
+
+.tema-aluminio .site-header,
+.tema-aluminio footer {
+  background: var(--alu-barra);
+  border-color: var(--alu-borde);
+  box-shadow: var(--alu-brillo);
+}
+
+/* El contenido de las tres columnas es blanco plano; el metal queda para
+   el fondo, el header y el footer. */
+/* La barra de página imita el toolbar de Finder: metal cepillado, no una
+   superficie blanca. El contenido de los posts sigue en blanco. */
+.tema-aluminio .page-head-bar {
+  background: var(--alu-barra);
+  border-color: var(--alu-borde);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.8), inset 0 -1px 0 rgb(0 0 0 / 0.12);
+}
+
+.tema-aluminio .page-head {
+  overflow: hidden;
+}
+
+/* Semáforos de ventana al inicio de la barra, como en Panther/Leopard. */
+.tema-aluminio .page-head-bar::before {
+  content: "";
+  flex: none;
+  align-self: center;
+  width: 2.05rem;
+  height: 0.7rem;
+  margin-right: 0.15rem;
+  background: var(--alu-luces);
+}
+
+.tema-aluminio .logo {
+  color: #1C1C1E;
+  text-shadow: 0 1px 0 #FFFFFF;
+}
+
+.tema-aluminio.dark .logo {
+  color: var(--color-titulo);
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.6);
+}
+
+.tema-aluminio .page-head-title {
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.8);
+}
+
+.tema-aluminio.dark .page-head-title {
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.55);
+}
+
+.tema-aluminio .nav-link {
+  border-radius: 0.25rem;
+}
+
+.tema-aluminio .nav-link:hover:not([aria-current="page"]) {
+  background: var(--alu-nav-hover);
+}
+
+.tema-aluminio .page-head,
+.tema-aluminio .post,
+.tema-aluminio .comment,
+.tema-aluminio .sidebar-card,
+.tema-aluminio .community-card,
+.tema-aluminio .catalog-item,
+.tema-aluminio .empty,
+.tema-aluminio .suggestions,
+.tema-aluminio .tabs {
+  border-color: var(--alu-borde);
+  border-radius: var(--alu-radio);
+  background: var(--alu-panel);
+  box-shadow: var(--alu-brillo);
+}
+
+.tema-aluminio .page-head .tabs {
+  border-radius: 0 0 var(--alu-radio) var(--alu-radio);
+}
+
+/* Finder: toolbar y sidebar en metal, contenido en blanco. */
+.tema-aluminio .tabs,
+.tema-aluminio .sidebar-card {
+  background: var(--alu-barra);
+  border-color: var(--alu-borde);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.75), inset 0 -1px 0 rgb(0 0 0 / 0.1);
+}
+
+.tema-aluminio.dark .page-head-bar,
+.tema-aluminio.dark .tabs,
+.tema-aluminio.dark .sidebar-card {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), inset 0 -1px 0 rgb(0 0 0 / 0.35);
+}
+
+.tema-aluminio .comment-depth-1,
+.tema-aluminio .comment-depth-3 {
+  background: var(--color-white);
+}
+
+.tema-aluminio .post-titlebar {
+  border-bottom-color: var(--alu-titulo-borde);
+  border-radius: var(--alu-radio) var(--alu-radio) 0 0;
+  background: var(--alu-panel);
+  color: var(--alu-titulo-texto);
+  text-shadow: none;
+}
+
+.tema-aluminio .btn,
+.tema-aluminio .tag,
+.tema-aluminio .pager a,
+.tema-aluminio .pager span,
+.tema-aluminio .vote-btn,
+.tema-aluminio .icon-btn,
+.tema-aluminio .tab:not(.tab-active) {
+  border-color: var(--alu-borde-boton);
+  border-radius: var(--alu-radio);
+  background: var(--alu-boton);
+  box-shadow: var(--alu-brillo-boton);
+}
+
+.tema-aluminio .btn:hover,
+.tema-aluminio .tag:hover,
+.tema-aluminio .vote-btn:not(:disabled):hover,
+.tema-aluminio .icon-btn:not(:disabled):hover,
+.tema-aluminio .tab:not(.tab-active):hover {
+  background: var(--alu-boton-hover);
+  box-shadow: var(--alu-brillo-boton-hover);
+}
+
+.tema-aluminio .btn:active,
+.tema-aluminio .tag:active,
+.tema-aluminio .vote-btn:not(:disabled):active,
+.tema-aluminio .icon-btn:not(:disabled):active,
+.tema-aluminio .tab:not(.tab-active):active {
+  background: var(--alu-boton-activo);
+  box-shadow: var(--alu-brillo-boton-activo);
+}
+
+.tema-aluminio .btn-primary {
+  border-color: #1F5F8B;
+  background: var(--alu-activo);
+  color: var(--alu-activo-texto);
+}
+
+.tema-aluminio .btn-primary:hover {
+  background: var(--alu-activo-hover);
+  color: #FFFFFF;
+}
+
+.tema-aluminio .tab-active,
+.tema-aluminio .tab-active:hover,
+.tema-aluminio .nav-link[aria-current="page"],
+.tema-aluminio .vote-btn-on,
+.tema-aluminio .icon-btn-on,
+.tema-aluminio .pager [aria-current="page"] {
+  background: var(--alu-activo);
+  color: var(--alu-activo-texto);
+}
+
+.tema-aluminio .field,
+.tema-aluminio .select {
+  border-color: var(--alu-borde);
+  border-radius: 0.25rem;
+  background: var(--alu-campo);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.16);
+}
+
+.tema-aluminio.dark .field,
+.tema-aluminio.dark .select {
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.6);
+}
+
+.tema-aluminio .field:focus,
+.tema-aluminio .select:focus {
+  border-color: #4A90C2;
+  box-shadow: 0 0 0 2px rgb(74 144 194 / 0.22), inset 0 1px 2px rgb(0 0 0 / 0.16);
+}
+
+.tema-aluminio .kind-radio + .kind-option {
+  border-color: var(--alu-borde-boton);
+  border-radius: var(--alu-radio);
+  background: var(--alu-boton);
+  box-shadow: var(--alu-brillo-boton);
+}
+
+.tema-aluminio .kind-radio:checked + .kind-option {
+  background: var(--alu-activo);
+  color: var(--alu-activo-texto);
+}
+
+.tema-aluminio code {
+  border-color: var(--alu-borde);
+  border-radius: 0.25rem;
+  background: var(--alu-campo);
+}
+
+.tema-aluminio .row:hover,
+.tema-aluminio .community-post:hover {
+  background: var(--alu-seleccion);
+}
+
+.tema-aluminio .community-card:hover,
+.tema-aluminio .catalog-item:hover {
+  background: var(--alu-boton-hover);
+}
+
+.tema-aluminio .thumb {
+  border-radius: 0.25rem;
+  border-color: var(--alu-borde);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
+}
+
+.tema-aluminio ::selection {
+  background: #B7C9DD;
+  color: #1C1C1E;
+}
+
+/* --- luna: windows xp, barra azul y controles beige --- */
+.tema-luna {
+  accent-color: #0054E3;
+  --luna-radio: 0.375rem;
+  --luna-borde: #7F9DB9;
+  --luna-barra:
+    linear-gradient(180deg, rgb(255 255 255 / 0.62) 0%, rgb(255 255 255 / 0.22) 42%, transparent 50%),
+    linear-gradient(180deg, #7FB4FF 0%, #2E6FD6 12%, #0054E3 50%, #2C7DFF 82%, #1A5FCC 100%);
+  --luna-panel: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 72%, #FCFBF6 100%);
+  --luna-secundario: linear-gradient(180deg, #FBFAF4 0%, #F6F3E7 55%, #EFEBDB 100%);
+  --luna-boton: linear-gradient(180deg, #FFFFFF 0%, #F9F7EF 48%, #EDE9DA 52%, #FCFAF4 100%);
+  --luna-boton-hover: linear-gradient(180deg, #FFFFFF 0%, #FFFDF3 48%, #F6E9BD 52%, #FFFAE8 100%);
+  --luna-boton-activo: linear-gradient(180deg, #E9E4D2 0%, #DCD5BF 48%, #CFC6AC 52%, #E6E0CF 100%);
+  --luna-activo: linear-gradient(180deg, #FFE0A3 0%, #FFC266 45%, #FF9C00 62%, #FFD27F 100%);
+  --luna-azul: linear-gradient(180deg, #9CC6FF 0%, #4A90E8 45%, #1E5FCC 62%, #6FA8F0 100%);
+  --luna-campo: #FFFFFF;
+  --luna-titulo-borde: #003C74;
+  --luna-brillo: 0 1px 3px rgb(0 0 0 / 0.2), inset 0 1px 0 #FFFFFF;
+  --luna-brillo-hover: 0 2px 7px rgb(0 0 0 / 0.25), inset 0 1px 0 #FFFFFF;
+  --luna-brillo-activo: inset 0 2px 4px rgb(0 0 0 / 0.28), inset 0 -1px 0 #FFFFFF;
+  --luna-verde:
+    linear-gradient(180deg, rgb(255 255 255 / 0.72) 0%, rgb(255 255 255 / 0.22) 42%, transparent 50%),
+    linear-gradient(180deg, #C6F29A 0%, #7BCB45 45%, #3E8E1E 55%, #9BE06A 100%);
+  --luna-verde-hover:
+    linear-gradient(180deg, rgb(255 255 255 / 0.8) 0%, rgb(255 255 255 / 0.28) 42%, transparent 50%),
+    linear-gradient(180deg, #D6F7B0 0%, #8FD65A 45%, #4A9E28 55%, #ADE873 100%);
+  --luna-verde-activo: linear-gradient(180deg, #6FBF3A 0%, #4A9E28 50%, #2E7D12 100%);
+  --luna-verde-primario:
+    linear-gradient(180deg, rgb(255 255 255 / 0.6) 0%, rgb(255 255 255 / 0.18) 42%, transparent 50%),
+    linear-gradient(180deg, #9BE06A 0%, #5EBB2B 45%, #2E7D12 55%, #7BCB45 100%);
+  --luna-verde-primario-hover:
+    linear-gradient(180deg, rgb(255 255 255 / 0.66) 0%, rgb(255 255 255 / 0.22) 42%, transparent 50%),
+    linear-gradient(180deg, #ADE873 0%, #6FBF3A 45%, #3E8E1E 55%, #8FD45A 100%);
+  --luna-verde-borde: #3B7A1F;
+  --luna-ventana:
+    linear-gradient(180deg, #A8D0FF 0%, #4A90E8 48%, #1E5FCC 52%, #7FB4FF 100%) left center / calc(33.33% - 2px) 100% no-repeat,
+    linear-gradient(180deg, #A8D0FF 0%, #4A90E8 48%, #1E5FCC 52%, #7FB4FF 100%) center center / calc(33.33% - 2px) 100% no-repeat,
+    linear-gradient(180deg, #F6A6A6 0%, #D05A5A 48%, #A02828 52%, #E58A8A 100%) right center / calc(33.34% - 2px) 100% no-repeat;
+  --font-sans: Tahoma, "Segoe UI", Geneva, sans-serif;
+}
+
+.tema-luna.dark {
+  --luna-borde: #4A4F5E;
+  --luna-barra:
+    linear-gradient(180deg, rgb(255 255 255 / 0.18) 0%, rgb(255 255 255 / 0.06) 42%, transparent 50%),
+    linear-gradient(180deg, #3A5480 0%, #233A5C 18%, #16233D 50%, #233A5C 82%, #101A2E 100%);
+  --luna-panel: linear-gradient(180deg, #23262E 0%, #20232A 65%, #1A1D24 100%);
+  --luna-secundario: linear-gradient(180deg, #2B2F39 0%, #252932 55%, #1F222A 100%);
+  --luna-boton: linear-gradient(180deg, #3E4350 0%, #2C303A 48%, #232730 52%, #343945 100%);
+  --luna-boton-hover: linear-gradient(180deg, #4A4F5C 0%, #313641 48%, #242832 52%, #3A3F4B 100%);
+  --luna-boton-activo: linear-gradient(180deg, #232730 0%, #1A1D24 50%, #121419 100%);
+  --luna-activo: linear-gradient(180deg, #FFD25A 0%, #FF9C00 55%, #C06A00 100%);
+  --luna-azul: linear-gradient(180deg, #4A7ACC 0%, #1E4A99 55%, #0F2A5A 100%);
+  --luna-campo: #15181F;
+  --luna-titulo-borde: #2A4570;
+  --luna-brillo: 0 1px 3px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.1);
+  --luna-brillo-hover: 0 2px 8px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.16);
+  --luna-brillo-activo: inset 0 2px 5px rgb(0 0 0 / 0.65), inset 0 -1px 0 rgb(255 255 255 / 0.06);
+  --luna-ventana:
+    linear-gradient(180deg, #3E5F8A 0%, #233A5C 48%, #16233D 52%, #3A5480 100%) left center / calc(33.33% - 2px) 100% no-repeat,
+    linear-gradient(180deg, #3E5F8A 0%, #233A5C 48%, #16233D 52%, #3A5480 100%) center center / calc(33.33% - 2px) 100% no-repeat,
+    linear-gradient(180deg, #8A3E3E 0%, #5C2323 48%, #3D1616 52%, #803A3A 100%) right center / calc(33.34% - 2px) 100% no-repeat;
+}
+
+.tema-luna body {
+  background-color: #ECE9D8;
+  background-image:
+    radial-gradient(70rem 40rem at 50% -20%, #FFFFFF 0%, transparent 60%),
+    linear-gradient(180deg, #F4F1E4 0%, #ECE9D8 60%, #E2DECB 100%);
+  background-attachment: fixed;
+}
+
+.tema-luna.dark body {
+  background-color: #14161C;
+  background-image:
+    radial-gradient(70rem 40rem at 50% -20%, rgb(74 122 204 / 0.16) 0%, transparent 60%),
+    linear-gradient(180deg, #1A1D26 0%, #14161C 60%, #0F1116 100%);
+  background-attachment: fixed;
+}
+
+.tema-luna .site-header,
+.tema-luna .page-head-bar {
+  background: var(--luna-barra);
+  border-color: var(--luna-titulo-borde);
+  color: #FFFFFF;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.65), inset 0 2px 0 rgb(255 255 255 / 0.15), inset 0 -1px 0 rgb(0 0 0 / 0.35);
+}
+
+.tema-luna .site-header a:not(.btn),
+.tema-luna .page-head-bar a:not(.btn) {
+  color: #FFFFFF;
+}
+
+.tema-luna .site-header .logo,
+.tema-luna .page-head-bar h1 {
+  color: #FFFFFF;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.5);
+}
+
+.tema-luna .site-header .logo > span {
+  color: #FFFFFF;
+  -webkit-text-fill-color: #FFFFFF;
+}
+
+/* El logo ocupa el lugar del botón Inicio: una pastilla verde con brillo. */
+.tema-luna .site-header .logo {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.6rem;
+  border: 1px solid var(--luna-verde-borde);
+  border-radius: 0.5rem 0.85rem 0.85rem 0.5rem;
+  background: var(--luna-verde);
+  color: #FFFFFF;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.45);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.8), inset 0 -1px 0 rgb(255 255 255 / 0.35), 0 1px 2px rgb(0 0 0 / 0.3);
+}
+
+.tema-luna.dark .site-header .logo {
+  border-color: #1F4D13;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -1px 0 rgb(255 255 255 / 0.15), 0 1px 2px rgb(0 0 0 / 0.55);
+}
+
+.tema-luna .page-head-bar .meta {
+  color: #EAF2FF;
+}
+
+.tema-luna .page-head-bar h1 span {
+  color: #EAF2FF;
+}
+
+.tema-luna .page-head {
+  overflow: hidden;
+}
+
+/* Controles de ventana a la derecha de la barra de título. */
+.tema-luna .page-head-bar::after {
+  content: "";
+  flex: none;
+  align-self: center;
+  margin-left: auto;
+  width: 3.2rem;
+  height: 1rem;
+  border: 1px solid var(--luna-titulo-borde);
+  border-radius: 0.2rem;
+  background: var(--luna-ventana);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 -1px 0 rgb(0 0 0 / 0.25);
+}
+
+.tema-luna footer {
+  background: linear-gradient(180deg, #F7F5EC 0%, #ECE9D8 60%, #DFDBCA 100%);
+  border-top: 2px solid #0054E3;
+}
+
+.tema-luna.dark footer {
+  background: linear-gradient(180deg, #23262E 0%, #1A1D24 60%, #14161C 100%);
+  border-top-color: #2A4570;
+}
+
+.tema-luna .nav-link {
+  border-radius: 0.25rem;
+}
+
+.tema-luna .site-header .nav-link[aria-current="page"] {
+  background: var(--luna-activo);
+  color: #000000;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.55);
+}
+
+.tema-luna .page-head,
+.tema-luna .post,
+.tema-luna .comment,
+.tema-luna .sidebar-card,
+.tema-luna .community-card,
+.tema-luna .catalog-item,
+.tema-luna .empty,
+.tema-luna .suggestions,
+.tema-luna .tabs {
+  border-color: var(--luna-borde);
+  border-radius: var(--luna-radio);
+  background: var(--luna-panel);
+  box-shadow: var(--luna-brillo);
+}
+
+/* Los posts quedan blancos; las superficies de navegación, crema. Los rails
+   laterales comparten el color de los posts para no cortar la columna. */
+.tema-luna .page-head,
+.tema-luna .community-card,
+.tema-luna .catalog-item,
+.tema-luna .empty,
+.tema-luna .suggestions,
+.tema-luna .tabs {
+  background: var(--luna-secundario);
+}
+
+.tema-luna .sidebar-card {
+  background: var(--luna-panel);
+}
+
+.tema-luna .page-head .tabs {
+  border-radius: 0 0 var(--luna-radio) var(--luna-radio);
+}
+
+.tema-luna .comment-depth-1,
+.tema-luna .comment-depth-3 {
+  background: var(--color-white);
+}
+
+.tema-luna .post-titlebar {
+  border-bottom-color: var(--luna-titulo-borde);
+  border-radius: var(--luna-radio) var(--luna-radio) 0 0;
+  background: var(--luna-barra);
+  color: #FFFFFF;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.5);
+}
+
+.tema-luna .btn,
+.tema-luna .tag,
+.tema-luna .pager a,
+.tema-luna .pager span,
+.tema-luna .vote-btn,
+.tema-luna .icon-btn,
+.tema-luna .tab:not(.tab-active) {
+  border-color: var(--luna-borde);
+  border-radius: 0.25rem;
+  background: var(--luna-boton);
+  box-shadow: var(--luna-brillo);
+}
+
+.tema-luna .btn:hover,
+.tema-luna .tag:hover,
+.tema-luna .vote-btn:not(:disabled):hover,
+.tema-luna .icon-btn:not(:disabled):hover,
+.tema-luna .tab:not(.tab-active):hover {
+  background: var(--luna-boton-hover);
+  box-shadow: var(--luna-brillo-hover);
+}
+
+.tema-luna .btn:active,
+.tema-luna .tag:active,
+.tema-luna .vote-btn:not(:disabled):active,
+.tema-luna .icon-btn:not(:disabled):active,
+.tema-luna .tab:not(.tab-active):active {
+  background: var(--luna-boton-activo);
+  box-shadow: var(--luna-brillo-activo);
+}
+
+/* Los botones de acción son verdes, como el Inicio de XP. */
+.tema-luna .btn {
+  border-color: var(--luna-verde-borde);
+  background: var(--luna-verde);
+  color: #173D0A;
+  font-weight: bold;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.5);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.8), inset 0 -1px 0 rgb(255 255 255 / 0.35), 0 1px 2px rgb(0 0 0 / 0.28);
+}
+
+.tema-luna .btn:hover {
+  background: var(--luna-verde-hover);
+  color: #0F2E06;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -1px 0 rgb(255 255 255 / 0.4), 0 2px 4px rgb(0 0 0 / 0.3);
+}
+
+.tema-luna .btn:active {
+  background: var(--luna-verde-activo);
+  color: #FFFFFF;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.45);
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.4), inset 0 -1px 0 rgb(255 255 255 / 0.2);
+}
+
+.tema-luna .btn-primary {
+  border-color: #2E6B14;
+  background: var(--luna-verde-primario);
+  color: #FFFFFF;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.45);
+}
+
+.tema-luna .btn-primary:hover {
+  background: var(--luna-verde-primario-hover);
+  color: #FFFFFF;
+}
+
+.tema-luna .btn-primary:active {
+  background: var(--luna-verde-activo);
+  color: #FFFFFF;
+}
+
+.tema-luna .tab-active,
+.tema-luna .tab-active:hover {
+  background: #FFFFFF;
+  color: #000000;
+  box-shadow: inset 0 3px 0 #FF9C00;
+}
+
+.tema-luna.dark .tab-active,
+.tema-luna.dark .tab-active:hover {
+  background: var(--luna-panel);
+  color: var(--color-tinta);
+}
+
+.tema-luna .vote-btn-on,
+.tema-luna .icon-btn-on,
+.tema-luna .pager [aria-current="page"] {
+  background: var(--luna-azul);
+  color: #FFFFFF;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.45);
+}
+
+.tema-luna .field,
+.tema-luna .select {
+  border-color: var(--luna-borde);
+  border-radius: 0.125rem;
+  background: var(--luna-campo);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.18);
+}
+
+.tema-luna.dark .field,
+.tema-luna.dark .select {
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.6);
+}
+
+.tema-luna .field:focus,
+.tema-luna .select:focus {
+  border-color: #0054E3;
+  box-shadow: 0 0 0 2px rgb(0 84 227 / 0.2), inset 0 1px 2px rgb(0 0 0 / 0.18);
+}
+
+.tema-luna .kind-radio + .kind-option {
+  border-color: var(--luna-borde);
+  border-radius: 0.25rem;
+  background: var(--luna-boton);
+  box-shadow: var(--luna-brillo);
+}
+
+.tema-luna .kind-radio:checked + .kind-option {
+  background: var(--luna-azul);
+  color: #FFFFFF;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.45);
+}
+
+.tema-luna code {
+  border-color: var(--luna-borde);
+  border-radius: 0.125rem;
+  background: var(--luna-campo);
+}
+
+.tema-luna .row:hover,
+.tema-luna .community-post:hover,
+.tema-luna .community-card:hover,
+.tema-luna .catalog-item:hover {
+  background: #E8F0FE;
+}
+
+.tema-luna.dark .row:hover,
+.tema-luna.dark .community-post:hover,
+.tema-luna.dark .community-card:hover,
+.tema-luna.dark .catalog-item:hover {
+  background: #2A3446;
+}
+
+.tema-luna .thumb {
+  border-radius: 0.25rem;
+  border-color: var(--luna-borde);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+}
+
+.tema-luna ::selection {
+  background: #316AC5;
+  color: #FFFFFF;
+}
+
+/* --- aero: windows vista y 7, vidrio ahumado y aurora --- */
+.tema-aero {
+  accent-color: #0067B8;
+  --vista-radio: 0.5rem;
+  --vista-borde: #9CC6E2;
+  --vista-panel: linear-gradient(180deg, rgb(255 255 255 / 0.97) 0 2px, transparent 2px), linear-gradient(180deg, rgb(255 255 255 / 0.96) 0%, rgb(244 251 255 / 0.92) 55%, rgb(228 244 253 / 0.9) 100%);
+  --vista-barra: linear-gradient(180deg, rgb(245 252 255 / 0.95) 0%, rgb(206 233 250 / 0.85) 44%, rgb(160 210 240 / 0.8) 52%, rgb(220 242 252 / 0.92) 100%);
+  --vista-barra-lateral: linear-gradient(180deg, rgb(8 40 45 / 0.94) 0%, rgb(15 78 82 / 0.8) 55%, rgb(6 32 38 / 0.92) 100%);
+  --vista-titulo: linear-gradient(180deg, rgb(30 80 115 / 0.96) 0%, rgb(12 45 70 / 0.96) 48%, rgb(40 110 150 / 0.92) 52%, rgb(15 55 85 / 0.96) 100%);
+  --vista-boton: linear-gradient(180deg, #FFFFFF 0%, #EDF8FF 45%, #C9E8FA 55%, #E9F7FF 100%);
+  --vista-boton-hover: linear-gradient(180deg, #FFFFFF 0%, #E0F4FF 45%, #A9DCF7 55%, #DCF2FF 100%);
+  --vista-boton-activo: linear-gradient(180deg, #D9F1FF 0%, #BFE6FA 45%, #9CD4F2 55%, #CDEEFF 100%);
+  --vista-activo: linear-gradient(180deg, #7FD4FF 0%, #1E7FBF 50%, #0B5C93 52%, #3FA9DE 100%);
+  --vista-activo-hover: linear-gradient(180deg, #A6E4FF 0%, #2E9BD6 50%, #0B5C93 52%, #5ABBE8 100%);
+  --vista-campo: rgb(255 255 255 / 0.96);
+  --vista-titulo-borde: rgb(8 30 46 / 0.8);
+  --vista-brillo: 0 6px 18px rgb(11 79 122 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.95);
+  --vista-brillo-hover: 0 8px 24px rgb(11 79 122 / 0.28), inset 0 1px 0 #FFFFFF;
+  --vista-brillo-activo: inset 0 2px 6px rgb(11 79 122 / 0.28), inset 0 -1px 0 #FFFFFF;
+  --vista-ventana:
+    linear-gradient(180deg, rgb(255 255 255 / 0.75) 0%, rgb(190 226 245 / 0.9) 45%, rgb(120 185 220 / 0.9) 52%, rgb(200 235 250 / 0.95) 100%) left center / calc(33.33% - 2px) 100% no-repeat,
+    linear-gradient(180deg, rgb(255 255 255 / 0.75) 0%, rgb(190 226 245 / 0.9) 45%, rgb(120 185 220 / 0.9) 52%, rgb(200 235 250 / 0.95) 100%) center center / calc(33.33% - 2px) 100% no-repeat,
+    linear-gradient(180deg, #F8B4B4 0%, #D96464 48%, #A02828 52%, #E88E8E 100%) right center / calc(33.34% - 2px) 100% no-repeat;
+  --font-sans: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+.tema-aero.dark {
+  --vista-borde: #2B5A78;
+  --vista-panel: linear-gradient(180deg, rgb(255 255 255 / 0.07) 0 1px, transparent 1px), linear-gradient(180deg, rgb(16 38 54 / 0.96) 0%, rgb(12 30 43 / 0.94) 55%, rgb(8 22 32 / 0.94) 100%);
+  --vista-barra: linear-gradient(180deg, rgb(34 78 105 / 0.9) 0%, rgb(20 55 78 / 0.86) 50%, rgb(12 38 56 / 0.9) 100%);
+  --vista-barra-lateral: linear-gradient(180deg, rgb(3 14 16 / 0.97) 0%, rgb(8 38 40 / 0.92) 55%, rgb(2 10 12 / 0.97) 100%);
+  --vista-titulo: linear-gradient(180deg, rgb(14 40 58 / 0.98) 0%, rgb(6 20 32 / 0.98) 48%, rgb(24 70 100 / 0.94) 52%, rgb(8 30 46 / 0.98) 100%);
+  --vista-boton: linear-gradient(180deg, #1A3C52 0%, #102A3C 50%, #0A1D2A 100%);
+  --vista-boton-hover: linear-gradient(180deg, #245472 0%, #163A52 50%, #0E2A3C 100%);
+  --vista-boton-activo: linear-gradient(180deg, #0D2434 0%, #0A1D2A 50%, #061520 100%);
+  --vista-activo: linear-gradient(180deg, #4FC7EC 0%, #1B7EAF 55%, #0B4F7A 100%);
+  --vista-activo-hover: linear-gradient(180deg, #6FD0F5 0%, #237FAF 55%, #0B4F7A 100%);
+  --vista-campo: rgb(10 29 42 / 0.96);
+  --vista-titulo-borde: rgb(6 20 32 / 0.9);
+  --vista-brillo: 0 6px 18px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.08);
+  --vista-brillo-hover: 0 8px 24px rgb(0 0 0 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.14);
+  --vista-brillo-activo: inset 0 2px 6px rgb(0 0 0 / 0.6), inset 0 -1px 0 rgb(255 255 255 / 0.06);
+  --vista-ventana:
+    linear-gradient(180deg, rgb(255 255 255 / 0.16) 0%, rgb(80 140 175 / 0.8) 45%, rgb(30 80 110 / 0.9) 52%, rgb(90 160 195 / 0.8) 100%) left center / calc(33.33% - 2px) 100% no-repeat,
+    linear-gradient(180deg, rgb(255 255 255 / 0.16) 0%, rgb(80 140 175 / 0.8) 45%, rgb(30 80 110 / 0.9) 52%, rgb(90 160 195 / 0.8) 100%) center center / calc(33.33% - 2px) 100% no-repeat,
+    linear-gradient(180deg, #8A3E3E 0%, #5C2323 48%, #3D1616 52%, #803A3A 100%) right center / calc(33.34% - 2px) 100% no-repeat;
+}
+
+.tema-aero body {
+  background-color: #BFE8DF;
+  background-image:
+    repeating-linear-gradient(115deg, transparent 0 90px, rgb(255 255 255 / 0.22) 90px 130px, transparent 130px 220px),
+    radial-gradient(55rem 28rem at 15% 0%, rgb(255 255 255 / 0.9), transparent 65%),
+    radial-gradient(45rem 26rem at 85% 10%, rgb(120 220 200 / 0.5), transparent 65%),
+    radial-gradient(60rem 30rem at 50% 105%, rgb(235 255 250 / 0.85), transparent 65%),
+    linear-gradient(160deg, #8FD3C4 0%, #BFE8DF 30%, #DDF5EF 68%, #F4FDFB 100%);
+  background-attachment: fixed;
+}
+
+.tema-aero.dark body {
+  background-color: #04100F;
+  background-image:
+    repeating-linear-gradient(115deg, transparent 0 90px, rgb(255 255 255 / 0.025) 90px 130px, transparent 130px 220px),
+    radial-gradient(55rem 30rem at 15% 0%, rgb(80 220 190 / 0.16), transparent 65%),
+    radial-gradient(45rem 30rem at 85% 10%, rgb(125 211 252 / 0.12), transparent 65%),
+    linear-gradient(160deg, #020A0C 0%, #061C1E 45%, #0A2E2C 100%);
+  background-attachment: fixed;
+}
+
+.tema-aero .site-header {
+  background: var(--vista-barra-lateral);
+  border-color: rgb(255 255 255 / 0.35);
+  color: #EAF7FF;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 4px 14px rgb(0 0 0 / 0.28);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.tema-aero .site-header a:not(.btn) {
+  color: #EAF7FF;
+}
+
+.tema-aero .site-header .logo {
+  color: #FFFFFF;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.55), 0 0 12px rgb(125 211 252 / 0.45);
+}
+
+.tema-aero .site-header .logo > span {
+  color: #7DD3FC;
+}
+
+.tema-aero .site-header .nav-link {
+  border-radius: 0.25rem;
+}
+
+.tema-aero .site-header .nav-link[aria-current="page"] {
+  background: var(--vista-activo);
+  color: #FFFFFF;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.5);
+}
+
+.tema-aero .page-head-bar,
+.tema-aero footer {
+  background: var(--vista-barra);
+  border-color: var(--vista-borde);
+  box-shadow: var(--vista-brillo);
+}
+
+.tema-aero .page-head {
+  overflow: hidden;
+}
+
+/* Controles de ventana a la derecha de la barra de título. */
+.tema-aero .page-head-bar::after {
+  content: "";
+  flex: none;
+  align-self: center;
+  margin-left: auto;
+  width: 3.2rem;
+  height: 1rem;
+  border: 1px solid var(--vista-titulo-borde);
+  border-radius: 0.3rem;
+  background: var(--vista-ventana);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 1px 2px rgb(0 0 0 / 0.25);
+}
+
+.tema-aero .page-head-title {
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.8);
+}
+
+.tema-aero.dark .page-head-title {
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.55);
+}
+
+.tema-aero .nav-link {
+  border-radius: 0.25rem;
+}
+
+.tema-aero .page-head,
+.tema-aero .post,
+.tema-aero .comment,
+.tema-aero .sidebar-card,
+.tema-aero .community-card,
+.tema-aero .catalog-item,
+.tema-aero .empty,
+.tema-aero .suggestions,
+.tema-aero .tabs {
+  border-color: var(--vista-borde);
+  border-radius: var(--vista-radio);
+  background: var(--vista-panel);
+  box-shadow: var(--vista-brillo);
+}
+
+.tema-aero .page-head .tabs {
+  border-radius: 0 0 var(--vista-radio) var(--vista-radio);
+}
+
+.tema-aero .comment-depth-1,
+.tema-aero .comment-depth-3 {
+  background: var(--color-white);
+}
+
+.tema-aero .post-titlebar {
+  border-bottom-color: var(--vista-titulo-borde);
+  border-radius: var(--vista-radio) var(--vista-radio) 0 0;
+  background: var(--vista-titulo);
+  color: #FFFFFF;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+}
+
+.tema-aero .btn,
+.tema-aero .tag,
+.tema-aero .pager a,
+.tema-aero .pager span,
+.tema-aero .vote-btn,
+.tema-aero .icon-btn,
+.tema-aero .tab:not(.tab-active) {
+  border-color: var(--vista-borde);
+  border-radius: 0.375rem;
+  background: var(--vista-boton);
+  box-shadow: var(--vista-brillo);
+}
+
+.tema-aero .btn:hover,
+.tema-aero .tag:hover,
+.tema-aero .vote-btn:not(:disabled):hover,
+.tema-aero .icon-btn:not(:disabled):hover,
+.tema-aero .tab:not(.tab-active):hover {
+  background: var(--vista-boton-hover);
+  box-shadow: var(--vista-brillo-hover);
+}
+
+.tema-aero .btn:active,
+.tema-aero .tag:active,
+.tema-aero .vote-btn:not(:disabled):active,
+.tema-aero .icon-btn:not(:disabled):active,
+.tema-aero .tab:not(.tab-active):active {
+  background: var(--vista-boton-activo);
+  box-shadow: var(--vista-brillo-activo);
+}
+
+.tema-aero .btn-primary {
+  border-color: #0B5C93;
+  background: var(--vista-activo);
+  color: #FFFFFF;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.5);
+}
+
+.tema-aero .btn-primary:hover {
+  background: var(--vista-activo-hover);
+  color: #FFFFFF;
+}
+
+.tema-aero .tab-active,
+.tema-aero .tab-active:hover,
+.tema-aero .nav-link[aria-current="page"],
+.tema-aero .vote-btn-on,
+.tema-aero .icon-btn-on,
+.tema-aero .pager [aria-current="page"] {
+  background: var(--vista-activo);
+  color: #FFFFFF;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.5);
+  box-shadow: 0 0 10px rgb(30 127 191 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.4);
+}
+
+.tema-aero .field,
+.tema-aero .select {
+  border-color: var(--vista-borde);
+  border-radius: 0.375rem;
+  background: var(--vista-campo);
+  box-shadow: inset 0 1px 3px rgb(11 79 122 / 0.16);
+}
+
+.tema-aero .field:focus,
+.tema-aero .select:focus {
+  border-color: #3FA9DE;
+  box-shadow: 0 0 0 2px rgb(63 169 222 / 0.25), inset 0 1px 3px rgb(11 79 122 / 0.16);
+}
+
+.tema-aero.dark .field,
+.tema-aero.dark .select {
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.6);
+}
+
+.tema-aero .kind-radio + .kind-option {
+  border-color: var(--vista-borde);
+  border-radius: 0.375rem;
+  background: var(--vista-boton);
+  box-shadow: var(--vista-brillo);
+}
+
+.tema-aero .kind-radio:checked + .kind-option {
+  background: var(--vista-activo);
+  color: #FFFFFF;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.5);
+}
+
+.tema-aero code {
+  border-color: var(--vista-borde);
+  border-radius: 0.25rem;
+  background: var(--vista-campo);
+}
+
+.tema-aero .row:hover,
+.tema-aero .community-post:hover,
+.tema-aero .community-card:hover,
+.tema-aero .catalog-item:hover {
+  background: var(--vista-boton-hover);
+}
+
+.tema-aero .thumb {
+  border-radius: 0.375rem;
+  border-color: var(--vista-borde);
+  box-shadow: 0 2px 8px rgb(11 79 122 / 0.22);
+}
+
+.tema-aero ::selection {
+  background: #7FD4FF;
+  color: #06202E;
+}
+
+/* --- windows 9x: gris, biseles duros y barras azul marino --- */
+.tema-noventa {
+  accent-color: #000080;
+  --noventa-cara: #C0C0C0;
+  --noventa-cara-clara: #DFDFDF;
+  --noventa-borde-claro: #FFFFFF;
+  --noventa-borde-oscuro: #000000;
+  --noventa-borde-medio: #808080;
+  --noventa-barra: linear-gradient(90deg, #000080 0%, #1084D0 100%);
+  --noventa-activo-texto: #000080;
+  --noventa-campo: #FFFFFF;
+  --noventa-brillo: inset 1px 1px 0 #FFFFFF, inset -1px -1px 0 #808080;
+  --noventa-hundido: inset 1px 1px 0 #808080, inset -1px -1px 0 #FFFFFF;
+  --font-sans: "MS Sans Serif", Tahoma, Geneva, sans-serif;
+  --font-mono: "Courier New", ui-monospace, monospace;
+}
+
+.tema-noventa.dark {
+  --noventa-cara: #101010;
+  --noventa-cara-clara: #1A1A1A;
+  --noventa-borde-claro: #808080;
+  --noventa-borde-oscuro: #000000;
+  --noventa-borde-medio: #404040;
+  --noventa-barra: linear-gradient(90deg, #000040 0%, #0A3A8A 100%);
+  --noventa-activo-texto: #8AB4F8;
+  --noventa-campo: #1A1A1A;
+  --noventa-brillo: inset 1px 1px 0 #808080, inset -1px -1px 0 #000000;
+  --noventa-hundido: inset 1px 1px 0 #000000, inset -1px -1px 0 #808080;
+}
+
+.tema-noventa body {
+  background-color: #008080;
+  background-image: none;
+}
+
+.tema-noventa.dark body {
+  background-color: #003333;
+  background-image: none;
+}
+
+/* El contenido vive dentro de una ventana gris sobre el escritorio teal. */
+.tema-noventa main {
+  width: calc(100% - 2rem);
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+  border: 1px solid var(--noventa-borde-medio);
+  background: var(--noventa-cara);
+  box-shadow: var(--noventa-brillo);
+}
+
+.tema-noventa .site-header,
+.tema-noventa .page-head-bar {
+  background: var(--noventa-barra);
+  border-color: #000080;
+  color: #FFFFFF;
+  box-shadow: inset 1px 1px 0 #4A6AD0, inset -1px -1px 0 #000040;
+}
+
+.tema-noventa .site-header a:not(.btn),
+.tema-noventa .page-head-bar a:not(.btn) {
+  color: #FFFFFF;
+}
+
+.tema-noventa .site-header .logo,
+.tema-noventa .page-head-bar h1 {
+  color: #FFFFFF;
+  text-shadow: 1px 1px 0 #000000;
+}
+
+.tema-noventa .site-header .logo > span {
+  color: #FFFFFF;
+  -webkit-text-fill-color: #FFFFFF;
+}
+
+.tema-noventa .page-head-bar .meta,
+.tema-noventa .page-head-bar h1 span {
+  color: #D6E2FF;
+}
+
+.tema-noventa .page-head {
+  overflow: hidden;
+}
+
+/* Botón de cerrar de la barra de título, como en una ventana de 9x. */
+.tema-noventa .page-head-bar::after {
+  content: "×";
+  flex: none;
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid var(--noventa-borde-oscuro);
+  background: var(--noventa-cara);
+  color: var(--color-tinta);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  line-height: 1;
+  box-shadow: var(--noventa-brillo);
+}
+
+.tema-noventa footer {
+  background: var(--noventa-cara);
+  border-color: var(--noventa-borde-medio);
+  box-shadow: var(--noventa-brillo);
+}
+
+.tema-noventa .nav-link {
+  border-radius: 0;
+}
+
+.tema-noventa .site-header .nav-link[aria-current="page"] {
+  background: var(--noventa-cara-clara);
+  color: var(--noventa-activo-texto);
+  box-shadow: var(--noventa-brillo);
+  text-shadow: none;
+}
+
+.tema-noventa .page-head,
+.tema-noventa .post,
+.tema-noventa .comment,
+.tema-noventa .sidebar-card,
+.tema-noventa .community-card,
+.tema-noventa .catalog-item,
+.tema-noventa .empty,
+.tema-noventa .suggestions,
+.tema-noventa .tabs {
+  border: 1px solid var(--noventa-borde-medio);
+  border-radius: 0;
+  background: var(--noventa-cara);
+  box-shadow: var(--noventa-brillo);
+}
+
+.tema-noventa .comment-depth-1,
+.tema-noventa .comment-depth-3 {
+  background: var(--noventa-cara-clara);
+}
+
+.tema-noventa .post-titlebar {
+  border-bottom: 1px solid #000040;
+  border-radius: 0;
+  background: var(--noventa-barra);
+  color: #FFFFFF;
+  text-shadow: 1px 1px 0 #000000;
+}
+
+.tema-noventa .btn,
+.tema-noventa .tag,
+.tema-noventa .pager a,
+.tema-noventa .pager span,
+.tema-noventa .vote-btn,
+.tema-noventa .icon-btn,
+.tema-noventa .tab:not(.tab-active) {
+  border: 1px solid var(--noventa-borde-oscuro);
+  border-radius: 0;
+  background: var(--noventa-cara);
+  box-shadow: var(--noventa-brillo);
+}
+
+.tema-noventa .btn:hover,
+.tema-noventa .tag:hover,
+.tema-noventa .vote-btn:not(:disabled):hover,
+.tema-noventa .icon-btn:not(:disabled):hover,
+.tema-noventa .tab:not(.tab-active):hover {
+  background: var(--noventa-cara-clara);
+}
+
+.tema-noventa .btn:active,
+.tema-noventa .tag:active,
+.tema-noventa .pager a:active,
+.tema-noventa .vote-btn:not(:disabled):active,
+.tema-noventa .icon-btn:not(:disabled):active,
+.tema-noventa .tab:not(.tab-active):active {
+  box-shadow: var(--noventa-hundido);
+  transform: translate(1px, 1px);
+}
+
+.tema-noventa .btn-primary {
+  border-color: var(--noventa-borde-oscuro);
+  background: var(--noventa-cara);
+  color: var(--noventa-activo-texto);
+  font-weight: bold;
+}
+
+.tema-noventa .tab-active,
+.tema-noventa .tab-active:hover {
+  background: var(--noventa-cara-clara);
+  color: var(--noventa-activo-texto);
+  box-shadow: var(--noventa-brillo), inset 0 3px 0 var(--color-titulo);
+}
+
+.tema-noventa .vote-btn-on,
+.tema-noventa .icon-btn-on,
+.tema-noventa .pager [aria-current="page"] {
+  background: var(--noventa-cara-clara);
+  color: var(--noventa-activo-texto);
+  box-shadow: var(--noventa-hundido);
+  font-weight: bold;
+}
+
+.tema-noventa .field,
+.tema-noventa .select {
+  border: 1px solid var(--noventa-borde-oscuro);
+  border-radius: 0;
+  background: var(--noventa-campo);
+  box-shadow: var(--noventa-hundido);
+}
+
+.tema-noventa .kind-radio + .kind-option {
+  border: 1px solid var(--noventa-borde-oscuro);
+  border-radius: 0;
+  background: var(--noventa-cara);
+  box-shadow: var(--noventa-brillo);
+}
+
+.tema-noventa .kind-radio:checked + .kind-option {
+  background: var(--noventa-cara-clara);
+  color: var(--noventa-activo-texto);
+  box-shadow: var(--noventa-hundido);
+  font-weight: bold;
+}
+
+.tema-noventa code {
+  border: 1px solid var(--noventa-borde-medio);
+  background: var(--noventa-campo);
+  box-shadow: var(--noventa-hundido);
+}
+
+.tema-noventa :focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: 1px;
+}
+
+.tema-noventa .row:hover,
+.tema-noventa .community-post:hover,
+.tema-noventa .community-card:hover,
+.tema-noventa .catalog-item:hover {
+  background: var(--noventa-cara-clara);
+}
+
+.tema-noventa .thumb {
+  border: 1px solid var(--noventa-borde-medio);
+  border-radius: 0;
+  box-shadow: var(--noventa-brillo);
+}
+
+.tema-noventa ::selection {
+  background: #000080;
+  color: #FFFFFF;
+}
+
+/* Las pieles pintan los campos con su propio fondo, pero el select pierde la
+   flecha cuando el shorthand `background` pisa la capa de la base. Se repinta
+   el control con la superficie del tema y la flecha como única imagen. */
+.tema-frutiger .select,
+.tema-cromo .select,
+.tema-cromo.dark .select,
+.tema-aqua .select,
+.tema-aluminio .select,
+.tema-luna .select,
+.tema-aero .select,
+.tema-noventa .select {
+  background-color: var(--color-white);
+  background-image: var(--select-arrow);
+  background-repeat: no-repeat;
+  background-position: right 0.4rem center;
+  background-size: 0.65rem;
+}
+
+/* La muestra de /settings hereda la piel: el contorno alcanza para que el
+   catálogo insinúe el vidrio o el bisel sin cargar miniaturas. */
+.muestra.tema-frutiger {
+  border-radius: 0.375rem;
+  box-shadow: 0 1px 2px rgb(18 101 143 / 0.18), inset 0 1px 0 #FFFFFF;
+  overflow: hidden;
+}
+
+.muestra.tema-cromo {
+  box-shadow: inset 1px 1px 0 #FFFFFF, inset -1px -1px 0 #8A93A3, 0 1px 1px rgb(0 0 0 / 0.18);
+  overflow: hidden;
+}
+
+.dark .muestra.tema-frutiger {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+
+.dark .muestra.tema-cromo {
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.1), inset -1px -1px 0 #05060A;
+}
+
+.muestra.tema-aqua {
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgb(20 70 110 / 0.2), inset 0 1px 0 #FFFFFF;
+  overflow: hidden;
+}
+
+.muestra.tema-aluminio {
+  border-radius: 0.25rem;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2), inset 0 1px 0 #FFFFFF;
+  overflow: hidden;
+}
+
+.muestra.tema-luna {
+  border-top: 3px solid #0054E3;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+  overflow: hidden;
+}
+
+.muestra.tema-aero {
+  border-radius: 0.5rem;
+  box-shadow: 0 3px 9px rgb(11 79 122 / 0.24), inset 0 1px 0 #FFFFFF;
+  overflow: hidden;
+}
+
+.muestra.tema-noventa {
+  box-shadow: inset 1px 1px 0 #FFFFFF, inset -1px -1px 0 #808080;
+  overflow: hidden;
+}
+
+.dark .muestra.tema-aqua {
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+
+.dark .muestra.tema-aluminio {
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+
+.dark .muestra.tema-luna {
+  border-top-color: #2A4570;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.55);
+}
+
+.dark .muestra.tema-aero {
+  box-shadow: 0 3px 9px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.1);
+}
+
+.dark .muestra.tema-noventa {
+  box-shadow: inset 1px 1px 0 #808080, inset -1px -1px 0 #000000;
 }

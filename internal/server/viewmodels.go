@@ -52,7 +52,7 @@ type SettingsData struct {
 	Page
 	Tab            string
 	Tabs           []TabLink
-	Palettes       []Palette
+	PaletteGroups  []PaletteGroup
 	PerPageOptions []int
 	FeedTabs       []string
 	// Bio es la bio enviada (vuelve al formulario si hay error).
