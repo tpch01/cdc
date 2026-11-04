@@ -388,3 +388,39 @@ Además: perfil y detalle de post de un bloqueado dan 404; seguir, votar, guarda
 - **Sesiones**: `POST /settings/sesiones` sube `session_version` y re-firma la cookie actual reutilizando el mecanismo de ADR-28 (`resignCurrentSession`, compartido con el cambio de contraseña). Sigue sin haber listado ni revocación individual.
 
 **Consecuencias:** Cada preferencia hace lo que dice, y `TestStaticPrefsCSS` cuida que la escala y los selectores de densidad sigan en el CSS servido. Apagar el historial descarta lo guardado (reencender arranca de cero) y cerrar las demás sesiones deja de exigir cambiar la contraseña. Si algún día se quisiera zoom real del layout, es cambiar la unidad base, no la escala del tipo.
+
+---
+
+## ADR-36: Pieles de tema más allá de los tokens de color
+
+**Estado:** aceptada
+
+**Contexto:** ADR-34 dejó un catálogo de temas con identidad, pero el mecanismo solo permitía cambiar tokens de color y `--font-sans`. Estéticas como frutiger aero (vidrio, cielo, brillos) o y2k cromado (metal, biseles) no se pueden expresar solo con colores: necesitan degradados, sombras, radios y tipografía display. Meter esas reglas en los componentes base habría contaminado el diseño plano del resto de los temas.
+
+**Decisión:** Sumar dos temas con **piel propia**, `frutiger` y `cromo`, sin cambiar el mecanismo de selección (cookie `cdc_tema`, allowlist, `theme.js`, `.tema-{id}`/`.tema-{id}.dark`). Cada piel define variables propias (`--frutiger-*`, `--cromo-*`) y un bloque de CSS sin capa, scopeado a `.tema-{id}`, que viste los componentes compartidos: fondo del body, header/footer, posts, comentarios, cabeceras, botones, tabs, pager, campos, portadas y la muestra de `/settings`. El modo oscuro redefine las mismas variables en `.tema-{id}.dark`. Todo es CSS puro (degradados, biseles, `background-clip: text`): no hay imágenes, fuentes ni requests nuevos. `TestThemeSkinsHaveCSS` verifica que las variables y selectores de piel lleguen al CSS embebido, además del contrato de tokens que ya cuidaba `TestPalettesHaveCSS`.
+
+**Consecuencias:** Un tema nuevo puede quedarse en tokens (los nueve anteriores) o sumar una piel cuando la estética lo justifique; la piel no afecta a los demás temas porque va scopeada. Las reglas sin capa ganan sobre las utilidades de Tailwind, así que cada piel debe reponer los estados que pisa (hover, activo, disabled) y mantener AA en tinta, títulos, links y alertas. El catálogo pasa a once temas; si sigue creciendo, conviene agruparlo por familia en `/settings` antes que seguir sumando filas.
+
+---
+
+## ADR-37: Segunda ola de temas de homenaje y catálogo agrupado
+
+**Estado:** aceptada
+
+**Contexto:** ADR-36 dejó el mecanismo de pieles y dos temas (frutiger y cromo), pero el catálogo seguía sin cubrir las interfaces que definieron la estética de escritorio entre 1995 y 2010. Además, con once temas la lista plana de `/settings` ya era larga, y la deuda anotada en ADR-34 (agrupar por familia) empezaba a notarse.
+
+**Decisión:** Sumar cinco temas de homenaje, todos con piel propia y claro/oscuro: `aqua` (mac os x: escritorio azul, pinstripes en las barras, botones de gel con brillo y pie tipo dock), `aluminio` (panther/leopard: aluminio cepillado con brillo central, paneles de contenido blancos y selección azul), `luna` (windows xp: fondo crema, barra azul con degradados suaves, controles beige, tabs con filo naranja y posts blancos sobre superficies secundarias crema), `aero` (vista/7: vidrio ahumado, aurora verde-teal y brillo cian) y `noventa` (windows 9x: escritorio teal, ventana gris con biseles duros, barra azul marino y tipografía MS Sans Serif). Se refinan `frutiger` (paneles de vidrio más marcados, controles tipo píldora, barra de página propia) y `cromo` (metal con más contraste, biseles más profundos, barra de página y títulos con tratamiento display). El catálogo pasa a 16 temas y `/settings` los agrupa por familia: `base`, `imageboards`, `clásicos`, `sistemas` y `2000s`. Cada familia se arma desde `Palette.Family` y `paletteGroups()`, sin tocar el mecanismo de selección (cookie `cdc_tema`, allowlist, `theme.js`, `.tema-{id}`).
+
+**Consecuencias:** El formulario de apariencia queda navegable aunque el catálogo siga creciendo, y agregar un tema requiere elegir familia además de CSS + entrada en `paletas`. Las pieles nuevas usan stacks de fuentes del sistema (Lucida Grande, Tahoma, Segoe UI, MS Sans Serif) y solo CSS: no se agregan fuentes ni imágenes. `TestPaletteGroupsCoverCatalog` cuida que ninguna paleta quede fuera de una familia; `TestSettingsGroupsPalettes` que los encabezados lleguen al HTML; `TestPalettesHaveCSS` y `TestThemeSkinsHaveCSS` siguen cubriendo el contrato con el CSS embebido. Los temas de homenaje priorizan la lectura: tinta/fondo y títulos/superficie cumplen AA, y los efectos (cromo, vidrio, biseles) se reservan para chrome, bordes y controles; `greentext` y el verde de nombres conservan los colores icónicos de imageboard, como en el resto del catálogo. _(Actualización: la familia `clásicos` se retiró en ADR-38, que deja el catálogo en 11 temas.)_
+
+---
+
+## ADR-38: Retiro de la familia clásicos y acabado de los temas de sistemas
+
+**Estado:** aceptada
+
+**Contexto:** ADR-37 dejó 16 temas agrupados. La familia `clásicos` (`tomorrow`, `photon`, `terminal`, `pergamino`, `vino`) no tenía un linaje común: eran variantes de color que competían con imageboards y sistemas y alargaban el formulario. Además, los temas de sistemas arrastraban deuda visual: `aqua` mantenía campos y barras de título claros en modo oscuro por valores hardcodeados, los `:hover` de `btn-primary` de `aqua`, `aluminio`, `luna` y `aero` volvían a un degradado claro, faltaban estados `:active` y `:focus`, y componentes como `kind-option`, `code` y la flecha del `select` no seguían la piel.
+
+**Decisión:** Retirar las cinco paletas de `clásicos` del catálogo, dejando 11 temas en cuatro familias: `base`, `imageboards`, `sistemas` y `2000s`. Las cookies y los POST con ids retirados caen a `azul` por la allowlist, sin migración. En los temas de sistemas, cada piel define variables propias para campo, título, botón presionado y hover del primario, con su par claro/oscuro; el `select` usa el token `--select-arrow` que cada tema redefine con su acento; se cubren `kind-option`, `code`, `:focus-visible` y `:active`; `frutiger` oscuro define su propia superficie de campo (antes quedaba clara sobre tinta clara) y el `select` de cada piel repinta la flecha con su acento como única capa de fondo; y se suma chrome decorativo: semáforos en `aqua`/`aluminio`, controles de ventana en `luna`/`aero` y botón de cerrar en `noventa`. El oscuro de `aqua` y `aluminio` conserva la identidad del claro —azul profundo con pinstripes y metal cepillado grafito azulado— en vez de cambiar a un graphite neutro. En el acabado fino, `aqua` usa botones de gel con una capa de brillo, `aluminio` lleva el metal cepillado de Finder al toolbar y a los rails, y `luna` suma barra azul con brillo de plástico, logo y botones verdes estilo Inicio y rails del mismo blanco que los posts. `TestSkinThemesDarkMode` verifica que cada bloque `.tema-{id}.dark` redefina las variables de chrome y campos, y `TestPalettesHaveCSS` documenta que los ids clásicos no vuelven.
+
+**Consecuencias:** El catálogo queda más corto y las familias restantes tienen un criterio claro. Los temas de sistemas mantienen su identidad también en oscuro y los controles se sienten nativos en ambos modos. No hay migración de cookies: quien tenía un tema retirado vuelve a `azul`. Los ADR-34 y ADR-37 quedan como registro histórico de las etapas anteriores; si se retira otra familia, se repite el patrón: sacar la entrada de `paletas`, borrar sus bloques CSS, ajustar documentación y sumar los ids al test de retiro.
