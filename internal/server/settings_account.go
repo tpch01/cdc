@@ -26,7 +26,7 @@ func (s *Server) settingsData(r *http.Request, tab string) (SettingsData, error)
 		Page:           p,
 		Tab:            tab,
 		Tabs:           settingsTabsFor(u, tab),
-		Palettes:       paletas,
+		PaletteGroups:  paletteGroups(),
 		PerPageOptions: perPageOptions,
 		FeedTabs:       feedTabs,
 	}

@@ -46,25 +46,69 @@ const (
 )
 
 // Palette es un tema del tablón: el id viaja en la cookie cdc_tema y en la
-// clase .tema-{id}; Label y Blurb son la copia de /settings.
+// clase .tema-{id}; Label y Blurb son la copia de /settings y Family agrupa
+// el catálogo en el formulario.
 type Palette struct {
-	ID    string
-	Label string
-	Blurb string
+	ID     string
+	Label  string
+	Blurb  string
+	Family string
+}
+
+// Familias del catálogo, en el orden en que se muestran en /settings.
+const (
+	paletteFamilyBase       = "base"
+	paletteFamilyImageboard = "imageboard"
+	paletteFamilySistemas   = "sistemas"
+	paletteFamily2000       = "2000"
+)
+
+var paletteFamilies = []struct{ Key, Label string }{
+	{paletteFamilyBase, "base"},
+	{paletteFamilyImageboard, "imageboards"},
+	{paletteFamilySistemas, "sistemas"},
+	{paletteFamily2000, "2000s"},
 }
 
 // paletas es el catálogo de temas; "azul" es el default de @theme. Cada id
-// tiene sus bloques .tema-{id} y .tema-{id}.dark en input.css (ADR-34).
+// tiene sus bloques .tema-{id} y .tema-{id}.dark en input.css (ADR-34);
+// sistemas y 2000s suman además una piel decorativa (ADR-36, ADR-37).
 var paletas = []Palette{
-	{"azul", "azul", "el default del sitio"},
-	{"yotsuba", "yotsuba", "el clásico crema de 4chan"},
-	{"burichan", "burichan", "periwinkle de imageboard"},
-	{"tomorrow", "tomorrow", "gris carbón, Tomorrow Night"},
-	{"photon", "photon", "minimalista, casi sin color"},
-	{"terminal", "terminal", "fósforo verde, todo mono"},
-	{"futaba", "futaba", "rosa de 2chan, la cuna del formato"},
-	{"pergamino", "pergamino", "papel sepia con serifas"},
-	{"vino", "vino", "borgoña de bodega"},
+	{"azul", "azul", "el default del sitio", paletteFamilyBase},
+	{"yotsuba", "yotsuba", "el clásico crema de 4chan", paletteFamilyImageboard},
+	{"burichan", "burichan", "periwinkle de imageboard", paletteFamilyImageboard},
+	{"futaba", "futaba", "rosa de 2chan, la cuna del formato", paletteFamilyImageboard},
+	{"aqua", "aqua", "mac os x: escritorio azul, pinstripes y gel", paletteFamilySistemas},
+	{"aluminio", "aluminio", "panther y leopard: aluminio cepillado y brillo", paletteFamilySistemas},
+	{"luna", "windows xp", "luna: barra azul, crema y controles beige", paletteFamilySistemas},
+	{"aero", "aero", "vista y 7: vidrio, aurora verde y brillo", paletteFamilySistemas},
+	{"noventa", "windows 9x", "escritorio teal y biseles", paletteFamilySistemas},
+	{"frutiger", "frutiger aero", "vidrio, cielo y brillos de los 2000", paletteFamily2000},
+	{"cromo", "cromo y2k", "metal pulido, biseles y filos plateados", paletteFamily2000},
+}
+
+// PaletteGroup es una familia del catálogo tal como la lista /settings.
+type PaletteGroup struct {
+	Label    string
+	Palettes []Palette
+}
+
+// paletteGroups arma las familias en el orden de paletteFamilies, sin grupos
+// vacíos. El orden dentro de cada grupo sigue el del catálogo.
+func paletteGroups() []PaletteGroup {
+	groups := make([]PaletteGroup, 0, len(paletteFamilies))
+	for _, f := range paletteFamilies {
+		g := PaletteGroup{Label: f.Label}
+		for _, p := range paletas {
+			if p.Family == f.Key {
+				g.Palettes = append(g.Palettes, p)
+			}
+		}
+		if len(g.Palettes) > 0 {
+			groups = append(groups, g)
+		}
+	}
+	return groups
 }
 
 // paletteIDs son los ids válidos de paleta (allowlist de la cookie y del POST).
