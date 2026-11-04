@@ -37,7 +37,7 @@ Las acciones conservan su verbo natural: *responder*, *votar*, *seguir*, *guarda
 | `--color-alerta` | `#AF0A0F` | errores y puntos negativos |
 | `--color-tinta` | `#000000` | texto |
 
-Sin sombras, sin border-radius, bordes de 1px. Tipografía base 13px/1.35 (`Verdana, Geneva, Tahoma, sans-serif`); metadatos y números en mono 11px.
+Sin sombras, sin border-radius, bordes de 1px. Tipografía base 13px/1.35 (`Verdana, Geneva, Tahoma, sans-serif`); metadatos y números en mono 11px. La regla vale para el diseño base: los temas con piel (`aqua`, `aluminio`, `luna`, `aero`, `noventa`, `frutiger`, `cromo`) la sustituyen a propósito dentro de su propio scope (ADR-36, ADR-37).
 
 ### Paletas y modo oscuro
 
@@ -50,14 +50,18 @@ Las paletas se definen como overrides de los tokens: `.tema-{id}` en `<html>` ca
 | `azul` (default) | la marca del sitio | sans | los de `@theme` arriba |
 | `yotsuba` | clásico crema de 4chan | sans | fondo `#FFFFEE`, bloque `#F0E0D6`, título `#800000`, link `#0000EE` |
 | `burichan` | periwinkle de imageboard | sans | fondo `#D6DAF0`, bloque `#E4E7F5`, título `#0F0C5A` |
-| `tomorrow` | gris carbón (Tomorrow Night) | sans | fondo `#FFFFFF`, bloque `#EFEFEF`, título `#4271AE` |
-| `photon` | minimalista, casi sin color | sans | fondo `#FAFAFA`, bloque `#FFFFFF`, título `#444444` |
-| `terminal` | fósforo verde | mono | fondo `#F2F4EC`, bloque `#E6EBDD`, título `#005F20` |
 | `futaba` | rosa de 2chan | sans | fondo `#FFF0F5`, bloque `#F9D8E3`, título `#CC1105` |
-| `pergamino` | papel sepia | serif | fondo `#F4ECD8`, bloque `#E9DEC0`, título `#5B3A1E` |
-| `vino` | borgoña | sans | fondo `#FBF2EE`, bloque `#F0D9D2`, título `#6E1423` |
+| `aqua` | mac os x: escritorio azul, pinstripes y gel | Lucida Grande | fondo `#B9D7EE`, bloque `#FFFFFF`, título `#0B4F8A` |
+| `aluminio` | panther/leopard: aluminio cepillado con brillo y paneles blancos | Lucida Grande | fondo `#C9CED4`, bloque `#ECEDEF`, título `#2C2C2E` |
+| `luna` | windows xp: fondo crema, barra azul suave y controles beige | Tahoma | fondo `#ECE9D8`, bloque `#FFFFFF`, título `#003C8F` |
+| `aero` | vista/7: vidrio ahumado, aurora verde y brillo | Segoe UI | fondo `#BFE8DF`, bloque `#F7FBFE`, título `#0B4F7A` |
+| `noventa` | windows 9x: escritorio teal, ventana gris y biseles | MS Sans Serif | fondo `#008080` (escritorio), bloque `#C0C0C0`, título `#000080` |
+| `frutiger` | frutiger aero: vidrio, cielo y brillos de los 2000 | Segoe UI | fondo `#E3F4FD`, bloque `#F8FDFF`, título `#12658F` |
+| `cromo` | y2k: metal pulido, biseles y filos plateados | Trebuchet MS | fondo `#C9CFD9`, bloque `#E9ECF2`, título `#1E2A6E` |
 
-**Modo oscuro** (cookie `cdc_theme` `auto`\|`claro`\|`oscuro`): cada tema define su modo oscuro en `.tema-{id}.dark` manteniendo su identidad (ej. yotsuba cálido, terminal fósforo sobre negro, pergamino cuero oscuro, futaba ciruela). La tabla de abajo muestra el base `azul`:
+**Pieles** (ADR-36, ADR-37): los temas de sistemas (`aqua`, `aluminio`, `luna`, `aero`, `noventa`) y los 2000s (`frutiger`, `cromo`) van más allá de los tokens. Definen variables propias (`--frutiger-*`, `--cromo-*`, `--aqua-*`, `--alu-*`, `--luna-*`, `--vista-*`, `--noventa-*`) y un bloque de reglas scopeadas a `.tema-{id}` que viste los componentes compartidos (header, barra de página, posts, botones, tabs, campos, sugerencias, portadas y muestras de `/settings`) con degradados, biseles, sombras y tipografía display. Los temas de sistemas suman detalles de chrome (semáforos en `aqua`/`aluminio`, controles de ventana en `luna`/`aero`, botón de cerrar en `noventa`), estados `:active` y `:focus`, y una flecha de `select` con el acento de cada tema. En `aqua` los botones son cápsulas de gel con brillo; en `aluminio` el toolbar y los rails usan el metal cepillado de Finder; en `luna` el logo y los botones son verdes estilo Inicio, la barra azul tiene brillo de plástico y los rails comparten el blanco de los posts. Es CSS puro: ni imágenes ni requests nuevos, y el modo oscuro cambia la piel redefiniendo las mismas variables en `.tema-{id}.dark`. El resto del catálogo mantiene el diseño plano. El formulario de `/settings` agrupa el catálogo por familia (`base`, `imageboards`, `sistemas`, `2000s`) para que 11 temas sigan siendo navegables.
+
+**Modo oscuro** (cookie `cdc_theme` `auto`\|`claro`\|`oscuro`): cada tema define su modo oscuro en `.tema-{id}.dark` manteniendo la misma piel y su identidad (ej. yotsuba cálido, futaba ciruela, aqua agua profunda, aluminio grafito azulado, luna Royale Noir, aero ahumado, noventa alto contraste). La tabla de abajo muestra el base `azul`:
 
 | Token | Valor oscuro (azul) |
 |---|---|
@@ -75,7 +79,7 @@ Las paletas se definen como overrides de los tokens: `.tema-{id}` en `<html>` ca
 | `--color-white` | `#142033` (superficies `bg-white`) |
 | `--color-tinta` | `#E2E8F0` |
 
-Preferencias del usuario en cookies `cdc_tema` (tema) y `cdc_theme` (modo), editables en `/settings`, donde cada tema se elige por nombre y concepto y muestra una muestra de cuatro colores (fondo, bloque, título, link). `auto` sigue `prefers-color-scheme` con escucha en vivo. Cada tema tiene su propio modo oscuro. Covers e identicons (SVG) mantienen su fondo claro por diseño.
+Preferencias del usuario en cookies `cdc_tema` (tema) y `cdc_theme` (modo), editables en `/settings`, donde cada tema se elige por nombre y concepto y muestra una muestra de cuatro colores (fondo, bloque, título, link) que hereda el contorno de su piel. `auto` sigue `prefers-color-scheme` con escucha en vivo. Cada tema tiene su propio modo oscuro. Covers e identicons (SVG) mantienen su fondo claro por diseño.
 
 `/settings` también guarda las preferencias de presentación y lectura del dispositivo (ADR-27; alcance y semántica en ADR-35), todas en cookies con default en código: **densidad** (`cdc_densidad` comoda/compacta; aprieta posts, comentarios, filas, grillas, rankings y rails, no la navegación), **ancho** (`cdc_ancho` fijo/fluido; el tablón usa todo el ancho, los documentos conservan su medida de lectura), **tamaño de texto** (`cdc_fuente` 12/13/15; mueve `--texto-escala`, que multiplica el cuerpo y las utilidades `text-*` sin hacer zoom al layout), **links subrayados** (`cdc_links`), **portadas y avatares** (`cdc_imagenes`), **rails** (`cdc_rails`), **"último visitado"** (`cdc_historial`; apagado no registra ni conserva la cookie `cdc_recent`), **tab inicial del feed** (`cdc_tab` recientes/destacados/activos/siguiendo), **cita al responder** (`cdc_cita`) y **posts por página** (`cdc_por_pagina` 20/30/50). Con sesión, el panel suma cuenta, avisos y privacidad (tabla `user_prefs`).
 
