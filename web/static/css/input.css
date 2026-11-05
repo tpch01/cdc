@@ -1297,23 +1297,13 @@
 
 .tema-aqua.dark {
   --aqua-borde: #4C4C4C;
-  --aqua-borde-boton: #8A8A8A;
   --aqua-panel: #2D2D2D;
   --aqua-barra: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.06) 0 1px, transparent 1px 3px), linear-gradient(180deg, #4A4A4A 0%, #3B3B3B 45%, #313131 52%, #404040 100%);
-  --aqua-boton: linear-gradient(180deg, #2F3439 0%, #4B5259 80%);
-  --aqua-boton-hover: linear-gradient(180deg, #383E44 0%, #565E66 80%);
-  --aqua-boton-activo: linear-gradient(180deg, #252A2E 0%, #363C42 80%);
-  --aqua-activo: linear-gradient(180deg, #063EAE 0%, #1E63D6 55%, #3A8AE8 100%);
-  --aqua-activo-hover: linear-gradient(180deg, #0A4AC2 0%, #2A73E6 55%, #4A9AF0 100%);
   --aqua-titulo: linear-gradient(180deg, #3E78A8 0%, #245070 48%, #143A5A 52%, #2F628C 100%);
   --aqua-titulo-borde: #102A40;
   --aqua-campo: #202020;
   --aqua-brillo: 0 2px 8px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.08);
   --aqua-brillo-hover: 0 3px 12px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.14);
-  --aqua-brillo-boton: inset 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -1px 0 rgb(255 255 255 / 0.1), inset 0 3px 5px rgb(255 255 255 / 0.12), inset 0 -4px 6px rgb(0 0 0 / 0.3), 0 1px 2px rgb(0 0 0 / 0.5);
-  --aqua-brillo-boton-hover: inset 0 0 0 1px rgb(255 255 255 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 -1px 0 rgb(255 255 255 / 0.14), inset 0 3px 6px rgb(255 255 255 / 0.18), inset 0 -4px 7px rgb(0 0 0 / 0.36), 0 2px 5px rgb(0 0 0 / 0.55);
-  --aqua-brillo-boton-activo: inset 0 2px 6px rgb(0 0 0 / 0.6), inset 0 -1px 0 rgb(255 255 255 / 0.06);
-  --aqua-gloss: 0.3;
 }
 
 .tema-aqua body {
@@ -1455,11 +1445,11 @@
   border-radius: 20px;
   background: var(--aqua-boton);
   box-shadow: var(--aqua-brillo-boton);
-  color: var(--color-tinta);
+  color: #1A1A1A;
 }
 
 /* El gloss va debajo del texto (z-index -1) y encima del fondo del control.
-   Claro y oscuro comparten la misma burbuja; solo cambia su opacidad. */
+   Claro y oscuro comparten la misma burbuja. */
 .tema-aqua .nav-link::after,
 .tema-aqua .btn::after,
 .tema-aqua .tag::after,
@@ -1523,13 +1513,13 @@
   --aqua-gloss: 0.35;
   border-color: var(--aqua-borde-boton);
   background: var(--aqua-activo);
-  color: #FFFFFF;
-  text-shadow: 0 1px 1px rgb(4 45 80 / 0.5);
+  color: #000000;
+  text-shadow: none;
 }
 
 .tema-aqua .btn-primary:hover {
   background: var(--aqua-activo-hover);
-  color: #FFFFFF;
+  color: #000000;
 }
 
 .tema-aqua .btn[aria-current="page"],
@@ -1542,19 +1532,6 @@
 .tema-aqua .kind-radio:checked + .kind-option {
   --aqua-gloss: 0.35;
   background: var(--aqua-activo);
-  color: #FFFFFF;
-  text-shadow: 0 1px 1px rgb(4 45 80 / 0.5);
-}
-
-/* En claro, el texto de los controles azules va en negro, como en Aqua. */
-.tema-aqua:not(.dark) .btn-primary,
-.tema-aqua:not(.dark) .btn[aria-current="page"],
-.tema-aqua:not(.dark) .tab-active,
-.tema-aqua:not(.dark) .nav-link[aria-current="page"],
-.tema-aqua:not(.dark) .vote-btn-on,
-.tema-aqua:not(.dark) .icon-btn-on,
-.tema-aqua:not(.dark) .pager [aria-current="page"],
-.tema-aqua:not(.dark) .kind-radio:checked + .kind-option {
   color: #000000;
   text-shadow: none;
 }
@@ -1625,7 +1602,7 @@
   --alu-boton-activo: linear-gradient(180deg, #AFAFAF 0%, #F0F0F0 80%);
   --alu-activo: linear-gradient(180deg, #0342B9 0%, #83DFFD 100%);
   --alu-activo-hover: linear-gradient(180deg, #0A52CF 0%, #9BE7FF 100%);
-  --alu-activo-texto: #FFFFFF;
+  --alu-activo-texto: #000000;
   --alu-titulo-texto: #1C1C1E;
   --alu-titulo-borde: #7C8085;
   --alu-campo: #FFFFFF;
@@ -1640,26 +1617,15 @@
 
 .tema-aluminio.dark {
   --alu-borde: #46535F;
-  --alu-borde-boton: #7C858D;
   --alu-panel: #1A2026;
   --alu-metal: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'512'%20height%3D'512'%3E%0A%3Cfilter%20id%3D'f'%20x%3D'0'%20y%3D'0'%20width%3D'100%25'%20height%3D'100%25'%3E%0A%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'0.015%200.65'%20numOctaves%3D'4'%20seed%3D'3'%20stitchTiles%3D'stitch'%2F%3E%0A%3CfeColorMatrix%20type%3D'saturate'%20values%3D'0'%2F%3E%0A%3CfeGaussianBlur%20stdDeviation%3D'0.4%200'%2F%3E%0A%3CfeComponentTransfer%3E%0A%3CfeFuncR%20type%3D'linear'%20slope%3D'0.5'%20intercept%3D'0.1'%2F%3E%0A%3CfeFuncG%20type%3D'linear'%20slope%3D'0.5'%20intercept%3D'0.1'%2F%3E%0A%3CfeFuncB%20type%3D'linear'%20slope%3D'0.5'%20intercept%3D'0.1'%2F%3E%0A%3C%2FfeComponentTransfer%3E%0A%3C%2Ffilter%3E%0A%3Crect%20width%3D'512'%20height%3D'512'%20fill%3D'%23171D23'%2F%3E%0A%3Crect%20width%3D'512'%20height%3D'512'%20filter%3D'url(%23f)'%20opacity%3D'0.35'%2F%3E%0A%3C%2Fsvg%3E");
   --alu-barra: var(--alu-metal);
-  --alu-boton: linear-gradient(180deg, #2F3439 0%, #4B5259 80%);
-  --alu-boton-hover: linear-gradient(180deg, #383E44 0%, #565E66 80%);
-  --alu-boton-activo: linear-gradient(180deg, #252A2E 0%, #363C42 80%);
-  --alu-activo: linear-gradient(180deg, #0B4F8A 0%, #1E6FA8 50%, #2F8FC8 100%);
-  --alu-activo-hover: linear-gradient(180deg, #0F5D9E 0%, #267FBA 50%, #3A9FD8 100%);
-  --alu-activo-texto: #FFFFFF;
   --alu-titulo-texto: #E6E7E9;
   --alu-titulo-borde: #46535F;
   --alu-campo: #12171C;
   --alu-seleccion: #24384A;
   --alu-brillo: 0 1px 3px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.08);
   --alu-brillo-hover: 0 2px 8px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.14);
-  --alu-brillo-boton: inset 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 -1px 0 rgb(255 255 255 / 0.08), inset 0 3px 5px rgb(255 255 255 / 0.1), inset 0 -4px 6px rgb(0 0 0 / 0.35), 0 1px 2px rgb(0 0 0 / 0.5);
-  --alu-brillo-boton-hover: inset 0 0 0 1px rgb(255 255 255 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -1px 0 rgb(255 255 255 / 0.12), inset 0 3px 6px rgb(255 255 255 / 0.16), inset 0 -4px 7px rgb(0 0 0 / 0.4), 0 2px 5px rgb(0 0 0 / 0.55);
-  --alu-brillo-boton-activo: inset 0 2px 6px rgb(0 0 0 / 0.6), inset 0 -1px 0 rgb(255 255 255 / 0.06);
-  --alu-gloss: 0.3;
 }
 
 .tema-aluminio body {
@@ -1781,7 +1747,7 @@
   border-radius: var(--alu-radio-boton);
   background: var(--alu-boton);
   box-shadow: var(--alu-brillo-boton);
-  color: var(--color-tinta);
+  color: #1C1C1E;
 }
 
 /* El gloss va debajo del texto y encima del fondo, en ambos modos. */
@@ -1861,19 +1827,6 @@
 .tema-aluminio .btn-primary:hover {
   background: var(--alu-activo-hover);
   color: var(--alu-activo-texto);
-}
-
-/* En claro, el texto de los controles azules va en negro, como en aqua. */
-.tema-aluminio:not(.dark) .btn-primary,
-.tema-aluminio:not(.dark) .btn[aria-current="page"],
-.tema-aluminio:not(.dark) .tab-active,
-.tema-aluminio:not(.dark) .nav-link[aria-current="page"],
-.tema-aluminio:not(.dark) .vote-btn-on,
-.tema-aluminio:not(.dark) .icon-btn-on,
-.tema-aluminio:not(.dark) .pager [aria-current="page"],
-.tema-aluminio:not(.dark) .kind-radio:checked + .kind-option {
-  color: #000000;
-  text-shadow: none;
 }
 
 .tema-aluminio footer nav[aria-label="principal"] {
