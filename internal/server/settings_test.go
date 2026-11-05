@@ -270,8 +270,7 @@ func TestThemeSkinsHaveCSS(t *testing.T) {
 		"--select-arrow:",
 		"background-image:var(--select-arrow)",
 		"--aqua-campo:",
-		"--aqua-luces:",
-		".tema-aqua .page-head-bar:before",
+		".tema-aqua .tabs",
 		".tema-aqua .kind-radio",
 		"--alu-campo:",
 		"--alu-luces:",
@@ -314,6 +313,7 @@ func TestAquaLightChrome(t *testing.T) {
 		}
 	}
 	for _, want := range []string{
+		"--aqua-panel:#fff",
 		"--aqua-barra:repeating-linear-gradient(0deg,#fff",
 		"#e2e2e2",
 	} {
@@ -321,14 +321,20 @@ func TestAquaLightChrome(t *testing.T) {
 			t.Errorf("la barra de aqua claro debería contener %q", want)
 		}
 	}
+	if strings.Contains(css, ".tema-aqua .page-head-bar:before") {
+		t.Error("aqua no debería mostrar semáforos en la cabecera")
+	}
 	for _, want := range []string{
+		".tema-aqua .tabs{background:var(--aqua-barra)",
+		".tema-aqua footer nav[aria-label=principal] a",
+		".tema-aqua:not(.dark) footer nav[aria-label=principal] a:after",
 		".tema-aqua:not(.dark).nav-link:after",
 		".tema-aqua:not(.dark).btn:after",
 		".tema-aqua:not(.dark).vote-btn:after",
 		".tema-aqua:not(.dark).icon-btn:after",
 		"mix-blend-mode:color-dodge",
 	} {
-		if !strings.Contains(css, want) {
+		if !strings.Contains(css, strings.ReplaceAll(want, " ", "")) {
 			t.Errorf("style.css debería contener %q", want)
 		}
 	}
