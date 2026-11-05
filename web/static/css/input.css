@@ -1277,7 +1277,7 @@
   --aqua-radio: 0.5rem;
   --aqua-borde: #A3B8CC;
   --aqua-borde-boton: rgb(0 0 0 / 0.5);
-  --aqua-panel: linear-gradient(180deg, rgb(255 255 255 / 0.98) 0 2px, transparent 2px), linear-gradient(180deg, #FFFFFF 0%, #FBFDFF 55%, #EDF6FD 100%);
+  --aqua-panel: #FFFFFF;
   --aqua-barra: repeating-linear-gradient(0deg, #FFFFFF 0 1px, #E2E2E2 1px 3px), linear-gradient(180deg, #FFFFFF 0%, #F2F2F2 46%, #DEDEDE 54%, #F7F7F7 100%);
   --aqua-boton: linear-gradient(180deg, #C5C5C5 0%, #FFFFFF 80%);
   --aqua-boton-hover: linear-gradient(180deg, #D2D2D2 0%, #FFFFFF 80%);
@@ -1286,16 +1286,12 @@
   --aqua-activo-hover: linear-gradient(180deg, #0A52CF 0%, #9BE7FF 100%);
   --aqua-titulo: linear-gradient(180deg, #8FD0F5 0%, #2F8FD0 48%, #0B62A8 52%, #4AA6DE 100%);
   --aqua-titulo-borde: #0B4F8A;
-  --aqua-campo: linear-gradient(180deg, #E7F4FB 0%, #FFFFFF 35%);
+  --aqua-campo: #FFFFFF;
   --aqua-brillo: 0 2px 8px rgb(20 70 110 / 0.16), inset 0 1px 0 #FFFFFF;
   --aqua-brillo-hover: 0 3px 12px rgb(20 70 110 / 0.24), inset 0 1px 0 #FFFFFF;
   --aqua-brillo-boton: 2px 2px 5px 1px rgb(0 0 0 / 0.1), inset 0 1px 0 rgb(255 255 255 / 0.8);
   --aqua-brillo-boton-hover: 2px 3px 7px 1px rgb(0 0 0 / 0.16), inset 0 1px 0 #FFFFFF;
   --aqua-brillo-boton-activo: inset 0 2px 4px rgb(0 0 0 / 0.25), 1px 1px 2px rgb(0 0 0 / 0.08);
-  --aqua-luces:
-    radial-gradient(circle at 0.35rem 50%, #FF5F57 0.25rem, #D9443E 0.26rem 0.29rem, transparent 0.3rem),
-    radial-gradient(circle at 1.05rem 50%, #FEBC2E 0.25rem, #D89F1E 0.26rem 0.29rem, transparent 0.3rem),
-    radial-gradient(circle at 1.75rem 50%, #28C840 0.25rem, #1DA32E 0.26rem 0.29rem, transparent 0.3rem);
   --font-sans: "Lucida Grande", "Lucida Sans Unicode", Helvetica, Arial, sans-serif;
 }
 
@@ -1354,14 +1350,13 @@
   box-shadow: var(--aqua-brillo);
 }
 
-/* El pie imita el dock: una repisa de vidrio al ras del escritorio. */
+/* El pie comparte los pinstripes del chrome: es una repisa al ras del
+   escritorio, no una superficie de contenido. */
 .tema-aqua footer {
   border-top: 1px solid rgb(255 255 255 / 0.85);
   border-radius: 1rem 1rem 0 0;
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.8) 0%, rgb(226 240 250 / 0.7) 100%);
+  background: var(--aqua-barra);
   box-shadow: 0 -3px 14px rgb(10 45 80 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.9);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
 }
 
 .tema-aqua.dark footer {
@@ -1370,19 +1365,13 @@
   box-shadow: 0 -3px 14px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.12);
 }
 
-.tema-aqua .page-head {
-  overflow: hidden;
+.tema-aqua footer nav[aria-label="principal"] {
+  gap: 0.35rem;
+  align-items: center;
 }
 
-/* Semáforos de ventana al inicio de la barra, como en una ventana Aqua. */
-.tema-aqua .page-head-bar::before {
-  content: "";
-  flex: none;
-  align-self: center;
-  width: 2.05rem;
-  height: 0.7rem;
-  margin-right: 0.15rem;
-  background: var(--aqua-luces);
+.tema-aqua .page-head {
+  overflow: hidden;
 }
 
 /* El logo ocupa el lugar del menú Apple: una pastilla azul en la barra. */
@@ -1439,6 +1428,7 @@
 .tema-aqua .tabs {
   gap: 2px;
   padding: 2px;
+  background: var(--aqua-barra);
 }
 
 .tema-aqua .comment-depth-1,
@@ -1464,7 +1454,8 @@
 .tema-aqua .vote-btn,
 .tema-aqua .icon-btn,
 .tema-aqua .tab,
-.tema-aqua .kind-option {
+.tema-aqua .kind-option,
+.tema-aqua footer nav[aria-label="principal"] a {
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -1484,7 +1475,8 @@
 .tema-aqua:not(.dark) .vote-btn::after,
 .tema-aqua:not(.dark) .icon-btn::after,
 .tema-aqua:not(.dark) .tab::after,
-.tema-aqua:not(.dark) .kind-option::after {
+.tema-aqua:not(.dark) .kind-option::after,
+.tema-aqua:not(.dark) footer nav[aria-label="principal"] a::after {
   content: "";
   position: absolute;
   z-index: -1;
@@ -1505,7 +1497,8 @@
 .tema-aqua .pager a:not([aria-current="page"]):hover,
 .tema-aqua .vote-btn:not(:disabled):not(.vote-btn-on):hover,
 .tema-aqua .icon-btn:not(:disabled):not(.icon-btn-on):hover,
-.tema-aqua .tab:not(.tab-active):hover {
+.tema-aqua .tab:not(.tab-active):hover,
+.tema-aqua footer nav[aria-label="principal"] a:hover {
   background: var(--aqua-boton-hover);
   box-shadow: var(--aqua-brillo-boton-hover);
 }
@@ -1516,7 +1509,8 @@
 .tema-aqua .pager a:not([aria-current="page"]):active,
 .tema-aqua .vote-btn:not(:disabled):not(.vote-btn-on):active,
 .tema-aqua .icon-btn:not(:disabled):not(.icon-btn-on):active,
-.tema-aqua .tab:not(.tab-active):active {
+.tema-aqua .tab:not(.tab-active):active,
+.tema-aqua footer nav[aria-label="principal"] a:active {
   background: var(--aqua-boton-activo);
   box-shadow: var(--aqua-brillo-boton-activo);
 }
