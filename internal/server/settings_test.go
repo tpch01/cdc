@@ -344,6 +344,45 @@ func TestAquaLightChrome(t *testing.T) {
 	}
 }
 
+// TestAluminioChrome cuida el metal del chrome, los paneles blancos y los
+// botones rectos que copian el gel de aqua.
+func TestAluminioChrome(t *testing.T) {
+	s, _ := newTestServer(t)
+	c, ts := newClient(t, s)
+	css := strings.ReplaceAll(getBody(t, c, ts+"/static/css/style.css"), " ", "")
+
+	light := cssBlock(css, ".tema-aluminio")
+	for _, want := range []string{
+		"--alu-metal:",
+		"--alu-barra:",
+		"--alu-panel:#fff",
+		"--alu-radio-boton:0",
+		"--alu-boton:linear-gradient(180deg,#c5c5c5",
+		"--alu-activo:linear-gradient(180deg,#0342b9",
+	} {
+		if !strings.Contains(light, want) {
+			t.Errorf("el bloque claro de aluminio debería contener %q", want)
+		}
+	}
+	for _, want := range []string{
+		".tema-aluminio body{background-color:#bfc4c9;background-image:var(--alu-metal)",
+		".tema-aluminio .site-header,.tema-aluminio footer{background:var(--alu-barra)",
+		".tema-aluminio .page-head-bar{background:var(--alu-panel)",
+		".tema-aluminio .tabs,.tema-aluminio .sidebar-card{background:var(--alu-panel)",
+		"border-radius:var(--alu-radio-boton)",
+		".tema-aluminio:not(.dark).btn:after",
+		".tema-aluminio footer nav[aria-label=principal] a",
+		"mix-blend-mode:color-dodge",
+	} {
+		if !strings.Contains(css, strings.ReplaceAll(want, " ", "")) {
+			t.Errorf("style.css debería contener %q", want)
+		}
+	}
+	if strings.Contains(css, ".tema-aluminio .tabs,.tema-aluminio .sidebar-card{background:var(--alu-barra)") {
+		t.Error("tabs y rails de aluminio no deberían llevar el metal de fondo")
+	}
+}
+
 // TestSkinThemesDarkMode cuida la paridad del modo oscuro: cada piel redefine
 // en su bloque .dark las variables que visten el chrome y los campos, para que
 // no queden superficies claras sobre fondo oscuro.
