@@ -366,7 +366,7 @@ func TestAluminioChrome(t *testing.T) {
 	}
 	for _, want := range []string{
 		".tema-aluminio body{background-color:#bfc4c9;background-image:var(--alu-metal)",
-		".tema-aluminio .site-header,.tema-aluminio footer{background:var(--alu-barra);box-shadow:none;background-attachment:fixed;border:0}",
+		".tema-aluminio .site-header,.tema-aluminio footer{background:var(--alu-barra);box-shadow:none;border:0}",
 		".tema-aluminio .page-head-bar{background:var(--alu-panel)",
 		".tema-aluminio .tabs,.tema-aluminio .sidebar-card{background:var(--alu-panel)",
 		"border-radius:var(--alu-radio-boton)",
@@ -380,6 +380,14 @@ func TestAluminioChrome(t *testing.T) {
 	}
 	if strings.Contains(css, ".tema-aluminio .tabs,.tema-aluminio .sidebar-card{background:var(--alu-barra)") {
 		t.Error("tabs y rails de aluminio no deberían llevar el metal de fondo")
+	}
+	for _, fixed := range []string{
+		".tema-aluminio body{background-color:#bfc4c9;background-image:var(--alu-metal);background-attachment:fixed",
+		".tema-aluminio .site-header,.tema-aluminio footer{background:var(--alu-barra);box-shadow:none;background-attachment:fixed",
+	} {
+		if strings.Contains(css, fixed) {
+			t.Errorf("aluminio no debería usar background-attachment fixed: %q", fixed)
+		}
 	}
 }
 
