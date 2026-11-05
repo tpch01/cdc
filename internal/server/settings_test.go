@@ -305,7 +305,7 @@ func TestThemeSkinsHaveCSS(t *testing.T) {
 }
 
 // TestAquaLightChrome cuida el acabado del modo claro de aqua: pinstripes en
-// escala de grises y botones de gel con gloss, sin tocar el oscuro.
+// escala de grises y botones de gel con gloss compartido con el oscuro.
 func TestAquaLightChrome(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
@@ -336,11 +336,11 @@ func TestAquaLightChrome(t *testing.T) {
 	for _, want := range []string{
 		".tema-aqua .tabs{background:var(--aqua-barra)",
 		".tema-aqua footer nav[aria-label=principal] a",
-		".tema-aqua:not(.dark) footer nav[aria-label=principal] a:after",
-		".tema-aqua:not(.dark).nav-link:after",
-		".tema-aqua:not(.dark).btn:after",
-		".tema-aqua:not(.dark).vote-btn:after",
-		".tema-aqua:not(.dark).icon-btn:after",
+		".tema-aqua footer nav[aria-label=principal] a:after",
+		".tema-aqua.nav-link:after",
+		".tema-aqua.btn:after",
+		".tema-aqua.vote-btn:after",
+		".tema-aqua.icon-btn:after",
 		"mix-blend-mode:color-dodge",
 	} {
 		if !strings.Contains(css, strings.ReplaceAll(want, " ", "")) {
@@ -376,7 +376,7 @@ func TestAluminioChrome(t *testing.T) {
 		".tema-aluminio .page-head-bar{background:var(--alu-panel)",
 		".tema-aluminio .tabs,.tema-aluminio .sidebar-card{background:var(--alu-panel)",
 		"border-radius:var(--alu-radio-boton)",
-		".tema-aluminio:not(.dark).btn:after",
+		".tema-aluminio.btn:after",
 		".tema-aluminio footer nav[aria-label=principal] a",
 		"mix-blend-mode:color-dodge",
 	} {
@@ -387,7 +387,7 @@ func TestAluminioChrome(t *testing.T) {
 	if strings.Contains(css, ".tema-aluminio .tabs,.tema-aluminio .sidebar-card{background:var(--alu-barra)") {
 		t.Error("tabs y rails de aluminio no deberían llevar el metal de fondo")
 	}
-	glossStart := strings.Index(css, ".tema-aluminio:not(.dark).nav-link:after")
+	glossStart := strings.Index(css, ".tema-aluminio.nav-link:after")
 	if glossStart < 0 {
 		t.Fatal("no se encontró el gloss de aluminio")
 	}
@@ -402,6 +402,69 @@ func TestAluminioChrome(t *testing.T) {
 		if strings.Contains(cssBlock(css, selector), "background-attachment:fixed") {
 			t.Errorf("%s no debería usar background-attachment fixed", selector)
 		}
+	}
+}
+
+// TestAquaAluminioDarkParity cuida que el oscuro de aqua y aluminio conserve
+// el acabado del claro: paneles planos, gel neutro, gloss compartido y chrome
+// propio, en vez de una piel distinta.
+func TestAquaAluminioDarkParity(t *testing.T) {
+	s, _ := newTestServer(t)
+	c, ts := newClient(t, s)
+	css := strings.ReplaceAll(getBody(t, c, ts+"/static/css/style.css"), " ", "")
+
+	aquaDark := cssBlock(css, ".tema-aqua.dark")
+	for _, want := range []string{
+		"--aqua-panel:#12304a",
+		"--aqua-campo:#0c2033",
+		"--aqua-boton:linear-gradient(180deg,#2f3439",
+		"--aqua-borde-boton:#7c858d",
+		"--aqua-gloss:.3",
+	} {
+		if !strings.Contains(aquaDark, want) {
+			t.Errorf("el bloque oscuro de aqua debería contener %q", want)
+		}
+	}
+
+	aluDark := cssBlock(css, ".tema-aluminio.dark")
+	for _, want := range []string{
+		"--alu-panel:#1a2026",
+		"--alu-boton:linear-gradient(180deg,#2f3439",
+		"--alu-borde-boton:#7c858d",
+		"--alu-gloss:.3",
+	} {
+		if !strings.Contains(aluDark, want) {
+			t.Errorf("el bloque oscuro de aluminio debería contener %q", want)
+		}
+	}
+
+	// El gloss dejó de estar limitado al modo claro.
+	for _, want := range []string{
+		".tema-aqua.nav-link:after",
+		".tema-aqua.btn:after",
+		".tema-aluminio.nav-link:after",
+		".tema-aluminio.btn:after",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("style.css debería contener el gloss %q", want)
+		}
+	}
+	for _, old := range []string{
+		".tema-aqua:not(.dark).nav-link:after",
+		".tema-aluminio:not(.dark).nav-link:after",
+	} {
+		if strings.Contains(css, old) {
+			t.Errorf("el gloss de %q ya no debería limitarse al claro", old)
+		}
+	}
+
+	// El escritorio oscuro de aqua es liso, como el claro.
+	if strings.Contains(cssBlock(css, ".tema-aqua.dark body"), "repeating-linear-gradient") {
+		t.Error("el fondo oscuro de aqua no debería llevar pinstripes globales")
+	}
+	// El pie oscuro vuelve a compartir la barra rayada del chrome.
+	if footer := cssBlock(css, ".tema-aqua.dark footer"); !strings.Contains(footer, "background:var(--aqua-barra)") {
+		t.Error("el pie oscuro de aqua debería usar la barra del chrome")
 	}
 }
 
@@ -454,7 +517,9 @@ func TestSkinThemesDarkMode(t *testing.T) {
 
 // cssBlock concatena las declaraciones de todos los bloques selector{...} del
 // CSS minificado: un tema puede repartir sus variables en más de un bloque.
+// El selector se normaliza sin espacios porque los tests leen style.css así.
 func cssBlock(css, selector string) string {
+	selector = strings.ReplaceAll(selector, " ", "")
 	var out strings.Builder
 	rest := css
 	for {

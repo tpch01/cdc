@@ -710,7 +710,7 @@
   --color-fondo: #0A1A2A;
   --color-bloque: #12304A;
   --color-bloque-hover: #1A4060;
-  --color-borde: #2A5A80;
+  --color-borde: #3F4A54;
   --color-titulo: #8CC4F0;
   --color-link: #7DB9F0;
   --color-link-hover: #A9D3F7;
@@ -1296,31 +1296,24 @@
 }
 
 .tema-aqua.dark {
-  --aqua-borde: #2A5A80;
-  --aqua-borde-boton: #4E7A9E;
-  --aqua-panel: linear-gradient(180deg, rgb(255 255 255 / 0.09) 0 1px, transparent 1px), linear-gradient(180deg, #163A56 0%, #102A40 60%, #0B1F31 100%);
-  --aqua-barra: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.04) 0 1px, transparent 1px 3px), linear-gradient(180deg, #245070 0%, #163A56 45%, #102A40 52%, #1B4564 100%);
-  --aqua-boton:
-    linear-gradient(180deg, rgb(255 255 255 / 0.28) 0%, rgb(255 255 255 / 0.12) 42%, transparent 51%),
-    linear-gradient(180deg, #245070 0%, #163A56 50%, #0F2A40 100%);
-  --aqua-boton-hover:
-    linear-gradient(180deg, rgb(255 255 255 / 0.32) 0%, rgb(255 255 255 / 0.15) 42%, transparent 51%),
-    linear-gradient(180deg, #2E6288 0%, #1B4564 50%, #12304A 100%);
-  --aqua-boton-activo: linear-gradient(180deg, #0F2A40 0%, #0B2134 50%, #081A29 100%);
-  --aqua-activo:
-    linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0.18) 42%, transparent 51%),
-    linear-gradient(180deg, #7DB9F0 0%, #2F7FC0 50%, #1B5E96 100%);
-  --aqua-activo-hover:
-    linear-gradient(180deg, rgb(255 255 255 / 0.6) 0%, rgb(255 255 255 / 0.22) 42%, transparent 51%),
-    linear-gradient(180deg, #8FD0F5 0%, #3A9BDC 45%, #1B6FA8 65%, #5AB6E6 100%);
+  --aqua-borde: #3F4A54;
+  --aqua-borde-boton: #7C858D;
+  --aqua-panel: #12304A;
+  --aqua-barra: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 3px), linear-gradient(180deg, #245070 0%, #163A56 45%, #102A40 52%, #1B4564 100%);
+  --aqua-boton: linear-gradient(180deg, #2F3439 0%, #4B5259 80%);
+  --aqua-boton-hover: linear-gradient(180deg, #383E44 0%, #565E66 80%);
+  --aqua-boton-activo: linear-gradient(180deg, #252A2E 0%, #363C42 80%);
+  --aqua-activo: linear-gradient(180deg, #0B4F8A 0%, #1E6FA8 50%, #2F8FC8 100%);
+  --aqua-activo-hover: linear-gradient(180deg, #0F5D9E 0%, #267FBA 50%, #3A9FD8 100%);
   --aqua-titulo: linear-gradient(180deg, #3E78A8 0%, #245070 48%, #143A5A 52%, #2F628C 100%);
   --aqua-titulo-borde: #102A40;
-  --aqua-campo: linear-gradient(180deg, #0B2134 0%, #102A40 55%, #163A56 100%);
+  --aqua-campo: #0C2033;
   --aqua-brillo: 0 2px 8px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.08);
   --aqua-brillo-hover: 0 3px 12px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.14);
   --aqua-brillo-boton: inset 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -1px 0 rgb(255 255 255 / 0.1), inset 0 3px 5px rgb(255 255 255 / 0.12), inset 0 -4px 6px rgb(0 0 0 / 0.3), 0 1px 2px rgb(0 0 0 / 0.5);
   --aqua-brillo-boton-hover: inset 0 0 0 1px rgb(255 255 255 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 -1px 0 rgb(255 255 255 / 0.14), inset 0 3px 6px rgb(255 255 255 / 0.18), inset 0 -4px 7px rgb(0 0 0 / 0.36), 0 2px 5px rgb(0 0 0 / 0.55);
   --aqua-brillo-boton-activo: inset 0 2px 6px rgb(0 0 0 / 0.6), inset 0 -1px 0 rgb(255 255 255 / 0.06);
+  --aqua-gloss: 0.3;
 }
 
 .tema-aqua body {
@@ -1335,7 +1328,6 @@
 .tema-aqua.dark body {
   background-color: #071625;
   background-image:
-    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.025) 0 2px, transparent 2px 4px),
     radial-gradient(70rem 40rem at 50% -10%, rgb(125 185 240 / 0.14), transparent 70%),
     radial-gradient(50rem 30rem at 85% 100%, rgb(60 140 200 / 0.16), transparent 65%),
     linear-gradient(180deg, #102A40 0%, #0A1A2A 55%, #06111C 100%);
@@ -1360,8 +1352,8 @@
 }
 
 .tema-aqua.dark footer {
-  border-top-color: rgb(125 185 240 / 0.22);
-  background: linear-gradient(180deg, rgb(24 58 84 / 0.9) 0%, rgb(12 32 48 / 0.85) 100%);
+  border-top-color: rgb(255 255 255 / 0.14);
+  background: var(--aqua-barra);
   box-shadow: 0 -3px 14px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.12);
 }
 
@@ -1466,17 +1458,18 @@
   color: var(--color-tinta);
 }
 
-/* El gloss va debajo del texto (z-index -1) y encima del fondo del control. */
-.tema-aqua:not(.dark) .nav-link::after,
-.tema-aqua:not(.dark) .btn::after,
-.tema-aqua:not(.dark) .tag::after,
-.tema-aqua:not(.dark) .pager a::after,
-.tema-aqua:not(.dark) .pager span::after,
-.tema-aqua:not(.dark) .vote-btn::after,
-.tema-aqua:not(.dark) .icon-btn::after,
-.tema-aqua:not(.dark) .tab::after,
-.tema-aqua:not(.dark) .kind-option::after,
-.tema-aqua:not(.dark) footer nav[aria-label="principal"] a::after {
+/* El gloss va debajo del texto (z-index -1) y encima del fondo del control.
+   Claro y oscuro comparten la misma burbuja; solo cambia su opacidad. */
+.tema-aqua .nav-link::after,
+.tema-aqua .btn::after,
+.tema-aqua .tag::after,
+.tema-aqua .pager a::after,
+.tema-aqua .pager span::after,
+.tema-aqua .vote-btn::after,
+.tema-aqua .icon-btn::after,
+.tema-aqua .tab::after,
+.tema-aqua .kind-option::after,
+.tema-aqua footer nav[aria-label="principal"] a::after {
   content: "";
   position: absolute;
   z-index: -1;
@@ -1647,15 +1640,15 @@
 
 .tema-aluminio.dark {
   --alu-borde: #46535F;
-  --alu-borde-boton: #4E7A9E;
+  --alu-borde-boton: #7C858D;
   --alu-panel: #1A2026;
   --alu-metal: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'512'%20height%3D'512'%3E%0A%3Cfilter%20id%3D'f'%20x%3D'0'%20y%3D'0'%20width%3D'100%25'%20height%3D'100%25'%3E%0A%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'0.015%200.65'%20numOctaves%3D'4'%20seed%3D'3'%20stitchTiles%3D'stitch'%2F%3E%0A%3CfeColorMatrix%20type%3D'saturate'%20values%3D'0'%2F%3E%0A%3CfeGaussianBlur%20stdDeviation%3D'0.4%200'%2F%3E%0A%3CfeComponentTransfer%3E%0A%3CfeFuncR%20type%3D'linear'%20slope%3D'0.5'%20intercept%3D'0.1'%2F%3E%0A%3CfeFuncG%20type%3D'linear'%20slope%3D'0.5'%20intercept%3D'0.1'%2F%3E%0A%3CfeFuncB%20type%3D'linear'%20slope%3D'0.5'%20intercept%3D'0.1'%2F%3E%0A%3C%2FfeComponentTransfer%3E%0A%3C%2Ffilter%3E%0A%3Crect%20width%3D'512'%20height%3D'512'%20fill%3D'%23171D23'%2F%3E%0A%3Crect%20width%3D'512'%20height%3D'512'%20filter%3D'url(%23f)'%20opacity%3D'0.35'%2F%3E%0A%3C%2Fsvg%3E");
   --alu-barra: var(--alu-metal);
-  --alu-boton: linear-gradient(180deg, #2F4F6A 0%, #1E3A52 50%, #122838 100%);
-  --alu-boton-hover: linear-gradient(180deg, #3E6585 0%, #254968 50%, #173449 100%);
-  --alu-boton-activo: linear-gradient(180deg, #1A2026 0%, #141A1F 50%, #0E1317 100%);
-  --alu-activo: linear-gradient(180deg, #7FB4E0 0%, #2F6EA5 50%, #1B4C75 100%);
-  --alu-activo-hover: linear-gradient(180deg, #8FC6E8 0%, #3E7FAE 48%, #1B5A86 52%, #6FA8CC 100%);
+  --alu-boton: linear-gradient(180deg, #2F3439 0%, #4B5259 80%);
+  --alu-boton-hover: linear-gradient(180deg, #383E44 0%, #565E66 80%);
+  --alu-boton-activo: linear-gradient(180deg, #252A2E 0%, #363C42 80%);
+  --alu-activo: linear-gradient(180deg, #0B4F8A 0%, #1E6FA8 50%, #2F8FC8 100%);
+  --alu-activo-hover: linear-gradient(180deg, #0F5D9E 0%, #267FBA 50%, #3A9FD8 100%);
   --alu-activo-texto: #FFFFFF;
   --alu-titulo-texto: #E6E7E9;
   --alu-titulo-borde: #46535F;
@@ -1666,6 +1659,7 @@
   --alu-brillo-boton: inset 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 -1px 0 rgb(255 255 255 / 0.08), inset 0 3px 5px rgb(255 255 255 / 0.1), inset 0 -4px 6px rgb(0 0 0 / 0.35), 0 1px 2px rgb(0 0 0 / 0.5);
   --alu-brillo-boton-hover: inset 0 0 0 1px rgb(255 255 255 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -1px 0 rgb(255 255 255 / 0.12), inset 0 3px 6px rgb(255 255 255 / 0.16), inset 0 -4px 7px rgb(0 0 0 / 0.4), 0 2px 5px rgb(0 0 0 / 0.55);
   --alu-brillo-boton-activo: inset 0 2px 6px rgb(0 0 0 / 0.6), inset 0 -1px 0 rgb(255 255 255 / 0.06);
+  --alu-gloss: 0.3;
 }
 
 .tema-aluminio body {
@@ -1790,17 +1784,17 @@
   color: var(--color-tinta);
 }
 
-/* El gloss va debajo del texto y encima del fondo; en aluminio es recto. */
-.tema-aluminio:not(.dark) .nav-link::after,
-.tema-aluminio:not(.dark) .btn::after,
-.tema-aluminio:not(.dark) .tag::after,
-.tema-aluminio:not(.dark) .pager a::after,
-.tema-aluminio:not(.dark) .pager span::after,
-.tema-aluminio:not(.dark) .vote-btn::after,
-.tema-aluminio:not(.dark) .icon-btn::after,
-.tema-aluminio:not(.dark) .tab::after,
-.tema-aluminio:not(.dark) .kind-option::after,
-.tema-aluminio:not(.dark) footer nav[aria-label="principal"] a::after {
+/* El gloss va debajo del texto y encima del fondo, en ambos modos. */
+.tema-aluminio .nav-link::after,
+.tema-aluminio .btn::after,
+.tema-aluminio .tag::after,
+.tema-aluminio .pager a::after,
+.tema-aluminio .pager span::after,
+.tema-aluminio .vote-btn::after,
+.tema-aluminio .icon-btn::after,
+.tema-aluminio .tab::after,
+.tema-aluminio .kind-option::after,
+.tema-aluminio footer nav[aria-label="principal"] a::after {
   content: "";
   position: absolute;
   z-index: -1;
