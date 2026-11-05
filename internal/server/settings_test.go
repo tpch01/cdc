@@ -353,8 +353,8 @@ func TestAluminioChrome(t *testing.T) {
 
 	light := cssBlock(css, ".tema-aluminio")
 	for _, want := range []string{
-		"--alu-metal:",
-		"--alu-barra:",
+		"--alu-metal:repeating-linear-gradient(0deg",
+		"--alu-barra:var(--alu-metal)",
 		"--alu-panel:#fff",
 		"--alu-radio-boton:0",
 		"--alu-boton:linear-gradient(180deg,#c5c5c5",
@@ -366,7 +366,7 @@ func TestAluminioChrome(t *testing.T) {
 	}
 	for _, want := range []string{
 		".tema-aluminio body{background-color:#bfc4c9;background-image:var(--alu-metal)",
-		".tema-aluminio .site-header,.tema-aluminio footer{background:var(--alu-barra)",
+		".tema-aluminio .site-header,.tema-aluminio footer{background:var(--alu-barra);box-shadow:none;background-attachment:fixed;border:0}",
 		".tema-aluminio .page-head-bar{background:var(--alu-panel)",
 		".tema-aluminio .tabs,.tema-aluminio .sidebar-card{background:var(--alu-panel)",
 		"border-radius:var(--alu-radio-boton)",
