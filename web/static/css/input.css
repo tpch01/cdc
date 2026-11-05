@@ -500,7 +500,7 @@
   --color-fondo: #B9D7EE;
   --color-bloque: #FFFFFF;
   --color-bloque-hover: #EDF5FC;
-  --color-borde: #A3B8CC;
+  --color-borde: #B3B3B3;
   --color-titulo: #0B4F8A;
   --color-link: #003F7F;
   --color-link-hover: #002B5C;
@@ -1275,8 +1275,8 @@
 .tema-aqua {
   accent-color: var(--color-titulo);
   --aqua-radio: 0.5rem;
-  --aqua-borde: #A3B8CC;
-  --aqua-borde-boton: rgb(0 0 0 / 0.5);
+  --aqua-borde: #B3B3B3;
+  --aqua-borde-boton: #6B6B6B;
   --aqua-panel: #FFFFFF;
   --aqua-barra: repeating-linear-gradient(0deg, #FFFFFF 0 1px, #E2E2E2 1px 3px), linear-gradient(180deg, #FFFFFF 0%, #F2F2F2 46%, #DEDEDE 54%, #F7F7F7 100%);
   --aqua-boton: linear-gradient(180deg, #C5C5C5 0%, #FFFFFF 80%);
@@ -1287,8 +1287,8 @@
   --aqua-titulo: linear-gradient(180deg, #8FD0F5 0%, #2F8FD0 48%, #0B62A8 52%, #4AA6DE 100%);
   --aqua-titulo-borde: #0B4F8A;
   --aqua-campo: #FFFFFF;
-  --aqua-brillo: 0 2px 8px rgb(20 70 110 / 0.16), inset 0 1px 0 #FFFFFF;
-  --aqua-brillo-hover: 0 3px 12px rgb(20 70 110 / 0.24), inset 0 1px 0 #FFFFFF;
+  --aqua-brillo: 0 2px 8px rgb(0 0 0 / 0.16), inset 0 1px 0 #FFFFFF;
+  --aqua-brillo-hover: 0 3px 12px rgb(0 0 0 / 0.24), inset 0 1px 0 #FFFFFF;
   --aqua-brillo-boton: 2px 2px 5px 1px rgb(0 0 0 / 0.1), inset 0 1px 0 rgb(255 255 255 / 0.8);
   --aqua-brillo-boton-hover: 2px 3px 7px 1px rgb(0 0 0 / 0.16), inset 0 1px 0 #FFFFFF;
   --aqua-brillo-boton-activo: inset 0 2px 4px rgb(0 0 0 / 0.25), 1px 1px 2px rgb(0 0 0 / 0.08);
