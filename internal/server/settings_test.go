@@ -415,41 +415,49 @@ func TestAquaAluminioDarkParity(t *testing.T) {
 
 	aquaDark := cssBlock(css, ".tema-aqua.dark")
 	for _, want := range []string{
-		"--color-bloque:#2d2d2d",
-		"--color-bloque-hover:#3a3a3a",
-		"--color-white:#252525",
-		"--aqua-panel:#2d2d2d",
-		"--aqua-campo:#202020",
-		"--aqua-barra:repeating-linear-gradient(0deg,#ffffff0f01px,transparent1px3px),linear-gradient(180deg,#4a4a4a",
+		"--color-bloque:#1f1f1f",
+		"--color-bloque-hover:#2a2a2a",
+		"--color-white:#181818",
+		"--aqua-panel:#1f1f1f",
+		"--aqua-campo:#141414",
+		"--aqua-boton:linear-gradient(180deg,#22272b",
+		"--aqua-borde-boton:#8a8a8a",
+		"--aqua-texto-boton:#e6f3fb",
+		"--aqua-gloss:.3",
+		"--aqua-barra:repeating-linear-gradient(0deg,#ffffff0d01px,transparent1px3px),linear-gradient(180deg,#2a2a2a0%,#20202045%",
 	} {
 		if !strings.Contains(aquaDark, want) {
 			t.Errorf("el bloque oscuro de aqua debería contener %q", want)
 		}
 	}
-	// Los botones no se redefinen en oscuro: heredan el gel del claro.
+	// El botón seleccionado sigue siendo el azul del claro.
 	for _, old := range []string{
-		"--aqua-borde-boton:", "--aqua-boton:", "--aqua-boton-hover:",
-		"--aqua-boton-activo:", "--aqua-activo:", "--aqua-activo-hover:",
-		"--aqua-brillo-boton:", "--aqua-brillo-boton-hover:", "--aqua-brillo-boton-activo:",
+		"--aqua-activo:", "--aqua-activo-hover:", "--aqua-brillo-boton:",
+		"--aqua-brillo-boton-hover:", "--aqua-brillo-boton-activo:",
 	} {
 		if strings.Contains(aquaDark, old) {
 			t.Errorf("el bloque oscuro de aqua no debería redefinir %q", old)
 		}
 	}
+	if !strings.Contains(cssBlock(css, ".tema-aqua"), "--aqua-activo:linear-gradient(180deg,#0342b9") {
+		t.Error("el botón seleccionado de aqua debería conservar el azul del claro")
+	}
 
 	aluDark := cssBlock(css, ".tema-aluminio.dark")
 	for _, want := range []string{
 		"--alu-panel:#1a2026",
+		"--alu-boton:linear-gradient(180deg,#22272b",
+		"--alu-borde-boton:#8a8a8a",
+		"--alu-texto-boton:#e6e7e9",
+		"--alu-gloss:.3",
 	} {
 		if !strings.Contains(aluDark, want) {
 			t.Errorf("el bloque oscuro de aluminio debería contener %q", want)
 		}
 	}
 	for _, old := range []string{
-		"--alu-borde-boton:", "--alu-boton:", "--alu-boton-hover:",
-		"--alu-boton-activo:", "--alu-activo:", "--alu-activo-hover:",
-		"--alu-activo-texto:", "--alu-brillo-boton:", "--alu-brillo-boton-hover:",
-		"--alu-brillo-boton-activo:",
+		"--alu-activo:", "--alu-activo-hover:", "--alu-activo-texto:",
+		"--alu-brillo-boton:", "--alu-brillo-boton-hover:", "--alu-brillo-boton-activo:",
 	} {
 		if strings.Contains(aluDark, old) {
 			t.Errorf("el bloque oscuro de aluminio no debería redefinir %q", old)
