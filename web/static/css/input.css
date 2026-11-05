@@ -1621,7 +1621,7 @@
 .tema-aluminio {
   accent-color: var(--color-titulo);
   --alu-radio: 0.25rem;
-  --alu-radio-boton: 0;
+  --alu-radio-boton: 0.25rem;
   --alu-borde: #9A9EA3;
   --alu-borde-boton: #6B6B6B;
   --alu-panel: #FFFFFF;
@@ -1823,7 +1823,7 @@
   left: 10%;
   right: 10%;
   height: 38%;
-  border-radius: 0;
+  border-radius: 999px 999px 45% 45%;
   background-image: linear-gradient(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.15));
   mix-blend-mode: color-dodge;
   opacity: var(--alu-gloss, 0.5);

@@ -345,7 +345,7 @@ func TestAquaLightChrome(t *testing.T) {
 }
 
 // TestAluminioChrome cuida el metal del chrome, los paneles blancos y los
-// botones rectos que copian el gel de aqua.
+// botones de gel con esquinas suaves.
 func TestAluminioChrome(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
@@ -357,7 +357,7 @@ func TestAluminioChrome(t *testing.T) {
 		"feTurbulence",
 		"--alu-barra:var(--alu-metal)",
 		"--alu-panel:#fff",
-		"--alu-radio-boton:0",
+		"--alu-radio-boton:.25rem",
 		"--alu-boton:linear-gradient(180deg,#c5c5c5",
 		"--alu-activo:linear-gradient(180deg,#0342b9",
 	} {
@@ -381,6 +381,17 @@ func TestAluminioChrome(t *testing.T) {
 	}
 	if strings.Contains(css, ".tema-aluminio .tabs,.tema-aluminio .sidebar-card{background:var(--alu-barra)") {
 		t.Error("tabs y rails de aluminio no deberían llevar el metal de fondo")
+	}
+	glossStart := strings.Index(css, ".tema-aluminio:not(.dark).nav-link:after")
+	if glossStart < 0 {
+		t.Fatal("no se encontró el gloss de aluminio")
+	}
+	gloss := css[glossStart:]
+	if end := strings.Index(gloss, "}"); end >= 0 {
+		gloss = gloss[:end]
+	}
+	if !strings.Contains(gloss, "border-radius:999px999px45%45%") {
+		t.Error("el gloss de aluminio debería conservar la burbuja redondeada")
 	}
 	for _, selector := range []string{".tema-aluminio body", ".tema-aluminio .site-header,.tema-aluminio footer"} {
 		if strings.Contains(cssBlock(css, selector), "background-attachment:fixed") {
