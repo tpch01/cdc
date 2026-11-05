@@ -353,7 +353,8 @@ func TestAluminioChrome(t *testing.T) {
 
 	light := cssBlock(css, ".tema-aluminio")
 	for _, want := range []string{
-		"--alu-metal:repeating-linear-gradient(0deg",
+		`--alu-metal:url("data:image/svg+xml`,
+		"feTurbulence",
 		"--alu-barra:var(--alu-metal)",
 		"--alu-panel:#fff",
 		"--alu-radio-boton:0",
@@ -365,8 +366,8 @@ func TestAluminioChrome(t *testing.T) {
 		}
 	}
 	for _, want := range []string{
-		".tema-aluminio body{background-color:#bfc4c9;background-image:var(--alu-metal)",
-		".tema-aluminio .site-header,.tema-aluminio footer{background:var(--alu-barra);box-shadow:none;border:0}",
+		".tema-aluminio body{background-color:#adb2b6;background-image:var(--alu-metal);background-repeat:repeat;background-size:512px512px}",
+		".tema-aluminio .site-header,.tema-aluminio footer{background-color:#adb2b6;background-image:var(--alu-barra);box-shadow:none;background-repeat:repeat;background-size:512px512px;border:0}",
 		".tema-aluminio .page-head-bar{background:var(--alu-panel)",
 		".tema-aluminio .tabs,.tema-aluminio .sidebar-card{background:var(--alu-panel)",
 		"border-radius:var(--alu-radio-boton)",
@@ -381,12 +382,9 @@ func TestAluminioChrome(t *testing.T) {
 	if strings.Contains(css, ".tema-aluminio .tabs,.tema-aluminio .sidebar-card{background:var(--alu-barra)") {
 		t.Error("tabs y rails de aluminio no deberían llevar el metal de fondo")
 	}
-	for _, fixed := range []string{
-		".tema-aluminio body{background-color:#bfc4c9;background-image:var(--alu-metal);background-attachment:fixed",
-		".tema-aluminio .site-header,.tema-aluminio footer{background:var(--alu-barra);box-shadow:none;background-attachment:fixed",
-	} {
-		if strings.Contains(css, fixed) {
-			t.Errorf("aluminio no debería usar background-attachment fixed: %q", fixed)
+	for _, selector := range []string{".tema-aluminio body", ".tema-aluminio .site-header,.tema-aluminio footer"} {
+		if strings.Contains(cssBlock(css, selector), "background-attachment:fixed") {
+			t.Errorf("%s no debería usar background-attachment fixed", selector)
 		}
 	}
 }
