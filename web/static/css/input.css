@@ -1627,7 +1627,6 @@
   --alu-panel: #FFFFFF;
   --alu-metal:
     repeating-linear-gradient(0deg, rgb(255 255 255 / 0.18) 0 1px, transparent 1px 2px, rgb(0 0 0 / 0.025) 2px 3px, transparent 3px 4px),
-    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 9px),
     linear-gradient(180deg, #D0D4D7 0%, #D8DBDD 45%, #CDD1D4 100%);
   --alu-barra: var(--alu-metal);
   --alu-boton: linear-gradient(180deg, #C5C5C5 0%, #FFFFFF 80%);
@@ -1658,7 +1657,6 @@
   --alu-panel: #1A2026;
   --alu-metal:
     repeating-linear-gradient(0deg, rgb(255 255 255 / 0.04) 0 1px, transparent 1px 2px, rgb(0 0 0 / 0.05) 2px 3px, transparent 3px 4px),
-    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.02) 0 1px, transparent 1px 9px),
     linear-gradient(180deg, #171D23 0%, #20272F 50%, #12171C 100%);
   --alu-barra: var(--alu-metal);
   --alu-boton: linear-gradient(180deg, #2F4F6A 0%, #1E3A52 50%, #122838 100%);
@@ -1681,20 +1679,17 @@
 .tema-aluminio body {
   background-color: #BFC4C9;
   background-image: var(--alu-metal);
-  background-attachment: fixed;
 }
 
 .tema-aluminio.dark body {
   background-color: #12161B;
   background-image: var(--alu-metal);
-  background-attachment: fixed;
 }
 
 /* El metal del header y del pie es plano: sin borde ni brillo propios. */
 .tema-aluminio .site-header,
 .tema-aluminio footer {
   background: var(--alu-barra);
-  background-attachment: fixed;
   border: 0;
   box-shadow: none;
 }
