@@ -307,13 +307,17 @@ func TestAquaLightChrome(t *testing.T) {
 	css := strings.ReplaceAll(getBody(t, c, ts+"/static/css/style.css"), " ", "")
 
 	light := cssBlock(css, ".tema-aqua")
-	for _, viejo := range []string{"#d8e6f2", "#e7f0f8", "#d5e4f0", "#f3f8fc"} {
+	for _, viejo := range []string{"#d8e6f2", "#e7f0f8", "#d5e4f0", "#f3f8fc", "#a3b8cc"} {
 		if strings.Contains(light, viejo) {
 			t.Errorf("los pinstripes de aqua claro no deberían conservar el azul %s", viejo)
 		}
 	}
 	for _, want := range []string{
 		"--aqua-panel:#fff",
+		"--aqua-campo:#fff",
+		"--aqua-borde:#b3b3b3",
+		"--aqua-borde-boton:#6b6b6b",
+		"--color-borde:#b3b3b3",
 		"--aqua-barra:repeating-linear-gradient(0deg,#fff",
 		"#e2e2e2",
 	} {
