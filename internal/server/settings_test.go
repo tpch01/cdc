@@ -415,10 +415,15 @@ func TestAquaAluminioDarkParity(t *testing.T) {
 
 	aquaDark := cssBlock(css, ".tema-aqua.dark")
 	for _, want := range []string{
-		"--aqua-panel:#12304a",
-		"--aqua-campo:#0c2033",
+		"--color-bloque:#2d2d2d",
+		"--color-bloque-hover:#3a3a3a",
+		"--color-white:#252525",
+		"--aqua-panel:#2d2d2d",
+		"--aqua-campo:#202020",
 		"--aqua-boton:linear-gradient(180deg,#2f3439",
-		"--aqua-borde-boton:#7c858d",
+		"--aqua-activo:linear-gradient(180deg,#063eae",
+		"--aqua-barra:repeating-linear-gradient(0deg,#ffffff0f01px,transparent1px3px),linear-gradient(180deg,#4a4a4a",
+		"--aqua-borde-boton:#8a8a8a",
 		"--aqua-gloss:.3",
 	} {
 		if !strings.Contains(aquaDark, want) {
