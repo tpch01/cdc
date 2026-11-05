@@ -273,28 +273,33 @@ func TestThemeSkinsHaveCSS(t *testing.T) {
 		".tema-aqua .tabs",
 		".tema-aqua .kind-radio",
 		"--alu-campo:",
-		"--alu-luces:",
-		".tema-aluminio .page-head-bar:before",
 		".tema-aluminio .sidebar-card",
 		".tema-aluminio .kind-radio",
 		"--luna-campo:",
-		"--luna-ventana:",
-		".tema-luna .page-head-bar:after",
 		".tema-luna .site-header .logo",
 		".tema-luna .sidebar-card",
 		".tema-luna .kind-radio",
 		".tema-luna.dark .tab-active",
 		"--vista-campo:",
-		"--vista-ventana:",
-		".tema-aero .page-head-bar:after",
 		".tema-aero .kind-radio",
 		"--noventa-campo:",
-		".tema-noventa .page-head-bar:after",
 		".tema-noventa .kind-radio",
 		".tema-noventa :focus-visible",
 	} {
 		if !strings.Contains(css, strings.ReplaceAll(want, " ", "")) {
 			t.Errorf("style.css debería contener %q", want)
+		}
+	}
+	// Los controles de ventana decorativos se retiraron de todos los temas.
+	for _, viejo := range []string{
+		"--alu-luces:", "--luna-ventana:", "--vista-ventana:",
+		".tema-aluminio .page-head-bar:before",
+		".tema-luna .page-head-bar:after",
+		".tema-aero .page-head-bar:after",
+		".tema-noventa .page-head-bar:after",
+	} {
+		if strings.Contains(css, strings.ReplaceAll(viejo, " ", "")) {
+			t.Errorf("style.css no debería conservar %q", viejo)
 		}
 	}
 }
@@ -424,11 +429,11 @@ func TestSkinThemesDarkMode(t *testing.T) {
 		},
 		".tema-luna.dark": {
 			"--luna-campo:", "--luna-titulo-borde:",
-			"--luna-boton-activo:", "--luna-brillo-activo:", "--luna-ventana:",
+			"--luna-boton-activo:", "--luna-brillo-activo:",
 		},
 		".tema-aero.dark": {
 			"--vista-campo:", "--vista-titulo-borde:", "--vista-activo-hover:",
-			"--vista-boton-activo:", "--vista-brillo-activo:", "--vista-ventana:",
+			"--vista-boton-activo:", "--vista-brillo-activo:",
 		},
 		".tema-noventa.dark": {
 			"--noventa-campo:",

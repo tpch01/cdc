@@ -1642,10 +1642,6 @@
   --alu-brillo-boton: 2px 2px 5px 1px rgb(0 0 0 / 0.1), inset 0 1px 0 rgb(255 255 255 / 0.8);
   --alu-brillo-boton-hover: 2px 3px 7px 1px rgb(0 0 0 / 0.16), inset 0 1px 0 #FFFFFF;
   --alu-brillo-boton-activo: inset 0 2px 4px rgb(0 0 0 / 0.25), 1px 1px 2px rgb(0 0 0 / 0.08);
-  --alu-luces:
-    radial-gradient(circle at 0.35rem 50%, #FF5F57 0.25rem, #D9443E 0.26rem 0.29rem, transparent 0.3rem),
-    radial-gradient(circle at 1.05rem 50%, #FEBC2E 0.25rem, #D89F1E 0.26rem 0.29rem, transparent 0.3rem),
-    radial-gradient(circle at 1.75rem 50%, #28C840 0.25rem, #1DA32E 0.26rem 0.29rem, transparent 0.3rem);
   --font-sans: "Lucida Grande", "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 
@@ -1712,17 +1708,6 @@
 
 .tema-aluminio .page-head {
   overflow: hidden;
-}
-
-/* Semáforos de ventana al inicio de la barra, como en Panther/Leopard. */
-.tema-aluminio .page-head-bar::before {
-  content: "";
-  flex: none;
-  align-self: center;
-  width: 2.05rem;
-  height: 0.7rem;
-  margin-right: 0.15rem;
-  background: var(--alu-luces);
 }
 
 .tema-aluminio .logo {
@@ -1982,10 +1967,6 @@
     linear-gradient(180deg, rgb(255 255 255 / 0.66) 0%, rgb(255 255 255 / 0.22) 42%, transparent 50%),
     linear-gradient(180deg, #ADE873 0%, #6FBF3A 45%, #3E8E1E 55%, #8FD45A 100%);
   --luna-verde-borde: #3B7A1F;
-  --luna-ventana:
-    linear-gradient(180deg, #A8D0FF 0%, #4A90E8 48%, #1E5FCC 52%, #7FB4FF 100%) left center / calc(33.33% - 2px) 100% no-repeat,
-    linear-gradient(180deg, #A8D0FF 0%, #4A90E8 48%, #1E5FCC 52%, #7FB4FF 100%) center center / calc(33.33% - 2px) 100% no-repeat,
-    linear-gradient(180deg, #F6A6A6 0%, #D05A5A 48%, #A02828 52%, #E58A8A 100%) right center / calc(33.34% - 2px) 100% no-repeat;
   --font-sans: Tahoma, "Segoe UI", Geneva, sans-serif;
 }
 
@@ -2006,10 +1987,6 @@
   --luna-brillo: 0 1px 3px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.1);
   --luna-brillo-hover: 0 2px 8px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.16);
   --luna-brillo-activo: inset 0 2px 5px rgb(0 0 0 / 0.65), inset 0 -1px 0 rgb(255 255 255 / 0.06);
-  --luna-ventana:
-    linear-gradient(180deg, #3E5F8A 0%, #233A5C 48%, #16233D 52%, #3A5480 100%) left center / calc(33.33% - 2px) 100% no-repeat,
-    linear-gradient(180deg, #3E5F8A 0%, #233A5C 48%, #16233D 52%, #3A5480 100%) center center / calc(33.33% - 2px) 100% no-repeat,
-    linear-gradient(180deg, #8A3E3E 0%, #5C2323 48%, #3D1616 52%, #803A3A 100%) right center / calc(33.34% - 2px) 100% no-repeat;
 }
 
 .tema-luna body {
@@ -2080,20 +2057,6 @@
 
 .tema-luna .page-head {
   overflow: hidden;
-}
-
-/* Controles de ventana a la derecha de la barra de título. */
-.tema-luna .page-head-bar::after {
-  content: "";
-  flex: none;
-  align-self: center;
-  margin-left: auto;
-  width: 3.2rem;
-  height: 1rem;
-  border: 1px solid var(--luna-titulo-borde);
-  border-radius: 0.2rem;
-  background: var(--luna-ventana);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 -1px 0 rgb(0 0 0 / 0.25);
 }
 
 .tema-luna footer {
@@ -2337,10 +2300,6 @@
   --vista-brillo: 0 6px 18px rgb(11 79 122 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.95);
   --vista-brillo-hover: 0 8px 24px rgb(11 79 122 / 0.28), inset 0 1px 0 #FFFFFF;
   --vista-brillo-activo: inset 0 2px 6px rgb(11 79 122 / 0.28), inset 0 -1px 0 #FFFFFF;
-  --vista-ventana:
-    linear-gradient(180deg, rgb(255 255 255 / 0.75) 0%, rgb(190 226 245 / 0.9) 45%, rgb(120 185 220 / 0.9) 52%, rgb(200 235 250 / 0.95) 100%) left center / calc(33.33% - 2px) 100% no-repeat,
-    linear-gradient(180deg, rgb(255 255 255 / 0.75) 0%, rgb(190 226 245 / 0.9) 45%, rgb(120 185 220 / 0.9) 52%, rgb(200 235 250 / 0.95) 100%) center center / calc(33.33% - 2px) 100% no-repeat,
-    linear-gradient(180deg, #F8B4B4 0%, #D96464 48%, #A02828 52%, #E88E8E 100%) right center / calc(33.34% - 2px) 100% no-repeat;
   --font-sans: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -2360,10 +2319,6 @@
   --vista-brillo: 0 6px 18px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.08);
   --vista-brillo-hover: 0 8px 24px rgb(0 0 0 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.14);
   --vista-brillo-activo: inset 0 2px 6px rgb(0 0 0 / 0.6), inset 0 -1px 0 rgb(255 255 255 / 0.06);
-  --vista-ventana:
-    linear-gradient(180deg, rgb(255 255 255 / 0.16) 0%, rgb(80 140 175 / 0.8) 45%, rgb(30 80 110 / 0.9) 52%, rgb(90 160 195 / 0.8) 100%) left center / calc(33.33% - 2px) 100% no-repeat,
-    linear-gradient(180deg, rgb(255 255 255 / 0.16) 0%, rgb(80 140 175 / 0.8) 45%, rgb(30 80 110 / 0.9) 52%, rgb(90 160 195 / 0.8) 100%) center center / calc(33.33% - 2px) 100% no-repeat,
-    linear-gradient(180deg, #8A3E3E 0%, #5C2323 48%, #3D1616 52%, #803A3A 100%) right center / calc(33.34% - 2px) 100% no-repeat;
 }
 
 .tema-aero body {
@@ -2428,20 +2383,6 @@
 
 .tema-aero .page-head {
   overflow: hidden;
-}
-
-/* Controles de ventana a la derecha de la barra de título. */
-.tema-aero .page-head-bar::after {
-  content: "";
-  flex: none;
-  align-self: center;
-  margin-left: auto;
-  width: 3.2rem;
-  height: 1rem;
-  border: 1px solid var(--vista-titulo-borde);
-  border-radius: 0.3rem;
-  background: var(--vista-ventana);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 1px 2px rgb(0 0 0 / 0.25);
 }
 
 .tema-aero .page-head-title {
@@ -2680,26 +2621,6 @@
 
 .tema-noventa .page-head {
   overflow: hidden;
-}
-
-/* Botón de cerrar de la barra de título, como en una ventana de 9x. */
-.tema-noventa .page-head-bar::after {
-  content: "×";
-  flex: none;
-  display: inline-flex;
-  align-self: center;
-  align-items: center;
-  justify-content: center;
-  margin-left: auto;
-  width: 1rem;
-  height: 1rem;
-  border: 1px solid var(--noventa-borde-oscuro);
-  background: var(--noventa-cara);
-  color: var(--color-tinta);
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  line-height: 1;
-  box-shadow: var(--noventa-brillo);
 }
 
 .tema-noventa footer {
