@@ -1276,31 +1276,22 @@
   accent-color: var(--color-titulo);
   --aqua-radio: 0.5rem;
   --aqua-borde: #A3B8CC;
-  --aqua-borde-boton: #3F6E96;
+  --aqua-borde-boton: rgb(0 0 0 / 0.5);
   --aqua-panel: linear-gradient(180deg, rgb(255 255 255 / 0.98) 0 2px, transparent 2px), linear-gradient(180deg, #FFFFFF 0%, #FBFDFF 55%, #EDF6FD 100%);
-  --aqua-barra: repeating-linear-gradient(0deg, #FFFFFF 0 1px, #D8E6F2 1px 3px), linear-gradient(180deg, #FDFEFF 0%, #E7F0F8 46%, #D5E4F0 54%, #F3F8FC 100%);
-  --aqua-boton:
-    linear-gradient(180deg, rgb(255 255 255 / 0.98) 0%, rgb(255 255 255 / 0.7) 42%, rgb(255 255 255 / 0) 51%),
-    linear-gradient(180deg, #FFFFFF 0%, #F7F8F9 44%, #D8DDE2 52%, #F3F5F7 100%);
-  --aqua-boton-hover:
-    linear-gradient(180deg, rgb(255 255 255 / 0.98) 0%, rgb(255 255 255 / 0.75) 42%, rgb(255 255 255 / 0) 51%),
-    linear-gradient(180deg, #FFFFFF 0%, #EAF6FE 44%, #BFDDF2 52%, #E4F3FC 100%);
-  --aqua-boton-activo: linear-gradient(180deg, #D9EFFB 0%, #B9DFF5 48%, #8CC7E8 52%, #C9E8F7 100%);
-  --aqua-activo:
-    linear-gradient(180deg, rgb(255 255 255 / 0.82) 0%, rgb(255 255 255 / 0.32) 42%, rgb(255 255 255 / 0) 51%),
-    linear-gradient(180deg, #7FC8F0 0%, #2F8FD0 45%, #0B5E9E 65%, #4FA6D8 100%);
-  --aqua-activo-hover:
-    linear-gradient(180deg, rgb(255 255 255 / 0.9) 0%, rgb(255 255 255 / 0.38) 42%, rgb(255 255 255 / 0) 51%),
-    linear-gradient(180deg, #A6E0FF 0%, #4FAFE2 45%, #126FAF 65%, #6FBEEA 100%);
+  --aqua-barra: repeating-linear-gradient(0deg, #FFFFFF 0 1px, #E2E2E2 1px 3px), linear-gradient(180deg, #FFFFFF 0%, #F2F2F2 46%, #DEDEDE 54%, #F7F7F7 100%);
+  --aqua-boton: linear-gradient(180deg, #C5C5C5 0%, #FFFFFF 80%);
+  --aqua-boton-hover: linear-gradient(180deg, #D2D2D2 0%, #FFFFFF 80%);
+  --aqua-boton-activo: linear-gradient(180deg, #AFAFAF 0%, #F0F0F0 80%);
+  --aqua-activo: linear-gradient(180deg, #0342B9 0%, #83DFFD 100%);
+  --aqua-activo-hover: linear-gradient(180deg, #0A52CF 0%, #9BE7FF 100%);
   --aqua-titulo: linear-gradient(180deg, #8FD0F5 0%, #2F8FD0 48%, #0B62A8 52%, #4AA6DE 100%);
   --aqua-titulo-borde: #0B4F8A;
   --aqua-campo: linear-gradient(180deg, #E7F4FB 0%, #FFFFFF 35%);
   --aqua-brillo: 0 2px 8px rgb(20 70 110 / 0.16), inset 0 1px 0 #FFFFFF;
   --aqua-brillo-hover: 0 3px 12px rgb(20 70 110 / 0.24), inset 0 1px 0 #FFFFFF;
-  --aqua-brillo-boton: inset 0 0 0 1px rgb(255 255 255 / 0.55), inset 0 1px 0 #FFFFFF, inset 0 -1px 0 #FFFFFF, inset 0 3px 5px rgb(255 255 255 / 0.9), inset 0 -4px 6px rgb(150 205 240 / 0.55), 0 1px 2px rgb(0 0 0 / 0.22);
-  --aqua-brillo-boton-hover: inset 0 0 0 1px rgb(255 255 255 / 0.65), inset 0 1px 0 #FFFFFF, inset 0 -1px 0 #FFFFFF, inset 0 3px 6px rgb(255 255 255 / 0.95), inset 0 -4px 7px rgb(130 195 240 / 0.65), 0 2px 5px rgb(0 0 0 / 0.26);
-  --aqua-brillo-boton-activo: inset 0 2px 5px rgb(20 70 110 / 0.3), inset 0 -1px 0 #FFFFFF;
-  --aqua-nav-hover: rgb(255 255 255 / 0.65);
+  --aqua-brillo-boton: 2px 2px 5px 1px rgb(0 0 0 / 0.1), inset 0 1px 0 rgb(255 255 255 / 0.8);
+  --aqua-brillo-boton-hover: 2px 3px 7px 1px rgb(0 0 0 / 0.16), inset 0 1px 0 #FFFFFF;
+  --aqua-brillo-boton-activo: inset 0 2px 4px rgb(0 0 0 / 0.25), 1px 1px 2px rgb(0 0 0 / 0.08);
   --aqua-luces:
     radial-gradient(circle at 0.35rem 50%, #FF5F57 0.25rem, #D9443E 0.26rem 0.29rem, transparent 0.3rem),
     radial-gradient(circle at 1.05rem 50%, #FEBC2E 0.25rem, #D89F1E 0.26rem 0.29rem, transparent 0.3rem),
@@ -1334,7 +1325,6 @@
   --aqua-brillo-boton: inset 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -1px 0 rgb(255 255 255 / 0.1), inset 0 3px 5px rgb(255 255 255 / 0.12), inset 0 -4px 6px rgb(0 0 0 / 0.3), 0 1px 2px rgb(0 0 0 / 0.5);
   --aqua-brillo-boton-hover: inset 0 0 0 1px rgb(255 255 255 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 -1px 0 rgb(255 255 255 / 0.14), inset 0 3px 6px rgb(255 255 255 / 0.18), inset 0 -4px 7px rgb(0 0 0 / 0.36), 0 2px 5px rgb(0 0 0 / 0.55);
   --aqua-brillo-boton-activo: inset 0 2px 6px rgb(0 0 0 / 0.6), inset 0 -1px 0 rgb(255 255 255 / 0.06);
-  --aqua-nav-hover: rgb(125 185 240 / 0.16);
 }
 
 .tema-aqua body {
@@ -1427,14 +1417,6 @@
   text-shadow: 0 1px 1px rgb(0 0 0 / 0.55);
 }
 
-.tema-aqua .nav-link {
-  border-radius: 999px;
-}
-
-.tema-aqua .nav-link:hover:not([aria-current="page"]) {
-  background: var(--aqua-nav-hover);
-}
-
 .tema-aqua .page-head,
 .tema-aqua .post,
 .tema-aqua .comment,
@@ -1459,10 +1441,6 @@
   padding: 2px;
 }
 
-.tema-aqua .tab {
-  border-radius: 999px;
-}
-
 .tema-aqua .comment-depth-1,
 .tema-aqua .comment-depth-3 {
   background: var(--color-white);
@@ -1476,39 +1454,87 @@
   text-shadow: 0 1px 1px rgb(4 45 80 / 0.5);
 }
 
+/* Controles de gel: píldoras grises por defecto y azules para lo activo o
+   primario, con el brillo de Aqua en una capa aparte (ADR-39). */
+.tema-aqua .nav-link,
 .tema-aqua .btn,
 .tema-aqua .tag,
 .tema-aqua .pager a,
 .tema-aqua .pager span,
 .tema-aqua .vote-btn,
 .tema-aqua .icon-btn,
-.tema-aqua .tab:not(.tab-active) {
-  border-color: var(--aqua-borde-boton);
-  border-radius: 999px;
+.tema-aqua .tab,
+.tema-aqua .kind-option {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--aqua-borde-boton);
+  border-radius: 20px;
   background: var(--aqua-boton);
   box-shadow: var(--aqua-brillo-boton);
+  color: var(--color-tinta);
 }
 
-.tema-aqua .btn:hover,
+/* El gloss va debajo del texto (z-index -1) y encima del fondo del control. */
+.tema-aqua:not(.dark) .nav-link::after,
+.tema-aqua:not(.dark) .btn::after,
+.tema-aqua:not(.dark) .tag::after,
+.tema-aqua:not(.dark) .pager a::after,
+.tema-aqua:not(.dark) .pager span::after,
+.tema-aqua:not(.dark) .vote-btn::after,
+.tema-aqua:not(.dark) .icon-btn::after,
+.tema-aqua:not(.dark) .tab::after,
+.tema-aqua:not(.dark) .kind-option::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 1px;
+  left: 10%;
+  right: 10%;
+  height: 38%;
+  border-radius: 999px 999px 45% 45%;
+  background-image: linear-gradient(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.15));
+  mix-blend-mode: color-dodge;
+  opacity: var(--aqua-gloss, 0.5);
+  pointer-events: none;
+}
+
+.tema-aqua .nav-link:hover:not([aria-current="page"]),
+.tema-aqua .btn:not(.btn-primary):not([aria-current="page"]):hover,
 .tema-aqua .tag:hover,
-.tema-aqua .vote-btn:not(:disabled):hover,
-.tema-aqua .icon-btn:not(:disabled):hover,
+.tema-aqua .pager a:not([aria-current="page"]):hover,
+.tema-aqua .vote-btn:not(:disabled):not(.vote-btn-on):hover,
+.tema-aqua .icon-btn:not(:disabled):not(.icon-btn-on):hover,
 .tema-aqua .tab:not(.tab-active):hover {
   background: var(--aqua-boton-hover);
   box-shadow: var(--aqua-brillo-boton-hover);
 }
 
-.tema-aqua .btn:active,
+.tema-aqua .nav-link:active:not([aria-current="page"]),
+.tema-aqua .btn:not(.btn-primary):not([aria-current="page"]):active,
 .tema-aqua .tag:active,
-.tema-aqua .vote-btn:not(:disabled):active,
-.tema-aqua .icon-btn:not(:disabled):active,
+.tema-aqua .pager a:not([aria-current="page"]):active,
+.tema-aqua .vote-btn:not(:disabled):not(.vote-btn-on):active,
+.tema-aqua .icon-btn:not(:disabled):not(.icon-btn-on):active,
 .tema-aqua .tab:not(.tab-active):active {
   background: var(--aqua-boton-activo);
   box-shadow: var(--aqua-brillo-boton-activo);
 }
 
+.tema-aqua .btn-primary:active,
+.tema-aqua .btn[aria-current="page"]:active,
+.tema-aqua .tab-active:active,
+.tema-aqua .nav-link[aria-current="page"]:active,
+.tema-aqua .vote-btn-on:not(:disabled):active,
+.tema-aqua .icon-btn-on:not(:disabled):active,
+.tema-aqua .pager [aria-current="page"]:active {
+  background: var(--aqua-activo-hover);
+  box-shadow: var(--aqua-brillo-boton-activo);
+}
+
 .tema-aqua .btn-primary {
-  border-color: #2F6EA5;
+  --aqua-gloss: 0.35;
+  border-color: var(--aqua-borde-boton);
   background: var(--aqua-activo);
   color: #FFFFFF;
   text-shadow: 0 1px 1px rgb(4 45 80 / 0.5);
@@ -1519,15 +1545,31 @@
   color: #FFFFFF;
 }
 
+.tema-aqua .btn[aria-current="page"],
 .tema-aqua .tab-active,
 .tema-aqua .tab-active:hover,
 .tema-aqua .nav-link[aria-current="page"],
 .tema-aqua .vote-btn-on,
 .tema-aqua .icon-btn-on,
-.tema-aqua .pager [aria-current="page"] {
+.tema-aqua .pager [aria-current="page"],
+.tema-aqua .kind-radio:checked + .kind-option {
+  --aqua-gloss: 0.35;
   background: var(--aqua-activo);
   color: #FFFFFF;
   text-shadow: 0 1px 1px rgb(4 45 80 / 0.5);
+}
+
+/* En claro, el texto de los controles azules va en negro, como en Aqua. */
+.tema-aqua:not(.dark) .btn-primary,
+.tema-aqua:not(.dark) .btn[aria-current="page"],
+.tema-aqua:not(.dark) .tab-active,
+.tema-aqua:not(.dark) .nav-link[aria-current="page"],
+.tema-aqua:not(.dark) .vote-btn-on,
+.tema-aqua:not(.dark) .icon-btn-on,
+.tema-aqua:not(.dark) .pager [aria-current="page"],
+.tema-aqua:not(.dark) .kind-radio:checked + .kind-option {
+  color: #000000;
+  text-shadow: none;
 }
 
 .tema-aqua .field,
@@ -1546,7 +1588,7 @@
 
 .tema-aqua .kind-radio + .kind-option {
   border-color: var(--aqua-borde-boton);
-  border-radius: 999px;
+  border-radius: 20px;
   background: var(--aqua-boton);
   box-shadow: var(--aqua-brillo-boton);
 }
@@ -1567,7 +1609,7 @@
 .tema-aqua .community-post:hover,
 .tema-aqua .community-card:hover,
 .tema-aqua .catalog-item:hover {
-  background: var(--aqua-boton-hover);
+  background: var(--color-bloque-hover);
 }
 
 .tema-aqua .thumb {

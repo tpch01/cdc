@@ -300,6 +300,40 @@ func TestThemeSkinsHaveCSS(t *testing.T) {
 	}
 }
 
+// TestAquaLightChrome cuida el acabado del modo claro de aqua: pinstripes en
+// escala de grises y botones de gel con gloss, sin tocar el oscuro.
+func TestAquaLightChrome(t *testing.T) {
+	s, _ := newTestServer(t)
+	c, ts := newClient(t, s)
+	css := strings.ReplaceAll(getBody(t, c, ts+"/static/css/style.css"), " ", "")
+
+	light := cssBlock(css, ".tema-aqua")
+	for _, viejo := range []string{"#d8e6f2", "#e7f0f8", "#d5e4f0", "#f3f8fc"} {
+		if strings.Contains(light, viejo) {
+			t.Errorf("los pinstripes de aqua claro no deberían conservar el azul %s", viejo)
+		}
+	}
+	for _, want := range []string{
+		"--aqua-barra:repeating-linear-gradient(0deg,#fff",
+		"#e2e2e2",
+	} {
+		if !strings.Contains(light, want) {
+			t.Errorf("la barra de aqua claro debería contener %q", want)
+		}
+	}
+	for _, want := range []string{
+		".tema-aqua:not(.dark).nav-link:after",
+		".tema-aqua:not(.dark).btn:after",
+		".tema-aqua:not(.dark).vote-btn:after",
+		".tema-aqua:not(.dark).icon-btn:after",
+		"mix-blend-mode:color-dodge",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("style.css debería contener %q", want)
+		}
+	}
+}
+
 // TestSkinThemesDarkMode cuida la paridad del modo oscuro: cada piel redefine
 // en su bloque .dark las variables que visten el chrome y los campos, para que
 // no queden superficies claras sobre fondo oscuro.
