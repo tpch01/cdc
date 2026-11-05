@@ -708,9 +708,9 @@
 .tema-aqua.dark {
   color-scheme: dark;
   --color-fondo: #0A1A2A;
-  --color-bloque: #12304A;
-  --color-bloque-hover: #1A4060;
-  --color-borde: #3F4A54;
+  --color-bloque: #2D2D2D;
+  --color-bloque-hover: #3A3A3A;
+  --color-borde: #4C4C4C;
   --color-titulo: #8CC4F0;
   --color-link: #7DB9F0;
   --color-link-hover: #A9D3F7;
@@ -719,7 +719,7 @@
   --color-greentext: #B5C24E;
   --color-alerta: #FF7B72;
   --color-exito: #6FD69A;
-  --color-white: #0F2840;
+  --color-white: #252525;
   --color-tinta: #E6F3FB;
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%237DB9F0' stroke-width='2'/%3E%3C/svg%3E");
 }
@@ -1296,18 +1296,18 @@
 }
 
 .tema-aqua.dark {
-  --aqua-borde: #3F4A54;
-  --aqua-borde-boton: #7C858D;
-  --aqua-panel: #12304A;
-  --aqua-barra: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 3px), linear-gradient(180deg, #245070 0%, #163A56 45%, #102A40 52%, #1B4564 100%);
+  --aqua-borde: #4C4C4C;
+  --aqua-borde-boton: #8A8A8A;
+  --aqua-panel: #2D2D2D;
+  --aqua-barra: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.06) 0 1px, transparent 1px 3px), linear-gradient(180deg, #4A4A4A 0%, #3B3B3B 45%, #313131 52%, #404040 100%);
   --aqua-boton: linear-gradient(180deg, #2F3439 0%, #4B5259 80%);
   --aqua-boton-hover: linear-gradient(180deg, #383E44 0%, #565E66 80%);
   --aqua-boton-activo: linear-gradient(180deg, #252A2E 0%, #363C42 80%);
-  --aqua-activo: linear-gradient(180deg, #0B4F8A 0%, #1E6FA8 50%, #2F8FC8 100%);
-  --aqua-activo-hover: linear-gradient(180deg, #0F5D9E 0%, #267FBA 50%, #3A9FD8 100%);
+  --aqua-activo: linear-gradient(180deg, #063EAE 0%, #1E63D6 55%, #3A8AE8 100%);
+  --aqua-activo-hover: linear-gradient(180deg, #0A4AC2 0%, #2A73E6 55%, #4A9AF0 100%);
   --aqua-titulo: linear-gradient(180deg, #3E78A8 0%, #245070 48%, #143A5A 52%, #2F628C 100%);
   --aqua-titulo-borde: #102A40;
-  --aqua-campo: #0C2033;
+  --aqua-campo: #202020;
   --aqua-brillo: 0 2px 8px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.08);
   --aqua-brillo-hover: 0 3px 12px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.14);
   --aqua-brillo-boton: inset 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -1px 0 rgb(255 255 255 / 0.1), inset 0 3px 5px rgb(255 255 255 / 0.12), inset 0 -4px 6px rgb(0 0 0 / 0.3), 0 1px 2px rgb(0 0 0 / 0.5);
