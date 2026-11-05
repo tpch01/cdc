@@ -1626,13 +1626,10 @@
   --alu-borde-boton: #6B6B6B;
   --alu-panel: #FFFFFF;
   --alu-metal:
-    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.2) 0 1px, transparent 1px 2px, rgb(0 0 0 / 0.035) 2px 3px, transparent 3px 4px),
-    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 9px),
-    linear-gradient(180deg, #ADB2B7 0%, #D0D4D8 16%, #BDC2C7 40%, #DEE1E3 50%, #BEC3C8 60%, #CDD1D5 84%, #B2B7BC 100%);
-  --alu-barra:
-    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.26) 0 1px, transparent 1px 2px, rgb(0 0 0 / 0.05) 2px 3px, transparent 3px 4px),
-    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.07) 0 1px, transparent 1px 7px),
-    linear-gradient(180deg, #A4A9AE 0%, #C9CDD1 16%, #B4B9BE 40%, #D6D9DC 52%, #B6BBC0 62%, #C6CACF 84%, #A8ADB2 100%);
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.18) 0 1px, transparent 1px 2px, rgb(0 0 0 / 0.025) 2px 3px, transparent 3px 4px),
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 9px),
+    linear-gradient(180deg, #D0D4D7 0%, #D8DBDD 45%, #CDD1D4 100%);
+  --alu-barra: var(--alu-metal);
   --alu-boton: linear-gradient(180deg, #C5C5C5 0%, #FFFFFF 80%);
   --alu-boton-hover: linear-gradient(180deg, #D2D2D2 0%, #FFFFFF 80%);
   --alu-boton-activo: linear-gradient(180deg, #AFAFAF 0%, #F0F0F0 80%);
@@ -1660,10 +1657,10 @@
   --alu-borde-boton: #4E7A9E;
   --alu-panel: #1A2026;
   --alu-metal:
-    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 2px, rgb(0 0 0 / 0.04) 2px 3px, transparent 3px 4px),
-    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.03) 0 1px, transparent 1px 9px),
-    linear-gradient(180deg, #0E1216 0%, #20272F 30%, #3A444E 48%, #2A333C 52%, #171D23 72%, #252D35 100%);
-  --alu-barra: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 2px), linear-gradient(180deg, #3A444E 0%, #2A333C 45%, #20272F 52%, #333C45 100%);
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.04) 0 1px, transparent 1px 2px, rgb(0 0 0 / 0.05) 2px 3px, transparent 3px 4px),
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.02) 0 1px, transparent 1px 9px),
+    linear-gradient(180deg, #171D23 0%, #20272F 50%, #12171C 100%);
+  --alu-barra: var(--alu-metal);
   --alu-boton: linear-gradient(180deg, #2F4F6A 0%, #1E3A52 50%, #122838 100%);
   --alu-boton-hover: linear-gradient(180deg, #3E6585 0%, #254968 50%, #173449 100%);
   --alu-boton-activo: linear-gradient(180deg, #1A2026 0%, #141A1F 50%, #0E1317 100%);
@@ -1693,11 +1690,13 @@
   background-attachment: fixed;
 }
 
+/* El metal del header y del pie es plano: sin borde ni brillo propios. */
 .tema-aluminio .site-header,
 .tema-aluminio footer {
   background: var(--alu-barra);
-  border-color: var(--alu-borde);
-  box-shadow: var(--alu-brillo);
+  background-attachment: fixed;
+  border: 0;
+  box-shadow: none;
 }
 
 /* El metal queda para el header, el fondo y el pie; la barra central y los
