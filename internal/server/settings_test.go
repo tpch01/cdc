@@ -406,8 +406,8 @@ func TestAluminioChrome(t *testing.T) {
 }
 
 // TestAquaAluminioDarkParity cuida que el oscuro de aqua y aluminio conserve
-// el acabado del claro: paneles planos, gel neutro, gloss compartido y chrome
-// propio, en vez de una piel distinta.
+// el acabado del claro: paneles planos, los mismos botones de gel, gloss
+// compartido y chrome propio, en vez de una piel distinta.
 func TestAquaAluminioDarkParity(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
@@ -420,27 +420,43 @@ func TestAquaAluminioDarkParity(t *testing.T) {
 		"--color-white:#252525",
 		"--aqua-panel:#2d2d2d",
 		"--aqua-campo:#202020",
-		"--aqua-boton:linear-gradient(180deg,#2f3439",
-		"--aqua-activo:linear-gradient(180deg,#063eae",
 		"--aqua-barra:repeating-linear-gradient(0deg,#ffffff0f01px,transparent1px3px),linear-gradient(180deg,#4a4a4a",
-		"--aqua-borde-boton:#8a8a8a",
-		"--aqua-gloss:.3",
 	} {
 		if !strings.Contains(aquaDark, want) {
 			t.Errorf("el bloque oscuro de aqua debería contener %q", want)
+		}
+	}
+	// Los botones no se redefinen en oscuro: heredan el gel del claro.
+	for _, old := range []string{
+		"--aqua-borde-boton:", "--aqua-boton:", "--aqua-boton-hover:",
+		"--aqua-boton-activo:", "--aqua-activo:", "--aqua-activo-hover:",
+		"--aqua-brillo-boton:", "--aqua-brillo-boton-hover:", "--aqua-brillo-boton-activo:",
+	} {
+		if strings.Contains(aquaDark, old) {
+			t.Errorf("el bloque oscuro de aqua no debería redefinir %q", old)
 		}
 	}
 
 	aluDark := cssBlock(css, ".tema-aluminio.dark")
 	for _, want := range []string{
 		"--alu-panel:#1a2026",
-		"--alu-boton:linear-gradient(180deg,#2f3439",
-		"--alu-borde-boton:#7c858d",
-		"--alu-gloss:.3",
 	} {
 		if !strings.Contains(aluDark, want) {
 			t.Errorf("el bloque oscuro de aluminio debería contener %q", want)
 		}
+	}
+	for _, old := range []string{
+		"--alu-borde-boton:", "--alu-boton:", "--alu-boton-hover:",
+		"--alu-boton-activo:", "--alu-activo:", "--alu-activo-hover:",
+		"--alu-activo-texto:", "--alu-brillo-boton:", "--alu-brillo-boton-hover:",
+		"--alu-brillo-boton-activo:",
+	} {
+		if strings.Contains(aluDark, old) {
+			t.Errorf("el bloque oscuro de aluminio no debería redefinir %q", old)
+		}
+	}
+	if !strings.Contains(cssBlock(css, ".tema-aluminio"), "--alu-activo-texto:#000") {
+		t.Error("el gel azul de aluminio debería usar texto negro en ambos modos")
 	}
 
 	// El gloss dejó de estar limitado al modo claro.
@@ -457,10 +473,21 @@ func TestAquaAluminioDarkParity(t *testing.T) {
 	for _, old := range []string{
 		".tema-aqua:not(.dark).nav-link:after",
 		".tema-aluminio:not(.dark).nav-link:after",
+		".tema-aqua:not(.dark).btn-primary",
+		".tema-aluminio:not(.dark).btn-primary",
 	} {
 		if strings.Contains(css, old) {
-			t.Errorf("el gloss de %q ya no debería limitarse al claro", old)
+			t.Errorf("style.css ya no debería limitar %q al claro", old)
 		}
+	}
+	// El texto negro de los controles azules también aplica en oscuro.
+	for _, want := range []string{".tema-aqua.btn-primary", ".tema-aluminio.btn-primary"} {
+		if !strings.Contains(css, want) {
+			t.Errorf("style.css debería aplicar el texto negro de %q en ambos modos", want)
+		}
+	}
+	if !strings.Contains(css, "background:var(--aqua-activo);color:#000;text-shadow:none") {
+		t.Error("el gel azul de aqua debería usar texto negro en ambos modos")
 	}
 
 	// El escritorio oscuro de aqua es liso, como el claro.
@@ -487,13 +514,11 @@ func TestSkinThemesDarkMode(t *testing.T) {
 		},
 		".tema-aqua.dark": {
 			"--aqua-panel:", "--aqua-barra:", "--aqua-titulo:", "--aqua-titulo-borde:",
-			"--aqua-campo:", "--aqua-boton-activo:", "--aqua-activo-hover:",
-			"--aqua-brillo-boton-activo:",
+			"--aqua-campo:",
 		},
 		".tema-aluminio.dark": {
 			"--alu-panel:", "--alu-barra:", "--alu-titulo-texto:", "--alu-titulo-borde:",
-			"--alu-campo:", "--alu-boton-activo:", "--alu-activo-hover:",
-			"--alu-brillo-boton-activo:",
+			"--alu-campo:",
 		},
 		".tema-luna.dark": {
 			"--luna-campo:", "--luna-titulo-borde:",
