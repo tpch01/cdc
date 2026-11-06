@@ -496,3 +496,15 @@ Además: perfil y detalle de post de un bloqueado dan 404; seguir, votar, guarda
 **Decisión:** Unificar el acabado. En `aqua` el panel oscuro pasa a gris casi negro (`#1F1F1F`, igual que `--color-bloque`), los campos a `#141414`, los hover y comentarios alternos a otros grises profundos y el chrome (`--aqua-barra`) pierde el tinte azul: pinstripes blancos sobre una escala de grises (`#2A2A2A → #202020 → #181818`). El escritorio pierde los pinstripes globales y el pie vuelve a `--aqua-barra`, como el claro. Los botones no seleccionados usan un gel grafito (`#22272B → #363D44`) con texto claro, mientras el seleccionado y el primario conservan el azul Aqua del claro (`#0342B9 → #83DFFD`) con texto negro; el gloss `::after` se comparte (`.3` en oscuro, `.35` en los azules). Los tokens de los botones oscuros viven en `.tema-{id}.dark` y los azules se heredan del claro, así el seleccionado no puede desincronizarse. `aluminio` mantiene su metal y sus paneles planos; solo ajusta el gel no seleccionado y el texto.
 
 **Consecuencias:** Cambiar de claro a oscuro ya no cambia el lenguaje del tema: mismas superficies planas, mismos controles de gel (oscuros si no están seleccionados) y mismo chrome rayado/metalizado, solo con otra paleta. En `aqua` oscuro las superficies casi negras y el chrome neutro dejan que el azul seleccionado lleve el color sin grises medios. `TestAquaAluminioDarkParity` verifica superficies y gel oscuros, el azul del claro en el seleccionado, gloss compartido, pie con barra y ausencia de pinstripes azules o globales en `aqua`.
+
+---
+
+## ADR-45: Taskbar y gloss de vidrio en aero
+
+**Estado:** aceptada
+
+**Contexto:** `aero` ya tenía la aurora verde de Vista, el header de vidrio oscuro y los paneles claros de 7, pero el pie seguía usando la barra clara de las ventanas y los controles no tenían el brillo de vidrio de las referencias. El resultado mezclaba dos chromes y se quedaba corto de acabado Aero.
+
+**Decisión:** Mantener la aurora verde y los paneles claros, y pulir el resto. El pie abandona `--vista-barra` y usa `--vista-barra-lateral`, el mismo vidrio oscuro del header, con texto claro, blur y una sombra hacia arriba; sus enlaces principales pasan a botones translúcidos oscuros con gloss. Los controles (`btn`, `tag`, pager, vote/icon, tab, kind-option y nav-link activo) suman una capa `::after` con `mix-blend-mode: color-dodge` y `--vista-gloss` (`.4` en claro, `.25` en oscuro). La barra de página sigue clara, como el título de una ventana Aero. Todo sigue siendo CSS puro.
+
+**Consecuencias:** El pie se lee como la taskbar de Vista/7 y hace juego con el header; los enlaces claros mantienen contraste sobre el vidrio oscuro. El gloss exige `position: relative`, `isolation: isolate` y `overflow: hidden` en los controles para recortarse a su radio. `TestAeroChrome` verifica el pie oscuro, los botones del footer, el gloss y las variables de ambos modos.
