@@ -508,6 +508,34 @@ func TestAquaAluminioDarkParity(t *testing.T) {
 	}
 }
 
+// TestAeroChrome cuida la taskbar oscura del pie y el gloss de vidrio que
+// acercan aero a las referencias de Vista/7.
+func TestAeroChrome(t *testing.T) {
+	s, _ := newTestServer(t)
+	c, ts := newClient(t, s)
+	css := strings.ReplaceAll(getBody(t, c, ts+"/static/css/style.css"), " ", "")
+
+	if !strings.Contains(cssBlock(css, ".tema-aero"), "--vista-gloss:.4") {
+		t.Error("el modo claro de aero debería definir el gloss de vidrio")
+	}
+	if !strings.Contains(cssBlock(css, ".tema-aero.dark"), "--vista-gloss:.25") {
+		t.Error("el modo oscuro de aero debería definir su gloss de vidrio")
+	}
+	if footer := cssBlock(css, ".tema-aero footer"); !strings.Contains(footer, "background:var(--vista-barra-lateral)") {
+		t.Error("el pie de aero debería usar el vidrio oscuro del header")
+	}
+	for _, want := range []string{
+		".tema-aero footer nav[aria-label=principal] a",
+		".tema-aero .btn:after",
+		".tema-aero .tab:after",
+		"mix-blend-mode:color-dodge",
+	} {
+		if !strings.Contains(css, strings.ReplaceAll(want, " ", "")) {
+			t.Errorf("style.css debería contener %q", want)
+		}
+	}
+}
+
 // TestSkinThemesDarkMode cuida la paridad del modo oscuro: cada piel redefine
 // en su bloque .dark las variables que visten el chrome y los campos, para que
 // no queden superficies claras sobre fondo oscuro.
@@ -534,7 +562,7 @@ func TestSkinThemesDarkMode(t *testing.T) {
 		},
 		".tema-aero.dark": {
 			"--vista-campo:", "--vista-titulo-borde:", "--vista-activo-hover:",
-			"--vista-boton-activo:", "--vista-brillo-activo:",
+			"--vista-boton-activo:", "--vista-brillo-activo:", "--vista-gloss:",
 		},
 		".tema-noventa.dark": {
 			"--noventa-campo:",
