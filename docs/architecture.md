@@ -35,7 +35,7 @@ Cadena exacta en `withMiddleware` (internal/server/middleware.go), de más exter
 4. **recover** — convierte panics (incluidos los de sesión/CSRF/gzip) en 500.
 5. **gzip** — comprime respuestas si `Accept-Encoding: gzip` (agrega `Vary`).
 6. **sesión** — lee la cookie firmada, resuelve el usuario (1 query por PK) y lo deja en el contexto.
-7. **CSRF** — valida el token (`campo csrf` o header `X-CSRF-Token`) en **todo** POST, con el usuario en sesión o con 0 para los anónimos (login y registro incluidos, ADR-31).
+7. **CSRF** — comprueba el origen y valida el token (`campo csrf` o header `X-CSRF-Token`) en todo POST. En las visitas anónimas el token se vincula a una cookie aleatoria (ADR-46).
 
 Los errores de BD y de render se loguean y muestran la página 500; las rutas inexistentes caen en un catch-all que renderiza la 404 (el feed se registra como `GET /{$}` para no capturar subrutas). Los estáticos (`/static/*`) pasan por la misma cadena con `ETag` + revalidación 304.
 
@@ -93,10 +93,10 @@ Ocho endpoints devuelven partials (HTML fragmentado, no JSON); la navegación y 
 | Bloquear | `POST /u/{username}/block` (hx-post desde el perfil) | partial `block_button`; sin HTMX, 303 a `/settings` | `#block-…` outerHTML |
 | Buscar al tipear | `GET /buscar/sugerencias?q=…` (hx-get, debounce 250 ms) | partial `suggestions` | `#sugerencias` innerHTML |
 | Crear comunidad | `POST /comunidades` (con `name` y `description`) | 303 a `/c/{slug}`; 422 con el form | — (sin HTMX) |
-| Comentar | `POST /posts/{id}/comments` (con `parent_id` opcional) | 303 al ancla `#c{id}`; 422 con el detalle y el borrador | — (sin HTMX) |
+| Comentar | `POST /posts/{id}/comments` (con `parent_id` opcional) | 303 al enlace del comentario; 422 con el detalle y el borrador | — (sin HTMX) |
 | Paginar | `GET /?tab=…&pagina=N`, `GET /c/{slug}?pagina=N` | página completa numerada | — |
 
-**Criterio `HX-Request`:** los partials listados arriba, y solo ellos; los handlers que además reciben formularios clásicos (guardar, ocultar, bloquear, comentar) responden 303 o re-renderizan la página cuando no hay HTMX. Los formularios HTMX llevan el token CSRF en un input oculto que htmx serializa automáticamente, y `method`/`action` equivalentes: sin JS el POST sigue siendo POST (no filtra el token por query). `hx-disabled-elt` + `.htmx-request` evitan el doble click. JavaScript propio mínimo: `static/js/htmx-errors.js` muestra en un toast (`#htmx-toast`) los errores 4xx/5xx de peticiones htmx, que htmx no swapea por defecto; `static/js/theme.js` aplica la paleta y el modo desde las cookies antes del primer paint (ADR-12).
+**Criterio `HX-Request`:** los partials listados arriba, y solo ellos; los handlers que además reciben formularios clásicos (guardar, ocultar, bloquear, comentar) responden 303 o re-renderizan la página cuando no hay HTMX. Los formularios HTMX llevan el token CSRF en un input oculto que htmx serializa automáticamente, y `method`/`action` equivalentes: sin JS el POST sigue siendo POST (no filtra el token por query). `hx-disabled-elt` + `.htmx-request` evitan el doble click. JavaScript propio mínimo: `static/js/htmx-errors.js` muestra en un toast (`#htmx-toast`) los errores 4xx/5xx de peticiones htmx, que htmx no swapea por defecto; `static/js/theme.js` aplica la paleta y el modo desde las cookies antes del primer paint (ADR-12). `static/js/header.js` mide la cabecera antes de que el navegador resuelva las anclas y actualiza el margen de desplazamiento si cambia su altura.
 
 ## 5. Paginación numerada
 
@@ -123,8 +123,8 @@ Decisión registrada en **ADR-9**. `feedQuery` (internal/server/feed.go) usa `LI
 ## 7. Seguridad
 
 - **Contraseñas:** argon2id (`m=64MiB, t=3, p=4`), formato `argon2id$m=…,t=…,p=…$salt$hash` con sal aleatoria de 16 bytes; verificación con `hmac.Equal` (tiempo constante).
-- **Sesiones:** cookie firmada HMAC-SHA256 (`HttpOnly`, `SameSite=Lax`, TTL 30 días, `Secure` automático bajo TLS o, con `CDC_TRUST_PROXY=1`, `X-Forwarded-Proto: https`). La firma detecta manipulación y expiración, y el payload lleva la versión de sesión del usuario (ADR-28): cambiando la contraseña sube `users.session_version` y las demás cookies quedan invalidadas.
-- **CSRF:** token determinístico (`HMAC(secret, userID)`, con 0 para los anónimos), validado en **todo** POST, incluidos login y registro (ADR-31). Formularios clásicos y HTMX lo incluyen.
+- **Sesiones:** cookie firmada HMAC-SHA256 (`HttpOnly`, `SameSite=Lax`, TTL 30 días, `Secure` automático bajo TLS o, con `CDC_TRUST_PROXY=1`, `X-Forwarded-Proto: https`). La firma detecta manipulación y expiración, y el payload lleva la versión de sesión del usuario (ADR-28): cambiar la contraseña o cerrar las demás sesiones incrementa `users.session_version` solo si todavía coincide con la del request autenticado. La cookie actual se firma con esa versión exacta (ADR-46).
+- **CSRF:** los formularios clásicos y HTMX incluyen el token. Para las visitas anónimas, el servidor firma un nonce aleatorio del navegador y envía el HTML completo con `Cache-Control: private, no-store`. `http.CrossOriginProtection` comprueba el origen de las solicitudes mutantes (ADR-46).
 - **Headers:** CSP restrictiva (htmx con `allowEval:false` e `includeIndicatorStyles:false`, sin estilos inline), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin` y HSTS cuando `isHTTPS` (TLS directo o XFP con proxy confiable).
 - **Inyección SQL:** 100% queries parametrizadas (GORM); nombres de tablas/columnas fijos en el código. Checks `kind`, `value` y longitud en la BD como segunda línea.
 - **XSS:** `html/template` autoescapa todo; los posts son texto plano (sin HTML), así que no hay markdown que sanitizar.

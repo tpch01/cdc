@@ -57,7 +57,7 @@ func (s *Server) renderCommunity(w http.ResponseWriter, r *http.Request, slug, v
 		s.serverError(w, r, err)
 		return
 	}
-	comments, err := s.lastComments(postIDs(posts), 3)
+	comments, err := s.lastComments(postIDs(posts), uid, 3)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -73,7 +73,7 @@ func (s *Server) renderCommunity(w http.ResponseWriter, r *http.Request, slug, v
 		s.serverError(w, r, err)
 		return
 	}
-	contribs, err := s.topCommunityContributors(com.ID, 5)
+	contribs, err := s.topCommunityContributors(com.ID, uid, 5)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -106,9 +106,9 @@ func (s *Server) communityMembers(communityID uint) (int64, error) {
 	return n, err
 }
 
-func (s *Server) topCommunityContributors(communityID uint, limit int) ([]UserWithPoints, error) {
+func (s *Server) topCommunityContributors(communityID, viewer uint, limit int) ([]UserWithPoints, error) {
 	var out []UserWithPoints
-	err := s.db.Model(&models.User{}).
+	err := visibleUsers(s.db.Model(&models.User{}), viewer).
 		Select("users.*, COALESCE(SUM(posts.points), 0) AS points").
 		Joins("JOIN posts ON posts.author_id = users.id").
 		Where("posts.community_id = ?", communityID).

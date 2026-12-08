@@ -1,9 +1,12 @@
 package server
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
+
+	"gorm.io/gorm"
 
 	"cdc/internal/models"
 )
@@ -122,26 +125,27 @@ func (s *Server) renderPost(w http.ResponseWriter, r *http.Request, id uint, dra
 		}
 		fp.Hidden = hidden
 	}
-	tree, shown, err := s.commentsForPost(id, uid)
+	target, _ := strconv.ParseUint(r.URL.Query().Get("comentario"), 10, 64)
+	comments, pager, visibleCount, err := s.postCommentsPage(id, uid, uint(target), parsePage(r))
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		s.notFound(w, r)
+		return
+	}
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	// El contador del detalle cuenta solo lo visible: los comentarios de
-	// usuarios bloqueados no aparecen en el árbol ni en el total.
-	visibleCount := fp.CommentCount
-	if uid != 0 {
-		if err := visibleComments(s.db.Model(&models.Comment{}).Where("post_id = ?", id), uid).
-			Count(&visibleCount).Error; err != nil {
-			s.serverError(w, r, err)
-			return
-		}
+	tree, err := s.commentTree(comments, uid)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
 	}
 	data := PostData{
 		Page:          s.page(r, postTitle(fp)),
 		Post:          fp,
 		CommentCount:  visibleCount,
-		CommentsShown: shown,
+		CommentsShown: int64(len(comments)),
+		Pagination:    pager,
 		Tree:          tree,
 	}
 	switch {

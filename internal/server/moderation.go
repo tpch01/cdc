@@ -238,12 +238,11 @@ func (s *Server) handleReportDeleteContent(w http.ResponseWriter, r *http.Reques
 		s.notFound(w, r)
 		return
 	}
-	var rep models.Report
-	if err := s.db.First(&rep, uint(id)).Error; err != nil {
-		s.notFound(w, r)
-		return
-	}
 	err = s.db.Transaction(func(tx *gorm.DB) error {
+		var rep models.Report
+		if err := tx.Where("resolved_at IS NULL").First(&rep, uint(id)).Error; err != nil {
+			return err
+		}
 		switch {
 		case rep.PostID != nil:
 			return deletePost(tx, *rep.PostID)
@@ -262,6 +261,10 @@ func (s *Server) handleReportDeleteContent(w http.ResponseWriter, r *http.Reques
 		return tx.Model(&models.Report{}).Where("id = ?", rep.ID).
 			Updates(map[string]any{"resolved_at": models.Now()}).Error
 	})
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		s.notFound(w, r)
+		return
+	}
 	if err != nil {
 		s.serverError(w, r, err)
 		return

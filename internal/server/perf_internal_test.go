@@ -132,7 +132,7 @@ func TestProfileVotesUsesIndex(t *testing.T) {
 func TestProfileCommentsUsesIndex(t *testing.T) {
 	gdb := dbtest.OpenTest(t)
 
-	sql := drySQL(t, gdb, func(s *Server) *gorm.DB { return s.profileCommentsBase(7) })
+	sql := drySQL(t, gdb, func(s *Server) *gorm.DB { return s.profileCommentsBase(7, 0) })
 	plan := explainPlan(t, gdb, sql)
 	if !strings.Contains(plan, "idx_comments_author") {
 		t.Fatalf("los comentarios de perfil deberían usar idx_comments_author; plan: %s\nsql: %s", plan, sql)

@@ -16,7 +16,7 @@ func (s *Server) barePage(r *http.Request, title string) Page {
 	return Page{
 		Title:       title,
 		User:        ctxUser(r),
-		CSRF:        tokenOf(s.secret, currentUserID(r)),
+		CSRF:        s.csrfToken(r),
 		Query:       r.URL.Query().Get("q"),
 		Description: siteDescription,
 		ThemeMode:   modeOf(r),
