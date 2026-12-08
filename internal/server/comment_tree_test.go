@@ -61,7 +61,7 @@ func TestCommentNestedAndQuotelink(t *testing.T) {
 	if !strings.Contains(html, `id="c`+itoa(root)+`"`) || !strings.Contains(html, `id="c`+itoa(child)+`"`) {
 		t.Fatal("los comentarios deberían tener su ancla")
 	}
-	if !strings.Contains(html, `href="#c`+itoa(root)+`"`) {
+	if !strings.Contains(html, `href="/posts/`+itoa(id)+`?comentario=`+itoa(root)+`#c`+itoa(root)+`"`) {
 		t.Fatal(">>root debería quedar como quotelink")
 	}
 	if !strings.Contains(html, `class="comment"`) {
@@ -76,6 +76,7 @@ func TestCommentTreeWindowNotice(t *testing.T) {
 	au := seedUser(t, gdb, "autor")
 	id := seedPost(t, gdb, au, "short", "", "post lleno", 1, 0)
 
+	var oldest uint
 	for i := 0; i < 501; i++ {
 		cm := models.Comment{
 			PostID: id, AuthorID: au, Content: fmt.Sprintf("comentario %03d", i),
@@ -84,8 +85,12 @@ func TestCommentTreeWindowNotice(t *testing.T) {
 		if err := gdb.Create(&cm).Error; err != nil {
 			t.Fatal(err)
 		}
+		if i == 0 {
+			oldest = cm.ID
+		}
 	}
-	html := getBody(t, c, ts+"/posts/"+itoa(id))
+	path := ts + "/posts/" + itoa(id)
+	html := getBody(t, c, path)
 	if !strings.Contains(html, "mostrando los últimos 500 de 501") {
 		t.Fatalf("debería avisar el recorte; body: %.400s", html)
 	}
@@ -94,6 +99,12 @@ func TestCommentTreeWindowNotice(t *testing.T) {
 	}
 	if !strings.Contains(html, "comentario 500") {
 		t.Fatal("el último comentario debería estar")
+	}
+	for _, query := range []string{"?pagina=2", "?comentario=" + itoa(oldest)} {
+		html := getBody(t, c, path+query)
+		if !strings.Contains(html, "comentario 000") || strings.Contains(html, "comentario 500") {
+			t.Errorf("%s debería mostrar la página del comentario más viejo", query)
+		}
 	}
 }
 

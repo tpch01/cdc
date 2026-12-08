@@ -3,6 +3,7 @@ package server_test
 import (
 	"io"
 	stdhttp "net/http"
+	"net/http/httptest"
 	"net/url"
 	"regexp"
 	"strings"
@@ -158,11 +159,8 @@ func TestSettingsShowsAllPalettes(t *testing.T) {
 	for _, want := range []string{
 		"el clásico crema de 4chan",
 		"vidrio, cielo y brillos de los 2000",
-		"metal pulido, biseles y filos plateados",
 		"mac os x: escritorio azul, pinstripes y gel",
-		"panther y leopard: aluminio cepillado y brillo",
 		"luna: barra azul, crema y controles beige",
-		"vista y 7: vidrio, aurora verde y brillo",
 		"escritorio teal y biseles",
 	} {
 		if !strings.Contains(html, want) {
@@ -182,8 +180,8 @@ func TestSettingsGroupsPalettes(t *testing.T) {
 			t.Errorf("el formulario debería mostrar la familia %q", label)
 		}
 	}
-	if got := len(paletteIDsFromPage(t, html)); got < 11 {
-		t.Fatalf("el catálogo agrupado debería listar al menos 11 temas, lista %d", got)
+	if got := len(paletteIDsFromPage(t, html)); got != 8 {
+		t.Fatalf("el catálogo agrupado debería listar 8 temas, lista %d", got)
 	}
 }
 
@@ -233,55 +231,34 @@ func TestThemeSkinsHaveCSS(t *testing.T) {
 		"--frutiger-activo:",
 		".tema-frutiger body",
 		".tema-frutiger.dark body",
-		"--cromo-metal:",
-		"--cromo-activo:",
-		"--cromo-logo:",
-		".tema-cromo body",
-		".tema-cromo.dark body",
 		"--aqua-panel:",
 		"--aqua-activo:",
 		"--aqua-boton:",
 		".tema-aqua body",
 		".tema-aqua.dark body",
-		"--alu-panel:",
-		"--alu-activo:",
-		"--alu-barra:",
-		".tema-aluminio body",
-		".tema-aluminio.dark body",
 		"--luna-barra:",
 		"--luna-activo:",
 		"--luna-verde:",
 		"--luna-verde-primario:",
 		".tema-luna body",
 		".tema-luna.dark body",
-		"--vista-panel:",
-		"--vista-activo:",
-		".tema-aero body",
-		".tema-aero.dark body",
 		"--noventa-brillo:",
 		".tema-noventa body",
 		".tema-noventa.dark body",
 		".muestra.tema-frutiger",
-		".muestra.tema-cromo",
 		".muestra.tema-aqua",
 		".muestra.tema-luna",
-		".muestra.tema-aero",
 		".muestra.tema-noventa",
 		"--select-arrow:",
 		"background-image:var(--select-arrow)",
 		"--aqua-campo:",
 		".tema-aqua .tabs",
 		".tema-aqua .kind-radio",
-		"--alu-campo:",
-		".tema-aluminio .sidebar-card",
-		".tema-aluminio .kind-radio",
 		"--luna-campo:",
 		".tema-luna .site-header .logo",
 		".tema-luna .sidebar-card",
 		".tema-luna .kind-radio",
 		".tema-luna.dark .tab-active",
-		"--vista-campo:",
-		".tema-aero .kind-radio",
 		"--noventa-campo:",
 		".tema-noventa .kind-radio",
 		".tema-noventa :focus-visible",
@@ -292,10 +269,7 @@ func TestThemeSkinsHaveCSS(t *testing.T) {
 	}
 	// Los controles de ventana decorativos se retiraron de todos los temas.
 	for _, viejo := range []string{
-		"--alu-luces:", "--luna-ventana:", "--vista-ventana:",
-		".tema-aluminio .page-head-bar:before",
 		".tema-luna .page-head-bar:after",
-		".tema-aero .page-head-bar:after",
 		".tema-noventa .page-head-bar:after",
 	} {
 		if strings.Contains(css, strings.ReplaceAll(viejo, " ", "")) {
@@ -350,65 +324,8 @@ func TestAquaLightChrome(t *testing.T) {
 }
 
 // TestAluminioChrome cuida el metal del chrome, los paneles blancos y los
-// botones de gel con esquinas suaves.
-func TestAluminioChrome(t *testing.T) {
-	s, _ := newTestServer(t)
-	c, ts := newClient(t, s)
-	css := strings.ReplaceAll(getBody(t, c, ts+"/static/css/style.css"), " ", "")
-
-	light := cssBlock(css, ".tema-aluminio")
-	for _, want := range []string{
-		`--alu-metal:url("data:image/svg+xml`,
-		"feTurbulence",
-		"--alu-barra:var(--alu-metal)",
-		"--alu-panel:#fff",
-		"--alu-radio-boton:.25rem",
-		"--alu-boton:linear-gradient(180deg,#c5c5c5",
-		"--alu-activo:linear-gradient(180deg,#0342b9",
-	} {
-		if !strings.Contains(light, want) {
-			t.Errorf("el bloque claro de aluminio debería contener %q", want)
-		}
-	}
-	for _, want := range []string{
-		".tema-aluminio body{background-color:#adb2b6;background-image:var(--alu-metal);background-repeat:repeat;background-size:512px512px}",
-		".tema-aluminio .site-header,.tema-aluminio footer{background-color:#adb2b6;background-image:var(--alu-barra);box-shadow:none;background-repeat:repeat;background-size:512px512px;border:0}",
-		".tema-aluminio .page-head-bar{background:var(--alu-panel)",
-		".tema-aluminio .tabs,.tema-aluminio .sidebar-card{background:var(--alu-panel)",
-		"border-radius:var(--alu-radio-boton)",
-		".tema-aluminio.btn:after",
-		".tema-aluminio footer nav[aria-label=principal] a",
-		"mix-blend-mode:color-dodge",
-	} {
-		if !strings.Contains(css, strings.ReplaceAll(want, " ", "")) {
-			t.Errorf("style.css debería contener %q", want)
-		}
-	}
-	if strings.Contains(css, ".tema-aluminio .tabs,.tema-aluminio .sidebar-card{background:var(--alu-barra)") {
-		t.Error("tabs y rails de aluminio no deberían llevar el metal de fondo")
-	}
-	glossStart := strings.Index(css, ".tema-aluminio.nav-link:after")
-	if glossStart < 0 {
-		t.Fatal("no se encontró el gloss de aluminio")
-	}
-	gloss := css[glossStart:]
-	if end := strings.Index(gloss, "}"); end >= 0 {
-		gloss = gloss[:end]
-	}
-	if !strings.Contains(gloss, "border-radius:999px999px45%45%") {
-		t.Error("el gloss de aluminio debería conservar la burbuja redondeada")
-	}
-	for _, selector := range []string{".tema-aluminio body", ".tema-aluminio .site-header,.tema-aluminio footer"} {
-		if strings.Contains(cssBlock(css, selector), "background-attachment:fixed") {
-			t.Errorf("%s no debería usar background-attachment fixed", selector)
-		}
-	}
-}
-
-// TestAquaAluminioDarkParity cuida que el oscuro de aqua y aluminio conserve
-// el acabado del claro: paneles planos, los mismos botones de gel, gloss
 // compartido y chrome propio, en vez de una piel distinta.
-func TestAquaAluminioDarkParity(t *testing.T) {
+func TestAquaDarkParity(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
 	css := strings.ReplaceAll(getBody(t, c, ts+"/static/css/style.css"), " ", "")
@@ -443,36 +360,10 @@ func TestAquaAluminioDarkParity(t *testing.T) {
 		t.Error("el botón seleccionado de aqua debería conservar el azul del claro")
 	}
 
-	aluDark := cssBlock(css, ".tema-aluminio.dark")
-	for _, want := range []string{
-		"--alu-panel:#1a2026",
-		"--alu-boton:linear-gradient(180deg,#22272b",
-		"--alu-borde-boton:#8a8a8a",
-		"--alu-texto-boton:#e6e7e9",
-		"--alu-gloss:.3",
-	} {
-		if !strings.Contains(aluDark, want) {
-			t.Errorf("el bloque oscuro de aluminio debería contener %q", want)
-		}
-	}
-	for _, old := range []string{
-		"--alu-activo:", "--alu-activo-hover:", "--alu-activo-texto:",
-		"--alu-brillo-boton:", "--alu-brillo-boton-hover:", "--alu-brillo-boton-activo:",
-	} {
-		if strings.Contains(aluDark, old) {
-			t.Errorf("el bloque oscuro de aluminio no debería redefinir %q", old)
-		}
-	}
-	if !strings.Contains(cssBlock(css, ".tema-aluminio"), "--alu-activo-texto:#000") {
-		t.Error("el gel azul de aluminio debería usar texto negro en ambos modos")
-	}
-
 	// El gloss dejó de estar limitado al modo claro.
 	for _, want := range []string{
 		".tema-aqua.nav-link:after",
 		".tema-aqua.btn:after",
-		".tema-aluminio.nav-link:after",
-		".tema-aluminio.btn:after",
 	} {
 		if !strings.Contains(css, want) {
 			t.Errorf("style.css debería contener el gloss %q", want)
@@ -480,19 +371,15 @@ func TestAquaAluminioDarkParity(t *testing.T) {
 	}
 	for _, old := range []string{
 		".tema-aqua:not(.dark).nav-link:after",
-		".tema-aluminio:not(.dark).nav-link:after",
 		".tema-aqua:not(.dark).btn-primary",
-		".tema-aluminio:not(.dark).btn-primary",
 	} {
 		if strings.Contains(css, old) {
 			t.Errorf("style.css ya no debería limitar %q al claro", old)
 		}
 	}
 	// El texto negro de los controles azules también aplica en oscuro.
-	for _, want := range []string{".tema-aqua.btn-primary", ".tema-aluminio.btn-primary"} {
-		if !strings.Contains(css, want) {
-			t.Errorf("style.css debería aplicar el texto negro de %q en ambos modos", want)
-		}
+	if !strings.Contains(css, ".tema-aqua.btn-primary") {
+		t.Error("el botón primario de aqua debería mantener el texto negro")
 	}
 	if !strings.Contains(css, "background:var(--aqua-activo);color:#000;text-shadow:none") {
 		t.Error("el gel azul de aqua debería usar texto negro en ambos modos")
@@ -508,37 +395,7 @@ func TestAquaAluminioDarkParity(t *testing.T) {
 	}
 }
 
-// TestAeroChrome cuida la taskbar oscura del pie y el gloss de vidrio que
-// acercan aero a las referencias de Vista/7.
-func TestAeroChrome(t *testing.T) {
-	s, _ := newTestServer(t)
-	c, ts := newClient(t, s)
-	css := strings.ReplaceAll(getBody(t, c, ts+"/static/css/style.css"), " ", "")
-
-	if !strings.Contains(cssBlock(css, ".tema-aero"), "--vista-gloss:.4") {
-		t.Error("el modo claro de aero debería definir el gloss de vidrio")
-	}
-	if !strings.Contains(cssBlock(css, ".tema-aero.dark"), "--vista-gloss:.25") {
-		t.Error("el modo oscuro de aero debería definir su gloss de vidrio")
-	}
-	if footer := cssBlock(css, ".tema-aero footer"); !strings.Contains(footer, "background:var(--vista-barra-lateral)") {
-		t.Error("el pie de aero debería usar el vidrio oscuro del header")
-	}
-	for _, want := range []string{
-		".tema-aero footer nav[aria-label=principal] a",
-		".tema-aero .btn:after",
-		".tema-aero .tab:after",
-		"mix-blend-mode:color-dodge",
-	} {
-		if !strings.Contains(css, strings.ReplaceAll(want, " ", "")) {
-			t.Errorf("style.css debería contener %q", want)
-		}
-	}
-}
-
-// TestSkinThemesDarkMode cuida la paridad del modo oscuro: cada piel redefine
-// en su bloque .dark las variables que visten el chrome y los campos, para que
-// no queden superficies claras sobre fondo oscuro.
+// TestSkinThemesDarkMode verifica las variables de las pieles oscuras.
 func TestSkinThemesDarkMode(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
@@ -552,17 +409,9 @@ func TestSkinThemesDarkMode(t *testing.T) {
 			"--aqua-panel:", "--aqua-barra:", "--aqua-titulo:", "--aqua-titulo-borde:",
 			"--aqua-campo:",
 		},
-		".tema-aluminio.dark": {
-			"--alu-panel:", "--alu-barra:", "--alu-titulo-texto:", "--alu-titulo-borde:",
-			"--alu-campo:",
-		},
 		".tema-luna.dark": {
 			"--luna-campo:", "--luna-titulo-borde:",
 			"--luna-boton-activo:", "--luna-brillo-activo:",
-		},
-		".tema-aero.dark": {
-			"--vista-campo:", "--vista-titulo-borde:", "--vista-activo-hover:",
-			"--vista-boton-activo:", "--vista-brillo-activo:", "--vista-gloss:",
 		},
 		".tema-noventa.dark": {
 			"--noventa-campo:",
@@ -608,7 +457,7 @@ func cssBlock(css, selector string) string {
 func TestSettingsRemovedPaletteFallsBack(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
-	for _, viejo := range []string{"cafe", "tomorrow", "photon", "terminal", "pergamino", "vino"} {
+	for _, viejo := range []string{"aluminio", "aero", "cromo", "cafe", "tomorrow", "photon", "terminal", "pergamino", "vino"} {
 		res, err := c.PostForm(ts+"/settings", withCSRF(t, c, ts, map[string][]string{"tema": {viejo}}))
 		if err != nil {
 			t.Fatal(err)
@@ -624,7 +473,7 @@ func TestSettingsOnlyPaletteWithoutMode(t *testing.T) {
 	s, _ := newTestServer(t)
 	c, ts := newClient(t, s)
 	res, err := c.PostForm(ts+"/settings", withCSRF(t, c, ts, map[string][]string{
-		"tema": {"aero"},
+		"tema": {"luna"},
 	}))
 	if err != nil {
 		t.Fatal(err)
@@ -634,8 +483,8 @@ func TestSettingsOnlyPaletteWithoutMode(t *testing.T) {
 	for _, ck := range res.Cookies() {
 		cookies[ck.Name] = ck.Value
 	}
-	if cookies["cdc_tema"] != "aero" {
-		t.Fatalf("la cookie de tema debería ser aero, es %q", cookies["cdc_tema"])
+	if cookies["cdc_tema"] != "luna" {
+		t.Fatalf("la cookie de tema debería ser luna, es %q", cookies["cdc_tema"])
 	}
 	// Lo que no viaja en el POST no se toca: el modo sigue en su default.
 	if got := cookies["cdc_theme"]; got != "" {
@@ -712,16 +561,24 @@ func TestSettingsCookieFlags(t *testing.T) {
 func TestSettingsSecureCookieOnHTTPS(t *testing.T) {
 	// X-Forwarded-Proto solo cuenta con TrustProxy (ADR-13 extendido).
 	s, _ := newTestServerWith(t, app.Options{TrustProxy: true})
-	c, ts := newClient(t, s)
-	vals := withCSRF(t, c, ts, url.Values{"theme": {"claro"}, "tema": {"azul"}})
-	req, _ := stdhttp.NewRequest("POST", ts+"/settings", strings.NewReader(vals.Encode()))
+	get := httptest.NewRequest("GET", "/settings", nil)
+	get.Header.Set("X-Forwarded-Proto", "https")
+	page := httptest.NewRecorder()
+	s.ServeHTTP(page, get)
+	cookie := cookieNamed(page.Result(), "__Host-cdc_csrf")
+	if cookie == nil || !cookie.Secure || !cookie.HttpOnly || cookie.Path != "/" {
+		t.Fatalf("el formulario HTTPS debería emitir un nonce protegido: %+v", cookie)
+	}
+
+	vals := url.Values{"theme": {"claro"}, "tema": {"azul"}, "csrf": {getCSRF(t, page.Body.String())}}
+	req := httptest.NewRequest("POST", "/settings", strings.NewReader(vals.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("X-Forwarded-Proto", "https")
-	res, err := c.Do(req)
-	if err != nil {
-		t.Fatal(err)
-	}
-	res.Body.Close()
+	req.AddCookie(cookie)
+	rec := httptest.NewRecorder()
+	s.ServeHTTP(rec, req)
+	res := rec.Result()
+	defer res.Body.Close()
 	if res.StatusCode != stdhttp.StatusSeeOther {
 		t.Fatalf("guardar bajo HTTPS: status=%d", res.StatusCode)
 	}

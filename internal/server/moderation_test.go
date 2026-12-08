@@ -237,7 +237,36 @@ func TestReportDeleteContent(t *testing.T) {
 	if err := gdb.First(&rep).Error; err != nil {
 		t.Fatal(err)
 	}
-	res, err = admin.PostForm(tsA+"/moderacion/reportes/"+itoa(rep.ID)+"/borrar", url.Values{"csrf": {tokenA}})
+	reportPath := tsA + "/moderacion/reportes/" + itoa(rep.ID)
+	res, err = admin.PostForm(reportPath+"/descartar", url.Values{"csrf": {tokenA}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusSeeOther {
+		t.Fatalf("descartar reporte: status=%d", res.StatusCode)
+	}
+	res, err = admin.PostForm(reportPath+"/borrar", url.Values{"csrf": {tokenA}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != stdhttp.StatusNotFound {
+		t.Fatalf("borrar mediante un reporte descartado: status=%d", res.StatusCode)
+	}
+	if err := gdb.First(&models.Post{}, postID).Error; err != nil {
+		t.Fatalf("el post debe sobrevivir al intento de borrar: %v", err)
+	}
+
+	// Un reporte nuevo y pendiente permite moderar el mismo post.
+	if err := gdb.Create(&models.Report{PostID: &postID, ReporterID: autorID, Reason: rep.Reason, CreatedAt: models.Now()}).Error; err != nil {
+		t.Fatal(err)
+	}
+	var pending models.Report
+	if err := gdb.Where("resolved_at IS NULL").First(&pending).Error; err != nil {
+		t.Fatal(err)
+	}
+	res, err = admin.PostForm(tsA+"/moderacion/reportes/"+itoa(pending.ID)+"/borrar", url.Values{"csrf": {tokenA}})
 	if err != nil {
 		t.Fatal(err)
 	}

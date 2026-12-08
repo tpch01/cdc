@@ -99,7 +99,7 @@ func pageCSRF(t *testing.T, c *stdhttp.Client, url string) string {
 }
 
 // withCSRF agrega el token anónimo a los valores de un POST sin sesión: el
-// token es el mismo en todas las páginas (meta csrf).
+// token se lee del meta csrf con el mismo cliente que hace el POST.
 func withCSRF(t *testing.T, c *stdhttp.Client, ts string, vals url.Values) url.Values {
 	t.Helper()
 	if vals == nil {

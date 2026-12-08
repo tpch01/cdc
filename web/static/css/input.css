@@ -33,7 +33,7 @@
 
 @layer base {
   html {
-    scroll-padding-top: 3.5rem;
+    scroll-padding-top: calc(var(--site-header-height, 3rem) + 0.5rem);
   }
   body {
     @apply flex min-h-screen flex-col bg-fondo text-tinta font-sans;
@@ -476,23 +476,7 @@
 }
 
 /* Cromo y2k: plata pulida, azul eléctrico y violeta de fin de milenio. */
-.tema-cromo {
-  color-scheme: light;
-  --color-fondo: #C9CFD9;
-  --color-bloque: #E9ECF2;
-  --color-bloque-hover: #F5F7FA;
-  --color-borde: #7C8698;
-  --color-titulo: #1E2A6E;
-  --color-link: #0B4FC2;
-  --color-link-hover: #8A1FB8;
-  --color-visitado: #6B2FA0;
-  --color-nombre: #0B6B4F;
-  --color-greentext: #4E6B00;
-  --color-alerta: #B3121F;
-  --color-exito: #0B6B4F;
-  --color-tinta: #131722;
-  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231E2A6E' stroke-width='2'/%3E%3C/svg%3E");
-}
+
 
 /* Aqua: mac os x 10, pinstripes, gel y ventanas blancas. */
 .tema-aqua {
@@ -514,23 +498,7 @@
 }
 
 /* Aluminio: panther y leopard, metal cepillado y controles graphite. */
-.tema-aluminio {
-  color-scheme: light;
-  --color-fondo: #C9CED4;
-  --color-bloque: #ECEDEF;
-  --color-bloque-hover: #F7F8F9;
-  --color-borde: #9A9EA3;
-  --color-titulo: #2C2C2E;
-  --color-link: #0B3A66;
-  --color-link-hover: #062A4C;
-  --color-visitado: #5B3A8E;
-  --color-nombre: #2E6B3E;
-  --color-greentext: #6B7A00;
-  --color-alerta: #B3261E;
-  --color-exito: #2E6B3E;
-  --color-tinta: #1C1C1E;
-  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%232C2C2E' stroke-width='2'/%3E%3C/svg%3E");
-}
+
 
 /* Luna: windows xp, azul de la barra de título, beige de los controles. */
 .tema-luna {
@@ -552,23 +520,7 @@
 }
 
 /* Aero: vista y 7, vidrio, aurora y brillo azul. */
-.tema-aero {
-  color-scheme: light;
-  --color-fondo: #CFE6F5;
-  --color-bloque: #F7FBFE;
-  --color-bloque-hover: #E8F3FC;
-  --color-borde: #9CC6E2;
-  --color-titulo: #0B4F7A;
-  --color-link: #005A9E;
-  --color-link-hover: #00406F;
-  --color-visitado: #6B4FA8;
-  --color-nombre: #107C41;
-  --color-greentext: #5C7A12;
-  --color-alerta: #C42B1C;
-  --color-exito: #107C41;
-  --color-tinta: #102A3C;
-  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230B4F7A' stroke-width='2'/%3E%3C/svg%3E");
-}
+
 
 /* Windows 9x: gris de ventana, biseles duros y barra azul marino. */
 .tema-noventa {
@@ -583,7 +535,7 @@
   --color-visitado: #551A8B;
   --color-nombre: #008000;
   --color-greentext: #808000;
-  --color-alerta: #C00000;
+  --color-alerta: #870000;
   --color-exito: #008000;
   --color-tinta: #000000;
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23000000' stroke-width='2'/%3E%3C/svg%3E");
@@ -685,24 +637,7 @@
 }
 
 /* Cromo y2k de noche: gunmetal con cian y violeta de neón. */
-.tema-cromo.dark {
-  color-scheme: dark;
-  --color-fondo: #08090D;
-  --color-bloque: #14171F;
-  --color-bloque-hover: #1D222C;
-  --color-borde: #3B4455;
-  --color-titulo: #9BE7FF;
-  --color-link: #7DD3FC;
-  --color-link-hover: #C4B5FD;
-  --color-visitado: #C4B5FD;
-  --color-nombre: #6EE7A8;
-  --color-greentext: #BEF264;
-  --color-alerta: #FF7B72;
-  --color-exito: #6EE7A8;
-  --color-white: #10131A;
-  --color-tinta: #E7ECF5;
-  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%239BE7FF' stroke-width='2'/%3E%3C/svg%3E");
-}
+
 
 /* Aqua de noche: el mismo escritorio azul, ahora de agua profunda. */
 .tema-aqua.dark {
@@ -725,24 +660,7 @@
 }
 
 /* Aluminio de noche: el mismo metal cepillado, en tono grafito azulado. */
-.tema-aluminio.dark {
-  color-scheme: dark;
-  --color-fondo: #12161B;
-  --color-bloque: #1E252C;
-  --color-bloque-hover: #28323B;
-  --color-borde: #46535F;
-  --color-titulo: #E6E7E9;
-  --color-link: #8CC4F0;
-  --color-link-hover: #B5D8F7;
-  --color-visitado: #C4A5E8;
-  --color-nombre: #7DD68C;
-  --color-greentext: #B5C24E;
-  --color-alerta: #FF7B72;
-  --color-exito: #7DD68C;
-  --color-white: #1A2026;
-  --color-tinta: #E6E7E9;
-  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23E6E7E9' stroke-width='2'/%3E%3C/svg%3E");
-}
+
 
 /* Luna de noche: Royale Noir, azul profundo y plata. */
 .tema-luna.dark {
@@ -765,24 +683,7 @@
 }
 
 /* Aero de noche: vidrio ahumado con aurora cian. */
-.tema-aero.dark {
-  color-scheme: dark;
-  --color-fondo: #071018;
-  --color-bloque: #0F2230;
-  --color-bloque-hover: #163247;
-  --color-borde: #2B5A78;
-  --color-titulo: #8FD8FF;
-  --color-link: #7DD3FC;
-  --color-link-hover: #B3E5FC;
-  --color-visitado: #C4B5FD;
-  --color-nombre: #6EE7A8;
-  --color-greentext: #BEE86B;
-  --color-alerta: #FF8A80;
-  --color-exito: #6EE7A8;
-  --color-white: #0B1B26;
-  --color-tinta: #DCEFFB;
-  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%237DD3FC' stroke-width='2'/%3E%3C/svg%3E");
-}
+
 
 /* Windows 9x de noche: alto contraste, negro y gris. */
 .tema-noventa.dark {
@@ -1059,218 +960,6 @@
   color: #12394B;
 }
 
-/* --- cromo y2k: metal pulido, biseles y filos plateados --- */
-.tema-cromo {
-  accent-color: var(--color-titulo);
-  --cromo-radio: 0.125rem;
-  --cromo-borde: #5A6375;
-  --cromo-metal: linear-gradient(180deg, #FFFFFF 0%, #E8EBF0 10%, #AEB7C6 30%, #FDFDFE 48%, #7C8698 56%, #C9CFD9 78%, #F4F6F9 100%);
-  --cromo-panel: linear-gradient(180deg, rgb(255 255 255 / 0.9) 0 2px, transparent 2px), linear-gradient(180deg, #FDFDFE 0%, #E9ECF2 48%, #D5DAE3 52%, #E9ECF2 100%);
-  --cromo-barra: linear-gradient(180deg, #FFFFFF 0%, #DCE1E9 38%, #9AA4B4 52%, #EDF0F5 100%);
-  --cromo-activo: linear-gradient(180deg, #5A6B85 0%, #1E2A6E 45%, #0B1236 52%, #2B3A7A 100%);
-  --cromo-activo-texto: #F2FBFF;
-  --cromo-brillo: inset 1px 1px 0 #FFFFFF, inset -1px -1px 0 #6F7889, 0 2px 5px rgb(0 0 0 / 0.24);
-  --cromo-brillo-hover: inset 1px 1px 0 #FFFFFF, inset -1px -1px 0 #6F7889, 0 3px 10px rgb(0 0 0 / 0.3);
-  --cromo-logo: linear-gradient(180deg, #FFFFFF 0%, #7C8698 30%, #1E2A6E 48%, #FFFFFF 52%, #3B4455 72%, #AEB7C6 100%);
-  --cromo-sombra-texto: 0 1px 0 rgb(255 255 255 / 0.7);
-  --font-sans: "Trebuchet MS", "Segoe UI", Tahoma, sans-serif;
-}
-
-.tema-cromo.dark {
-  --cromo-borde: #3B4455;
-  --cromo-metal: linear-gradient(180deg, #3A4454 0%, #1B2029 32%, #55617A 50%, #10131A 58%, #2B3444 80%, #4A5568 100%);
-  --cromo-panel: linear-gradient(180deg, rgb(255 255 255 / 0.06) 0 1px, transparent 1px), linear-gradient(180deg, #1B2029 0%, #14171F 55%, #0F1218 100%);
-  --cromo-barra: linear-gradient(180deg, #2C3544 0%, #1A1F28 45%, #0D1016 100%);
-  --cromo-activo: linear-gradient(180deg, #4A6B8A 0%, #123B66 45%, #071A30 52%, #1E4B7A 100%);
-  --cromo-activo-texto: #9BE7FF;
-  --cromo-brillo: inset 1px 1px 0 rgb(255 255 255 / 0.1), inset -1px -1px 0 #05060A, 0 2px 6px rgb(0 0 0 / 0.55);
-  --cromo-brillo-hover: inset 1px 1px 0 rgb(255 255 255 / 0.16), inset -1px -1px 0 #05060A, 0 3px 12px rgb(0 0 0 / 0.65);
-  --cromo-logo: linear-gradient(180deg, #EAF7FF 0%, #7DD3FC 40%, #FFFFFF 52%, #3B82F6 64%, #0EA5E9 100%);
-  --cromo-sombra-texto: 0 1px 1px rgb(0 0 0 / 0.8);
-}
-
-.tema-cromo body {
-  background-color: #C9CFD9;
-  background-image:
-    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.1) 0 1px, transparent 1px 3px),
-    linear-gradient(180deg, #E2E6EC 0%, #C9CFD9 45%, #B4BCC9 100%);
-  background-attachment: fixed;
-}
-
-.tema-cromo.dark body {
-  background-color: #08090D;
-  background-image:
-    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.03) 0 1px, transparent 1px 4px),
-    radial-gradient(60rem 30rem at 50% -15%, rgb(125 211 252 / 0.12), transparent 70%),
-    linear-gradient(180deg, #0E1118 0%, #08090D 55%, #05060A 100%);
-  background-attachment: fixed;
-}
-
-.tema-cromo .site-header,
-.tema-cromo .page-head-bar,
-.tema-cromo footer {
-  background: var(--cromo-barra);
-  border-color: var(--cromo-borde);
-  box-shadow: var(--cromo-brillo);
-}
-
-.tema-cromo .page-head {
-  overflow: hidden;
-}
-
-.tema-cromo .nav-link,
-.tema-cromo .btn,
-.tema-cromo .tab,
-.tema-cromo .pager {
-  letter-spacing: 0.04em;
-}
-
-/* En claro el logo usa bisel (el degradado a text-fill se lava sobre la barra
-   de metal); en oscuro el cian sí tiene contraste para el cromo gradient. */
-.tema-cromo .logo {
-  color: #1B2450;
-  -webkit-text-fill-color: #1B2450;
-  letter-spacing: 0.04em;
-  text-shadow: 0 1px 0 #FFFFFF, 0 -1px 0 #6F7889, 0 2px 2px rgb(0 0 0 / 0.2);
-}
-
-.tema-cromo .logo > span {
-  -webkit-text-fill-color: var(--color-titulo);
-  color: var(--color-titulo);
-}
-
-.tema-cromo.dark .logo {
-  background-image: var(--cromo-logo);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  text-shadow: none;
-  filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.7)) drop-shadow(0 0 4px rgb(125 211 252 / 0.45));
-}
-
-.tema-cromo .page-head-title {
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  text-shadow: var(--cromo-sombra-texto);
-}
-
-.tema-cromo .page-head,
-.tema-cromo .post,
-.tema-cromo .comment,
-.tema-cromo .sidebar-card,
-.tema-cromo .community-card,
-.tema-cromo .catalog-item,
-.tema-cromo .empty,
-.tema-cromo .suggestions,
-.tema-cromo .tabs {
-  border-color: var(--cromo-borde);
-  border-radius: var(--cromo-radio);
-  background: var(--cromo-panel);
-  box-shadow: var(--cromo-brillo);
-}
-
-.tema-cromo .page-head .tabs {
-  border-radius: 0 0 var(--cromo-radio) var(--cromo-radio);
-}
-
-.tema-cromo .comment-depth-1,
-.tema-cromo .comment-depth-3 {
-  background: var(--color-white);
-}
-
-.tema-cromo .post-titlebar {
-  border-bottom-color: #4E5668;
-  border-radius: var(--cromo-radio) var(--cromo-radio) 0 0;
-  background: var(--cromo-metal);
-  color: #131722;
-  letter-spacing: 0.08em;
-  text-shadow: var(--cromo-sombra-texto);
-  text-transform: uppercase;
-}
-
-.tema-cromo.dark .post-titlebar {
-  color: var(--color-tinta);
-}
-
-.tema-cromo .btn,
-.tema-cromo .tag,
-.tema-cromo .pager a,
-.tema-cromo .pager span,
-.tema-cromo .vote-btn,
-.tema-cromo .icon-btn,
-.tema-cromo .tab:not(.tab-active) {
-  border-color: var(--cromo-borde);
-  border-radius: var(--cromo-radio);
-  background: var(--cromo-metal);
-  box-shadow: var(--cromo-brillo);
-}
-
-.tema-cromo .btn:hover,
-.tema-cromo .tag:hover,
-.tema-cromo .vote-btn:not(:disabled):hover,
-.tema-cromo .icon-btn:not(:disabled):hover,
-.tema-cromo .tab:not(.tab-active):hover {
-  background: var(--cromo-barra);
-  box-shadow: var(--cromo-brillo-hover);
-}
-
-.tema-cromo .btn:active,
-.tema-cromo .vote-btn:not(:disabled):active,
-.tema-cromo .icon-btn:not(:disabled):active {
-  box-shadow: inset 1px 1px 2px rgb(0 0 0 / 0.35);
-  transform: translateY(1px);
-}
-
-.tema-cromo .btn-primary:hover {
-  background: var(--cromo-activo);
-  color: var(--cromo-activo-texto);
-  text-shadow: var(--cromo-sombra-texto);
-}
-
-.tema-cromo .tab-active,
-.tema-cromo .tab-active:hover,
-.tema-cromo .nav-link[aria-current="page"],
-.tema-cromo .vote-btn-on,
-.tema-cromo .icon-btn-on,
-.tema-cromo .pager [aria-current="page"] {
-  background: var(--cromo-activo);
-  color: var(--cromo-activo-texto);
-  text-shadow: var(--cromo-sombra-texto);
-}
-
-.tema-cromo .field,
-.tema-cromo .select {
-  border-color: var(--cromo-borde);
-  border-radius: var(--cromo-radio);
-  background: linear-gradient(180deg, #DDE2EA 0%, #F9FAFC 25%, #FFFFFF 100%);
-  box-shadow: inset 1px 1px 2px rgb(0 0 0 / 0.18), inset -1px -1px 0 #FFFFFF;
-}
-
-.tema-cromo.dark .field,
-.tema-cromo.dark .select {
-  background: linear-gradient(180deg, #0C0F15 0%, #161A22 35%, #1B2029 100%);
-  box-shadow: inset 1px 1px 3px rgb(0 0 0 / 0.6), inset -1px -1px 0 rgb(255 255 255 / 0.06);
-}
-
-.tema-cromo .row:hover,
-.tema-cromo .community-post:hover,
-.tema-cromo .community-card:hover,
-.tema-cromo .catalog-item:hover {
-  background: var(--cromo-barra);
-}
-
-.tema-cromo .thumb {
-  border-radius: var(--cromo-radio);
-  border-color: var(--cromo-borde);
-  box-shadow: var(--cromo-brillo);
-}
-
-.tema-cromo ::selection {
-  background: #9BE7FF;
-  color: #08090D;
-}
-
 /* --- aqua: mac os x, pinstripes y controles de gel --- */
 .tema-aqua {
   accent-color: var(--color-titulo);
@@ -1481,6 +1170,12 @@
   pointer-events: none;
 }
 
+/* La navegación secundaria no debe competir con los botones de acción. */
+.tema-aqua .nav-link::after,
+.tema-aqua footer nav[aria-label="principal"] a::after {
+  opacity: 0.12;
+}
+
 .tema-aqua .nav-link:hover:not([aria-current="page"]),
 .tema-aqua .btn:not(.btn-primary):not([aria-current="page"]):hover,
 .tema-aqua .tag:hover,
@@ -1592,306 +1287,6 @@
 .tema-aqua ::selection {
   background: #B9DFF5;
   color: #0B3A5A;
-}
-
-/* --- aluminio: mac os x panther y leopard, metal cepillado --- */
-.tema-aluminio {
-  accent-color: var(--color-titulo);
-  --alu-radio: 0.25rem;
-  --alu-radio-boton: 0.25rem;
-  --alu-borde: #9A9EA3;
-  --alu-borde-boton: #6B6B6B;
-  --alu-texto-boton: #1C1C1E;
-  --alu-panel: #FFFFFF;
-  --alu-metal: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'512'%20height%3D'512'%3E%0A%3Cfilter%20id%3D'f'%20x%3D'0'%20y%3D'0'%20width%3D'100%25'%20height%3D'100%25'%3E%0A%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'0.015%200.65'%20numOctaves%3D'4'%20seed%3D'3'%20stitchTiles%3D'stitch'%2F%3E%0A%3CfeColorMatrix%20type%3D'saturate'%20values%3D'0'%2F%3E%0A%3CfeGaussianBlur%20stdDeviation%3D'0.4%200'%2F%3E%0A%3CfeComponentTransfer%3E%0A%3CfeFuncR%20type%3D'linear'%20slope%3D'0.65'%20intercept%3D'0.15'%2F%3E%0A%3CfeFuncG%20type%3D'linear'%20slope%3D'0.65'%20intercept%3D'0.15'%2F%3E%0A%3CfeFuncB%20type%3D'linear'%20slope%3D'0.65'%20intercept%3D'0.15'%2F%3E%0A%3C%2FfeComponentTransfer%3E%0A%3C%2Ffilter%3E%0A%3Crect%20width%3D'512'%20height%3D'512'%20fill%3D'%23ADB2B6'%2F%3E%0A%3Crect%20width%3D'512'%20height%3D'512'%20filter%3D'url(%23f)'%20opacity%3D'0.6'%2F%3E%0A%3C%2Fsvg%3E");
-  --alu-barra: var(--alu-metal);
-  --alu-boton: linear-gradient(180deg, #C5C5C5 0%, #FFFFFF 80%);
-  --alu-boton-hover: linear-gradient(180deg, #D2D2D2 0%, #FFFFFF 80%);
-  --alu-boton-activo: linear-gradient(180deg, #AFAFAF 0%, #F0F0F0 80%);
-  --alu-activo: linear-gradient(180deg, #0342B9 0%, #83DFFD 100%);
-  --alu-activo-hover: linear-gradient(180deg, #0A52CF 0%, #9BE7FF 100%);
-  --alu-activo-texto: #000000;
-  --alu-titulo-texto: #1C1C1E;
-  --alu-titulo-borde: #7C8085;
-  --alu-campo: #FFFFFF;
-  --alu-seleccion: #DCEAF7;
-  --alu-brillo: 0 1px 3px rgb(0 0 0 / 0.16), inset 0 1px 0 #FFFFFF;
-  --alu-brillo-hover: 0 2px 8px rgb(0 0 0 / 0.22), inset 0 1px 0 #FFFFFF;
-  --alu-brillo-boton: 2px 2px 5px 1px rgb(0 0 0 / 0.1), inset 0 1px 0 rgb(255 255 255 / 0.8);
-  --alu-brillo-boton-hover: 2px 3px 7px 1px rgb(0 0 0 / 0.16), inset 0 1px 0 #FFFFFF;
-  --alu-brillo-boton-activo: inset 0 2px 4px rgb(0 0 0 / 0.25), 1px 1px 2px rgb(0 0 0 / 0.08);
-  --font-sans: "Lucida Grande", "Helvetica Neue", Helvetica, Arial, sans-serif;
-}
-
-.tema-aluminio.dark {
-  --alu-borde: #46535F;
-  --alu-borde-boton: #8A8A8A;
-  --alu-texto-boton: #E6E7E9;
-  --alu-panel: #1A2026;
-  --alu-metal: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'512'%20height%3D'512'%3E%0A%3Cfilter%20id%3D'f'%20x%3D'0'%20y%3D'0'%20width%3D'100%25'%20height%3D'100%25'%3E%0A%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'0.015%200.65'%20numOctaves%3D'4'%20seed%3D'3'%20stitchTiles%3D'stitch'%2F%3E%0A%3CfeColorMatrix%20type%3D'saturate'%20values%3D'0'%2F%3E%0A%3CfeGaussianBlur%20stdDeviation%3D'0.4%200'%2F%3E%0A%3CfeComponentTransfer%3E%0A%3CfeFuncR%20type%3D'linear'%20slope%3D'0.5'%20intercept%3D'0.1'%2F%3E%0A%3CfeFuncG%20type%3D'linear'%20slope%3D'0.5'%20intercept%3D'0.1'%2F%3E%0A%3CfeFuncB%20type%3D'linear'%20slope%3D'0.5'%20intercept%3D'0.1'%2F%3E%0A%3C%2FfeComponentTransfer%3E%0A%3C%2Ffilter%3E%0A%3Crect%20width%3D'512'%20height%3D'512'%20fill%3D'%23171D23'%2F%3E%0A%3Crect%20width%3D'512'%20height%3D'512'%20filter%3D'url(%23f)'%20opacity%3D'0.35'%2F%3E%0A%3C%2Fsvg%3E");
-  --alu-barra: var(--alu-metal);
-  --alu-boton: linear-gradient(180deg, #22272B 0%, #363D44 80%);
-  --alu-boton-hover: linear-gradient(180deg, #2B3136 0%, #424A52 80%);
-  --alu-boton-activo: linear-gradient(180deg, #191D20 0%, #272D32 80%);
-  --alu-gloss: 0.3;
-  --alu-titulo-texto: #E6E7E9;
-  --alu-titulo-borde: #46535F;
-  --alu-campo: #12171C;
-  --alu-seleccion: #24384A;
-  --alu-brillo: 0 1px 3px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.08);
-  --alu-brillo-hover: 0 2px 8px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.14);
-}
-
-.tema-aluminio body {
-  background-color: #ADB2B6;
-  background-image: var(--alu-metal);
-  background-size: 512px 512px;
-  background-repeat: repeat;
-}
-
-.tema-aluminio.dark body {
-  background-color: #171D23;
-  background-image: var(--alu-metal);
-  background-size: 512px 512px;
-  background-repeat: repeat;
-}
-
-/* El metal del header y del pie es plano: sin borde ni brillo propios. */
-.tema-aluminio .site-header,
-.tema-aluminio footer {
-  background-color: #ADB2B6;
-  background-image: var(--alu-barra);
-  background-size: 512px 512px;
-  background-repeat: repeat;
-  border: 0;
-  box-shadow: none;
-}
-
-.tema-aluminio.dark .site-header,
-.tema-aluminio.dark footer {
-  background-color: #171D23;
-}
-
-/* El metal queda para el header, el fondo y el pie; la barra central y los
-   rails son blancos planos, como el contenido. */
-.tema-aluminio .page-head-bar {
-  background: var(--alu-panel);
-  border-color: var(--alu-borde);
-  box-shadow: none;
-}
-
-.tema-aluminio .page-head {
-  overflow: hidden;
-}
-
-.tema-aluminio .logo {
-  color: #1C1C1E;
-  text-shadow: 0 1px 0 #FFFFFF;
-}
-
-.tema-aluminio.dark .logo {
-  color: var(--color-titulo);
-  text-shadow: 0 1px 1px rgb(0 0 0 / 0.6);
-}
-
-.tema-aluminio .page-head-title {
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.8);
-}
-
-.tema-aluminio.dark .page-head-title {
-  text-shadow: 0 1px 1px rgb(0 0 0 / 0.55);
-}
-
-.tema-aluminio .page-head,
-.tema-aluminio .post,
-.tema-aluminio .comment,
-.tema-aluminio .sidebar-card,
-.tema-aluminio .community-card,
-.tema-aluminio .catalog-item,
-.tema-aluminio .empty,
-.tema-aluminio .suggestions,
-.tema-aluminio .tabs {
-  border-color: var(--alu-borde);
-  border-radius: var(--alu-radio);
-  background: var(--alu-panel);
-  box-shadow: var(--alu-brillo);
-}
-
-.tema-aluminio .page-head .tabs {
-  border-radius: 0 0 var(--alu-radio) var(--alu-radio);
-}
-
-/* Rails y tabs comparten el blanco plano de las tarjetas; solo el header,
-   el fondo y el pie llevan metal. */
-.tema-aluminio .tabs,
-.tema-aluminio .sidebar-card {
-  background: var(--alu-panel);
-  border-color: var(--alu-borde);
-  box-shadow: var(--alu-brillo);
-}
-
-.tema-aluminio .comment-depth-1,
-.tema-aluminio .comment-depth-3 {
-  background: var(--color-white);
-}
-
-.tema-aluminio .post-titlebar {
-  border-bottom-color: var(--alu-titulo-borde);
-  border-radius: var(--alu-radio) var(--alu-radio) 0 0;
-  background: var(--alu-panel);
-  color: var(--alu-titulo-texto);
-  text-shadow: none;
-}
-
-/* Controles de gel: los mismos de aqua, con esquinas rectas (ADR-41). */
-.tema-aluminio .nav-link,
-.tema-aluminio .btn,
-.tema-aluminio .tag,
-.tema-aluminio .pager a,
-.tema-aluminio .pager span,
-.tema-aluminio .vote-btn,
-.tema-aluminio .icon-btn,
-.tema-aluminio .tab,
-.tema-aluminio .kind-option,
-.tema-aluminio footer nav[aria-label="principal"] a {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border: 1px solid var(--alu-borde-boton);
-  border-radius: var(--alu-radio-boton);
-  background: var(--alu-boton);
-  box-shadow: var(--alu-brillo-boton);
-  color: var(--alu-texto-boton);
-}
-
-/* El gloss va debajo del texto y encima del fondo, en ambos modos. */
-.tema-aluminio .nav-link::after,
-.tema-aluminio .btn::after,
-.tema-aluminio .tag::after,
-.tema-aluminio .pager a::after,
-.tema-aluminio .pager span::after,
-.tema-aluminio .vote-btn::after,
-.tema-aluminio .icon-btn::after,
-.tema-aluminio .tab::after,
-.tema-aluminio .kind-option::after,
-.tema-aluminio footer nav[aria-label="principal"] a::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: 1px;
-  left: 10%;
-  right: 10%;
-  height: 38%;
-  border-radius: 999px 999px 45% 45%;
-  background-image: linear-gradient(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.15));
-  mix-blend-mode: color-dodge;
-  opacity: var(--alu-gloss, 0.5);
-  pointer-events: none;
-}
-
-.tema-aluminio .nav-link:hover:not([aria-current="page"]),
-.tema-aluminio .btn:not(.btn-primary):not([aria-current="page"]):hover,
-.tema-aluminio .tag:hover,
-.tema-aluminio .pager a:not([aria-current="page"]):hover,
-.tema-aluminio .vote-btn:not(:disabled):not(.vote-btn-on):hover,
-.tema-aluminio .icon-btn:not(:disabled):not(.icon-btn-on):hover,
-.tema-aluminio .tab:not(.tab-active):hover,
-.tema-aluminio footer nav[aria-label="principal"] a:hover {
-  background: var(--alu-boton-hover);
-  box-shadow: var(--alu-brillo-boton-hover);
-}
-
-.tema-aluminio .nav-link:active:not([aria-current="page"]),
-.tema-aluminio .btn:not(.btn-primary):not([aria-current="page"]):active,
-.tema-aluminio .tag:active,
-.tema-aluminio .pager a:not([aria-current="page"]):active,
-.tema-aluminio .vote-btn:not(:disabled):not(.vote-btn-on):active,
-.tema-aluminio .icon-btn:not(:disabled):not(.icon-btn-on):active,
-.tema-aluminio .tab:not(.tab-active):active,
-.tema-aluminio footer nav[aria-label="principal"] a:active {
-  background: var(--alu-boton-activo);
-  box-shadow: var(--alu-brillo-boton-activo);
-}
-
-.tema-aluminio .btn-primary:active,
-.tema-aluminio .btn[aria-current="page"]:active,
-.tema-aluminio .tab-active:active,
-.tema-aluminio .nav-link[aria-current="page"]:active,
-.tema-aluminio .vote-btn-on:not(:disabled):active,
-.tema-aluminio .icon-btn-on:not(:disabled):active,
-.tema-aluminio .pager [aria-current="page"]:active {
-  background: var(--alu-activo-hover);
-  box-shadow: var(--alu-brillo-boton-activo);
-}
-
-.tema-aluminio .btn-primary,
-.tema-aluminio .btn[aria-current="page"],
-.tema-aluminio .tab-active,
-.tema-aluminio .tab-active:hover,
-.tema-aluminio .nav-link[aria-current="page"],
-.tema-aluminio .vote-btn-on,
-.tema-aluminio .icon-btn-on,
-.tema-aluminio .pager [aria-current="page"],
-.tema-aluminio .kind-radio:checked + .kind-option {
-  --alu-gloss: 0.35;
-  background: var(--alu-activo);
-  color: var(--alu-activo-texto);
-}
-
-.tema-aluminio .btn-primary:hover {
-  background: var(--alu-activo-hover);
-  color: var(--alu-activo-texto);
-}
-
-.tema-aluminio footer nav[aria-label="principal"] {
-  gap: 0.35rem;
-  align-items: center;
-}
-
-.tema-aluminio .field,
-.tema-aluminio .select {
-  border-color: var(--alu-borde);
-  border-radius: 0.25rem;
-  background: var(--alu-campo);
-  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.16);
-}
-
-.tema-aluminio.dark .field,
-.tema-aluminio.dark .select {
-  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.6);
-}
-
-.tema-aluminio .field:focus,
-.tema-aluminio .select:focus {
-  border-color: #4A90C2;
-  box-shadow: 0 0 0 2px rgb(74 144 194 / 0.22), inset 0 1px 2px rgb(0 0 0 / 0.16);
-}
-
-.tema-aluminio code {
-  border-color: var(--alu-borde);
-  border-radius: 0.25rem;
-  background: var(--alu-campo);
-}
-
-.tema-aluminio .row:hover,
-.tema-aluminio .community-post:hover {
-  background: var(--alu-seleccion);
-}
-
-.tema-aluminio .community-card:hover,
-.tema-aluminio .catalog-item:hover {
-  background: var(--alu-seleccion);
-}
-
-.tema-aluminio .thumb {
-  border-radius: 0.25rem;
-  border-color: var(--alu-borde);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
-}
-
-.tema-aluminio ::selection {
-  background: #B7C9DD;
-  color: #1C1C1E;
 }
 
 /* --- luna: windows xp, barra azul y controles beige --- */
@@ -2070,6 +1465,44 @@
   background: var(--luna-panel);
 }
 
+/* Panel de tareas del Explorador de XP: azul exterior y secciones claras. */
+.tema-luna .rail {
+  padding: 0.5rem;
+  border: 1px solid #6688CC;
+  background: linear-gradient(180deg, #7BA2E7, #6375D6);
+}
+
+.tema-luna .rail .sidebar-card {
+  overflow: hidden;
+  border: 0;
+  border-radius: 0.35rem 0.35rem 0 0;
+  background: #D6DFF7;
+  color: #173C84;
+  box-shadow: none;
+}
+
+.tema-luna .rail .sidebar-card > summary {
+  margin: -0.5rem -0.5rem 0.5rem;
+  padding: 0.35rem 0.5rem;
+  background: linear-gradient(90deg, #FFFFFF, #C7D7FA);
+  color: #174A9A;
+}
+
+.tema-luna.dark .rail {
+  border-color: #40547C;
+  background: linear-gradient(180deg, #263B63, #182743);
+}
+
+.tema-luna.dark .rail .sidebar-card {
+  background: #222C40;
+  color: #E3EBFA;
+}
+
+.tema-luna.dark .rail .sidebar-card > summary {
+  background: linear-gradient(90deg, #364C70, #273854);
+  color: #E3EBFA;
+}
+
 .tema-luna .page-head .tabs {
   border-radius: 0 0 var(--luna-radio) var(--luna-radio);
 }
@@ -2118,44 +1551,27 @@
   box-shadow: var(--luna-brillo-activo);
 }
 
-/* Los botones de acción son verdes, como el Inicio de XP. */
+/* Inicio conserva el verde; los botones de diálogo usan el acabado crema. */
 .tema-luna .btn {
-  border-color: var(--luna-verde-borde);
-  background: var(--luna-verde);
-  color: #173D0A;
-  font-weight: bold;
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.5);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.8), inset 0 -1px 0 rgb(255 255 255 / 0.35), 0 1px 2px rgb(0 0 0 / 0.28);
+  color: var(--color-tinta);
+  text-shadow: none;
 }
 
 .tema-luna .btn:hover {
-  background: var(--luna-verde-hover);
-  color: #0F2E06;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -1px 0 rgb(255 255 255 / 0.4), 0 2px 4px rgb(0 0 0 / 0.3);
+  border-color: #D89B36;
 }
 
 .tema-luna .btn:active {
-  background: var(--luna-verde-activo);
-  color: #FFFFFF;
-  text-shadow: 0 1px 1px rgb(0 0 0 / 0.45);
-  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.4), inset 0 -1px 0 rgb(255 255 255 / 0.2);
+  color: var(--color-tinta);
 }
 
 .tema-luna .btn-primary {
-  border-color: #2E6B14;
-  background: var(--luna-verde-primario);
-  color: #FFFFFF;
-  text-shadow: 0 1px 1px rgb(0 0 0 / 0.45);
+  border-color: #0054E3;
+  box-shadow: 0 0 0 1px #0054E3, var(--luna-brillo);
 }
 
 .tema-luna .btn-primary:hover {
-  background: var(--luna-verde-primario-hover);
-  color: #FFFFFF;
-}
-
-.tema-luna .btn-primary:active {
-  background: var(--luna-verde-activo);
-  color: #FFFFFF;
+  border-color: #D89B36;
 }
 
 .tema-luna .tab-active,
@@ -2242,343 +1658,6 @@
   color: #FFFFFF;
 }
 
-/* --- aero: windows vista y 7, vidrio ahumado y aurora --- */
-.tema-aero {
-  accent-color: #0067B8;
-  --vista-radio: 0.5rem;
-  --vista-borde: #9CC6E2;
-  --vista-panel: linear-gradient(180deg, rgb(255 255 255 / 0.97) 0 2px, transparent 2px), linear-gradient(180deg, rgb(255 255 255 / 0.96) 0%, rgb(244 251 255 / 0.92) 55%, rgb(228 244 253 / 0.9) 100%);
-  --vista-barra: linear-gradient(180deg, rgb(245 252 255 / 0.95) 0%, rgb(206 233 250 / 0.85) 44%, rgb(160 210 240 / 0.8) 52%, rgb(220 242 252 / 0.92) 100%);
-  --vista-barra-lateral: linear-gradient(180deg, rgb(8 40 45 / 0.94) 0%, rgb(15 78 82 / 0.8) 55%, rgb(6 32 38 / 0.92) 100%);
-  --vista-titulo: linear-gradient(180deg, rgb(30 80 115 / 0.96) 0%, rgb(12 45 70 / 0.96) 48%, rgb(40 110 150 / 0.92) 52%, rgb(15 55 85 / 0.96) 100%);
-  --vista-boton: linear-gradient(180deg, #FFFFFF 0%, #EDF8FF 45%, #C9E8FA 55%, #E9F7FF 100%);
-  --vista-boton-hover: linear-gradient(180deg, #FFFFFF 0%, #E0F4FF 45%, #A9DCF7 55%, #DCF2FF 100%);
-  --vista-boton-activo: linear-gradient(180deg, #D9F1FF 0%, #BFE6FA 45%, #9CD4F2 55%, #CDEEFF 100%);
-  --vista-activo: linear-gradient(180deg, #7FD4FF 0%, #1E7FBF 50%, #0B5C93 52%, #3FA9DE 100%);
-  --vista-activo-hover: linear-gradient(180deg, #A6E4FF 0%, #2E9BD6 50%, #0B5C93 52%, #5ABBE8 100%);
-  --vista-campo: rgb(255 255 255 / 0.96);
-  --vista-titulo-borde: rgb(8 30 46 / 0.8);
-  --vista-brillo: 0 6px 18px rgb(11 79 122 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.95);
-  --vista-brillo-hover: 0 8px 24px rgb(11 79 122 / 0.28), inset 0 1px 0 #FFFFFF;
-  --vista-brillo-activo: inset 0 2px 6px rgb(11 79 122 / 0.28), inset 0 -1px 0 #FFFFFF;
-  --vista-gloss: 0.4;
-  --font-sans: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-}
-
-.tema-aero.dark {
-  --vista-borde: #2B5A78;
-  --vista-panel: linear-gradient(180deg, rgb(255 255 255 / 0.07) 0 1px, transparent 1px), linear-gradient(180deg, rgb(16 38 54 / 0.96) 0%, rgb(12 30 43 / 0.94) 55%, rgb(8 22 32 / 0.94) 100%);
-  --vista-barra: linear-gradient(180deg, rgb(34 78 105 / 0.9) 0%, rgb(20 55 78 / 0.86) 50%, rgb(12 38 56 / 0.9) 100%);
-  --vista-barra-lateral: linear-gradient(180deg, rgb(3 14 16 / 0.97) 0%, rgb(8 38 40 / 0.92) 55%, rgb(2 10 12 / 0.97) 100%);
-  --vista-titulo: linear-gradient(180deg, rgb(14 40 58 / 0.98) 0%, rgb(6 20 32 / 0.98) 48%, rgb(24 70 100 / 0.94) 52%, rgb(8 30 46 / 0.98) 100%);
-  --vista-boton: linear-gradient(180deg, #1A3C52 0%, #102A3C 50%, #0A1D2A 100%);
-  --vista-boton-hover: linear-gradient(180deg, #245472 0%, #163A52 50%, #0E2A3C 100%);
-  --vista-boton-activo: linear-gradient(180deg, #0D2434 0%, #0A1D2A 50%, #061520 100%);
-  --vista-activo: linear-gradient(180deg, #4FC7EC 0%, #1B7EAF 55%, #0B4F7A 100%);
-  --vista-activo-hover: linear-gradient(180deg, #6FD0F5 0%, #237FAF 55%, #0B4F7A 100%);
-  --vista-campo: rgb(10 29 42 / 0.96);
-  --vista-titulo-borde: rgb(6 20 32 / 0.9);
-  --vista-brillo: 0 6px 18px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.08);
-  --vista-brillo-hover: 0 8px 24px rgb(0 0 0 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.14);
-  --vista-brillo-activo: inset 0 2px 6px rgb(0 0 0 / 0.6), inset 0 -1px 0 rgb(255 255 255 / 0.06);
-  --vista-gloss: 0.25;
-}
-
-.tema-aero body {
-  background-color: #BFE8DF;
-  background-image:
-    repeating-linear-gradient(115deg, transparent 0 90px, rgb(255 255 255 / 0.22) 90px 130px, transparent 130px 220px),
-    radial-gradient(55rem 28rem at 15% 0%, rgb(255 255 255 / 0.9), transparent 65%),
-    radial-gradient(45rem 26rem at 85% 10%, rgb(120 220 200 / 0.5), transparent 65%),
-    radial-gradient(60rem 30rem at 50% 105%, rgb(235 255 250 / 0.85), transparent 65%),
-    linear-gradient(160deg, #8FD3C4 0%, #BFE8DF 30%, #DDF5EF 68%, #F4FDFB 100%);
-  background-attachment: fixed;
-}
-
-.tema-aero.dark body {
-  background-color: #04100F;
-  background-image:
-    repeating-linear-gradient(115deg, transparent 0 90px, rgb(255 255 255 / 0.025) 90px 130px, transparent 130px 220px),
-    radial-gradient(55rem 30rem at 15% 0%, rgb(80 220 190 / 0.16), transparent 65%),
-    radial-gradient(45rem 30rem at 85% 10%, rgb(125 211 252 / 0.12), transparent 65%),
-    linear-gradient(160deg, #020A0C 0%, #061C1E 45%, #0A2E2C 100%);
-  background-attachment: fixed;
-}
-
-.tema-aero .site-header {
-  background: var(--vista-barra-lateral);
-  border-color: rgb(255 255 255 / 0.35);
-  color: #EAF7FF;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 4px 14px rgb(0 0 0 / 0.28);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-}
-
-.tema-aero .site-header a:not(.btn) {
-  color: #EAF7FF;
-}
-
-.tema-aero .site-header .logo {
-  color: #FFFFFF;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.55), 0 0 12px rgb(125 211 252 / 0.45);
-}
-
-.tema-aero .site-header .logo > span {
-  color: #7DD3FC;
-}
-
-.tema-aero .site-header .nav-link {
-  border-radius: 0.25rem;
-}
-
-.tema-aero .site-header .nav-link[aria-current="page"] {
-  background: var(--vista-activo);
-  color: #FFFFFF;
-  text-shadow: 0 1px 1px rgb(0 0 0 / 0.5);
-}
-
-.tema-aero .page-head-bar {
-  background: var(--vista-barra);
-  border-color: var(--vista-borde);
-  box-shadow: var(--vista-brillo);
-}
-
-/* El pie imita la taskbar de Vista/7: vidrio oscuro, texto claro y
-   botones translúcidos en lugar de la barra clara de las ventanas. */
-.tema-aero footer {
-  background: var(--vista-barra-lateral);
-  border-color: rgb(255 255 255 / 0.3);
-  color: #EAF7FF;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 -4px 14px rgb(0 0 0 / 0.28);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-}
-
-.tema-aero footer a {
-  color: #EAF7FF;
-}
-
-.tema-aero footer nav[aria-label="principal"] {
-  gap: 0.35rem;
-  align-items: center;
-}
-
-.tema-aero footer nav[aria-label="principal"] a {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 0.32);
-  border-radius: 0.375rem;
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.18) 0%, rgb(255 255 255 / 0.06) 48%, rgb(0 0 0 / 0.12) 52%, rgb(255 255 255 / 0.1) 100%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 1px 2px rgb(0 0 0 / 0.3);
-  color: #F4FBFF;
-}
-
-.tema-aero footer nav[aria-label="principal"] a:hover {
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.26) 0%, rgb(255 255 255 / 0.1) 48%, rgb(0 0 0 / 0.08) 52%, rgb(255 255 255 / 0.14) 100%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 0 10px rgb(125 211 252 / 0.25);
-  color: #FFFFFF;
-}
-
-.tema-aero footer nav[aria-label="principal"] a:active {
-  background: linear-gradient(180deg, rgb(0 0 0 / 0.15) 0%, rgb(255 255 255 / 0.05) 100%);
-}
-
-.tema-aero footer nav[aria-label="secundario"] a {
-  color: #DDF3FF;
-}
-
-.tema-aero footer nav[aria-label="secundario"] a:hover {
-  color: #FFFFFF;
-  text-shadow: 0 0 8px rgb(125 211 252 / 0.5);
-}
-
-.tema-aero footer .text-center {
-  color: rgb(221 243 255 / 0.7);
-}
-
-.tema-aero .page-head {
-  overflow: hidden;
-}
-
-.tema-aero .page-head-title {
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.8);
-}
-
-.tema-aero.dark .page-head-title {
-  text-shadow: 0 1px 1px rgb(0 0 0 / 0.55);
-}
-
-.tema-aero .nav-link {
-  border-radius: 0.25rem;
-}
-
-.tema-aero .page-head,
-.tema-aero .post,
-.tema-aero .comment,
-.tema-aero .sidebar-card,
-.tema-aero .community-card,
-.tema-aero .catalog-item,
-.tema-aero .empty,
-.tema-aero .suggestions,
-.tema-aero .tabs {
-  border-color: var(--vista-borde);
-  border-radius: var(--vista-radio);
-  background: var(--vista-panel);
-  box-shadow: var(--vista-brillo);
-}
-
-.tema-aero .page-head .tabs {
-  border-radius: 0 0 var(--vista-radio) var(--vista-radio);
-}
-
-.tema-aero .comment-depth-1,
-.tema-aero .comment-depth-3 {
-  background: var(--color-white);
-}
-
-.tema-aero .post-titlebar {
-  border-bottom-color: var(--vista-titulo-borde);
-  border-radius: var(--vista-radio) var(--vista-radio) 0 0;
-  background: var(--vista-titulo);
-  color: #FFFFFF;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
-}
-
-.tema-aero .btn,
-.tema-aero .tag,
-.tema-aero .pager a,
-.tema-aero .pager span,
-.tema-aero .vote-btn,
-.tema-aero .icon-btn,
-.tema-aero .tab,
-.tema-aero .kind-option,
-.tema-aero .nav-link[aria-current="page"] {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-color: var(--vista-borde);
-  border-radius: 0.375rem;
-  background: var(--vista-boton);
-  box-shadow: var(--vista-brillo);
-}
-
-/* Brillo de vidrio de Aero: una capa blanca recortada al control. */
-.tema-aero .btn::after,
-.tema-aero .tag::after,
-.tema-aero .pager a::after,
-.tema-aero .pager span::after,
-.tema-aero .vote-btn::after,
-.tema-aero .icon-btn::after,
-.tema-aero .tab::after,
-.tema-aero .kind-option::after,
-.tema-aero .nav-link[aria-current="page"]::after,
-.tema-aero footer nav[aria-label="principal"] a::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: 1px;
-  left: 1px;
-  right: 1px;
-  height: 46%;
-  border-radius: inherit;
-  background-image: linear-gradient(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.04));
-  mix-blend-mode: color-dodge;
-  opacity: var(--vista-gloss, 0.4);
-  pointer-events: none;
-}
-
-.tema-aero .btn:hover,
-.tema-aero .tag:hover,
-.tema-aero .vote-btn:not(:disabled):hover,
-.tema-aero .icon-btn:not(:disabled):hover,
-.tema-aero .tab:not(.tab-active):hover {
-  background: var(--vista-boton-hover);
-  box-shadow: var(--vista-brillo-hover);
-}
-
-.tema-aero .btn:active,
-.tema-aero .tag:active,
-.tema-aero .vote-btn:not(:disabled):active,
-.tema-aero .icon-btn:not(:disabled):active,
-.tema-aero .tab:not(.tab-active):active {
-  background: var(--vista-boton-activo);
-  box-shadow: var(--vista-brillo-activo);
-}
-
-.tema-aero .btn-primary {
-  border-color: #0B5C93;
-  background: var(--vista-activo);
-  color: #FFFFFF;
-  text-shadow: 0 1px 1px rgb(0 0 0 / 0.5);
-}
-
-.tema-aero .btn-primary:hover {
-  background: var(--vista-activo-hover);
-  color: #FFFFFF;
-}
-
-.tema-aero .tab-active,
-.tema-aero .tab-active:hover,
-.tema-aero .nav-link[aria-current="page"],
-.tema-aero .vote-btn-on,
-.tema-aero .icon-btn-on,
-.tema-aero .pager [aria-current="page"] {
-  background: var(--vista-activo);
-  color: #FFFFFF;
-  text-shadow: 0 1px 1px rgb(0 0 0 / 0.5);
-  box-shadow: 0 0 10px rgb(30 127 191 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.4);
-}
-
-.tema-aero .field,
-.tema-aero .select {
-  border-color: var(--vista-borde);
-  border-radius: 0.375rem;
-  background: var(--vista-campo);
-  box-shadow: inset 0 1px 3px rgb(11 79 122 / 0.16);
-}
-
-.tema-aero .field:focus,
-.tema-aero .select:focus {
-  border-color: #3FA9DE;
-  box-shadow: 0 0 0 2px rgb(63 169 222 / 0.25), inset 0 1px 3px rgb(11 79 122 / 0.16);
-}
-
-.tema-aero.dark .field,
-.tema-aero.dark .select {
-  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.6);
-}
-
-.tema-aero .kind-radio:checked + .kind-option {
-  background: var(--vista-activo);
-  color: #FFFFFF;
-  text-shadow: 0 1px 1px rgb(0 0 0 / 0.5);
-}
-
-.tema-aero code {
-  border-color: var(--vista-borde);
-  border-radius: 0.25rem;
-  background: var(--vista-campo);
-}
-
-.tema-aero .row:hover,
-.tema-aero .community-post:hover,
-.tema-aero .community-card:hover,
-.tema-aero .catalog-item:hover {
-  background: var(--vista-boton-hover);
-}
-
-.tema-aero .thumb {
-  border-radius: 0.375rem;
-  border-color: var(--vista-borde);
-  box-shadow: 0 2px 8px rgb(11 79 122 / 0.22);
-}
-
-.tema-aero ::selection {
-  background: #7FD4FF;
-  color: #06202E;
-}
-
 /* --- windows 9x: gris, biseles duros y barras azul marino --- */
 .tema-noventa {
   accent-color: #000080;
@@ -2619,22 +1698,35 @@
   background-image: none;
 }
 
-/* El contenido vive dentro de una ventana gris sobre el escritorio teal. */
-.tema-noventa main {
-  width: calc(100% - 2rem);
-  margin-top: 0.5rem;
-  margin-bottom: 0.5rem;
-  border: 1px solid var(--noventa-borde-medio);
-  background: var(--noventa-cara);
-  box-shadow: var(--noventa-brillo);
-}
-
 .tema-noventa .site-header,
 .tema-noventa .page-head-bar {
   background: var(--noventa-barra);
   border-color: #000080;
   color: #FFFFFF;
   box-shadow: inset 1px 1px 0 #4A6AD0, inset -1px -1px 0 #000040;
+}
+
+/* La barra clásica es compacta, pero puede envolver en pantallas pequeñas. */
+.tema-noventa .site-header {
+  padding-block: 0.125rem;
+}
+
+.tema-noventa .site-header .logo {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.tema-noventa .site-header .field {
+  padding-block: 0.125rem;
+}
+
+.tema-noventa .page-head-bar {
+  padding-block: 0.125rem;
+}
+
+.tema-noventa .page-head-title {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
 }
 
 .tema-noventa .site-header a:not(.btn),
@@ -2699,12 +1791,29 @@
   background: var(--noventa-cara-clara);
 }
 
+/* Las superficies de lectura imitan el área blanca del Explorador clásico. */
+.tema-noventa .post,
+.tema-noventa .comment,
+.tema-noventa .community-card,
+.tema-noventa .catalog-item,
+.tema-noventa .suggestions {
+  background: var(--noventa-campo);
+  box-shadow: var(--noventa-hundido);
+}
+
 .tema-noventa .post-titlebar {
   border-bottom: 1px solid #000040;
   border-radius: 0;
   background: var(--noventa-barra);
   color: #FFFFFF;
   text-shadow: 1px 1px 0 #000000;
+}
+
+.tema-noventa .btn,
+.tema-noventa .nav-link,
+.tema-noventa .tab,
+.tema-noventa .post-titlebar {
+  font-family: var(--font-sans);
 }
 
 .tema-noventa .btn,
@@ -2816,13 +1925,9 @@
    flecha cuando el shorthand `background` pisa la capa de la base. Se repinta
    el control con la superficie del tema y la flecha como única imagen. */
 .tema-frutiger .select,
-.tema-cromo .select,
-.tema-cromo.dark .select,
 .tema-aqua .select,
-.tema-aluminio .select,
 .tema-luna .select,
-.tema-aero .select,
-.tema-noventa .select {
+.tema-noventa .select  {
   background-color: var(--color-white);
   background-image: var(--select-arrow);
   background-repeat: no-repeat;
@@ -2838,18 +1943,13 @@
   overflow: hidden;
 }
 
-.muestra.tema-cromo {
-  box-shadow: inset 1px 1px 0 #FFFFFF, inset -1px -1px 0 #8A93A3, 0 1px 1px rgb(0 0 0 / 0.18);
-  overflow: hidden;
-}
+
 
 .dark .muestra.tema-frutiger {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.12);
 }
 
-.dark .muestra.tema-cromo {
-  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.1), inset -1px -1px 0 #05060A;
-}
+
 
 .muestra.tema-aqua {
   border-radius: 999px;
@@ -2857,11 +1957,7 @@
   overflow: hidden;
 }
 
-.muestra.tema-aluminio {
-  border-radius: 0.25rem;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2), inset 0 1px 0 #FFFFFF;
-  overflow: hidden;
-}
+
 
 .muestra.tema-luna {
   border-top: 3px solid #0054E3;
@@ -2869,11 +1965,7 @@
   overflow: hidden;
 }
 
-.muestra.tema-aero {
-  border-radius: 0.5rem;
-  box-shadow: 0 3px 9px rgb(11 79 122 / 0.24), inset 0 1px 0 #FFFFFF;
-  overflow: hidden;
-}
+
 
 .muestra.tema-noventa {
   box-shadow: inset 1px 1px 0 #FFFFFF, inset -1px -1px 0 #808080;
@@ -2884,19 +1976,157 @@
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.12);
 }
 
-.dark .muestra.tema-aluminio {
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.12);
-}
+
 
 .dark .muestra.tema-luna {
   border-top-color: #2A4570;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.55);
 }
 
-.dark .muestra.tema-aero {
-  box-shadow: 0 3px 9px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.1);
-}
+
 
 .dark .muestra.tema-noventa {
   box-shadow: inset 1px 1px 0 #808080, inset -1px -1px 0 #000000;
+}
+
+/* Interacción compartida por las paletas y sus pieles. */
+:focus-visible {
+  outline: 2px solid var(--color-titulo);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--color-white);
+}
+
+.field:focus-visible,
+.select:focus-visible {
+  outline-color: var(--color-link-hover);
+}
+
+.btn:disabled,
+.vote-btn:disabled,
+.icon-btn:disabled {
+  opacity: 0.6;
+}
+
+.comment:target {
+  border-color: var(--color-titulo);
+}
+
+/* Los imageboards mantienen su densidad y distinguen respuestas anidadas. */
+.tema-yotsuba .comment .comment {
+  border-left-color: #A84332;
+}
+
+.tema-yotsuba.dark .comment .comment {
+  border-left-color: #F4776B;
+}
+
+.tema-burichan .comment .comment {
+  border-left-color: #737AB3;
+}
+
+.tema-burichan.dark .comment .comment {
+  border-left-color: #909BF7;
+}
+
+.tema-futaba .comment .comment {
+  border-left-color: #C95A6E;
+}
+
+.tema-futaba.dark .comment .comment {
+  border-left-color: #F584A2;
+}
+
+/* Cada piel conserva su tratamiento al navegar con teclado. */
+.tema-aqua :focus-visible {
+  border-radius: 0.25rem;
+}
+
+.tema-luna :focus-visible {
+  outline-style: dotted;
+  outline-width: 2px;
+}
+
+.tema-noventa :focus-visible {
+  outline-style: dotted;
+  outline-offset: -3px;
+  box-shadow: none;
+}
+
+
+
+.tema-frutiger .comment:target {
+  border-color: #1684AD;
+  box-shadow: var(--frutiger-brillo), 0 0 0 2px rgb(22 132 173 / 0.3);
+}
+
+
+
+/* Las superficies de las respuestas conservan la identidad de cada familia. */
+.tema-yotsuba .comment-depth-1,
+.tema-yotsuba .comment-depth-3 {
+  background-color: #FAEDE3;
+}
+
+.tema-yotsuba.dark .comment-depth-1,
+.tema-yotsuba.dark .comment-depth-3 {
+  background-color: #30231E;
+}
+
+.tema-burichan .comment-depth-1,
+.tema-burichan .comment-depth-3 {
+  background-color: #F0F1FA;
+}
+
+.tema-burichan.dark .comment-depth-1,
+.tema-burichan.dark .comment-depth-3 {
+  background-color: #202449;
+}
+
+.tema-futaba .comment-depth-1,
+.tema-futaba .comment-depth-3 {
+  background-color: #FFF0F5;
+}
+
+.tema-futaba.dark .comment-depth-1,
+.tema-futaba.dark .comment-depth-3 {
+  background-color: #402431;
+}
+
+/* Los estados vacíos y las acciones siguen el acento de cada escritorio. */
+.tema-aqua .empty {
+  border-style: dashed;
+}
+
+.tema-luna .empty {
+  border-style: dashed;
+  border-color: var(--luna-borde);
+}
+
+
+
+.tema-noventa .empty {
+  border-style: solid;
+  box-shadow: var(--noventa-hundido);
+}
+
+.tema-frutiger .empty {
+  border-style: dashed;
+}
+
+/* Frutiger distingue el fondo de cielo del vidrio de las ventanas. */
+.tema-frutiger body {
+  background-image:
+    radial-gradient(45rem 20rem at 78% 100%, rgb(142 212 177 / 0.28), transparent 70%),
+    radial-gradient(circle at 8% 12%, rgb(255 255 255 / 0.9) 0 10px, rgb(190 235 255 / 0.45) 11px 30px, transparent 31px),
+    radial-gradient(circle at 92% 8%, rgb(255 255 255 / 0.55) 0 6px, rgb(190 235 255 / 0.3) 7px 18px, transparent 19px),
+    radial-gradient(70rem 40rem at 50% -10%, rgb(255 255 255 / 0.95), transparent 70%),
+    linear-gradient(180deg, #EFFAFF 0%, #DFF2FC 45%, #CFEAF9 100%);
+}
+
+.tema-frutiger.dark body {
+  background-image:
+    radial-gradient(45rem 20rem at 78% 100%, rgb(34 123 102 / 0.16), transparent 70%),
+    radial-gradient(circle at 8% 12%, rgb(125 224 255 / 0.18) 0 10px, transparent 32px),
+    radial-gradient(circle at 92% 8%, rgb(125 224 255 / 0.14) 0 6px, transparent 20px),
+    linear-gradient(180deg, #08222E 0%, #04141C 55%, #020D13 100%);
 }

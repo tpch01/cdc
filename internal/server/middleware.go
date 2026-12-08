@@ -159,25 +159,6 @@ const (
 	onlineWindow   = 300 // ventana para considerar a alguien online
 )
 
-// withCSRF valida el token en todo POST. El token es HMAC(secret, userID), con
-// 0 para los anónimos (login y registro usan el token anónimo): sin él, un
-// sitio externo puede forzar un login ajeno (login CSRF).
-func (s *Server) withCSRF(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodPost {
-			token := r.FormValue("csrf")
-			if token == "" {
-				token = r.Header.Get("X-CSRF-Token")
-			}
-			if !auth.ValidCSRF(s.secret, currentUserID(r), token) {
-				http.Error(w, "csrf inválido", http.StatusForbidden)
-				return
-			}
-		}
-		next.ServeHTTP(w, r)
-	})
-}
-
 func (s *Server) withAuthRateLimit(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !s.authLimit.allow(s.clientIP(r), time.Now()) {

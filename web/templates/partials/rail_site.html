@@ -30,7 +30,7 @@
   <details class="sidebar-card" open>
     <summary>comunidades</summary>
     <ul class="mt-1 space-y-0.5 font-mono text-xs">
-      {{range .TopCommunities}}<li class="flex justify-between"><a href="/c/{{.Slug}}" class="no-underline">#{{.Name}}</a><span class="text-tinta/50">{{num .Posts}} {{plural .Posts "post" "posts"}}</span></li>{{end}}
+      {{range .TopCommunities}}<li class="flex justify-between"><a href="/c/{{.Slug}}" class="no-underline">#{{.Name}}</a><span class="text-tinta/70">{{num .Posts}} {{plural .Posts "post" "posts"}}</span></li>{{end}}
     </ul>
     <a href="/comunidades" class="meta mt-1 inline-block">ver todas »</a>
   </details>

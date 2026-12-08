@@ -43,7 +43,7 @@ func TestFormatBodyQuoteWithScript(t *testing.T) {
 
 func TestFormatBodyIn(t *testing.T) {
 	got := string(formatBodyIn(42, "che >>7 mirá"))
-	if !strings.Contains(got, `href="/posts/42#c7"`) {
+	if !strings.Contains(got, `href="/posts/42?comentario=7#c7"`) {
 		t.Fatalf("el quotelink debería apuntar al post: %s", got)
 	}
 	if got := string(formatBody("che >>7 mirá")); !strings.Contains(got, `href="#c7"`) {
