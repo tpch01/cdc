@@ -14,7 +14,7 @@
   </div>
   {{if eq .Post.Kind "long"}}<h1 class="post-title">{{.Post.Title}}</h1>{{end}}
   <div class="post-body">
-    <div class="whitespace-pre-wrap">{{body .Post.Content}}</div>
+    <div class="whitespace-pre-wrap">{{bodyIn .Post.ID .Post.Content}}</div>
   </div>
   <div class="post-actions">
     {{template "vote" dict "Post" .Post "CSRF" .CSRF "Me" (not (eq .User nil))}}
@@ -48,11 +48,15 @@
     {{end}}
   </div>
 </article>
-<section>
+<section id="comentarios">
   <h2 class="font-mono text-sm mb-2">comentarios ({{num .CommentCount}})</h2>
-  {{if lt .CommentsShown .CommentCount}}<p class="meta mb-2">mostrando los últimos {{num .CommentsShown}} de {{num .CommentCount}} comentarios</p>{{end}}
+  {{if gt .Pagination.TotalPages 1}}
+  <p class="meta mb-2">mostrando {{if eq .Pagination.Page 1}}los últimos {{end}}{{num .CommentsShown}} de {{num .CommentCount}} comentarios</p>
+  <script src="/static/js/comment-links.js" defer></script>
+  {{end}}
   {{range .Tree}}{{template "comment" (dict "Comment" . "CSRF" $.CSRF "User" $.User "Depth" 0)}}
   {{else}}<p class="empty">todavía no hay comentarios: sé el primero</p>{{end}}
+  {{template "pager" .}}
 </section>
 {{if .User}}
 <form id="reply" method="post" action="/posts/{{.Post.ID}}/comments" class="post mt-3">

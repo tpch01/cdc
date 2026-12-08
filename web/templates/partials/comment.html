@@ -3,7 +3,7 @@
   <div class="post-head">
     <span class="{{rankClass .Comment.AuthorPoints}} font-bold">@{{.Comment.AuthorUsername}}</span>
     <span class="meta">· <time title="{{absTime .Comment.CreatedAt}}">{{relTime .Comment.CreatedAt}}</time> · No.{{.Comment.ID}}</span>
-    <span class="ml-auto flex items-center gap-1">
+    <div class="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1">
       {{template "comment_vote" dict "Comment" .Comment "CSRF" .CSRF "Me" (not (eq .User nil))}}
       <span class="text-tinta/40">·</span>
       <a href="?reply={{.Comment.ID}}#reply" class="no-underline">Responder</a>
@@ -18,9 +18,9 @@
       </form>
       {{end}}
       {{end}}
-    </span>
+    </div>
   </div>
-  <div class="whitespace-pre-wrap">{{body .Comment.Content}}</div>
+  <div class="whitespace-pre-wrap">{{bodyIn .Comment.PostID .Comment.Content}}</div>
   {{range .Comment.Children}}{{template "comment" (dict "Comment" . "CSRF" $.CSRF "User" $.User "Depth" (add $.Depth 1))}}{{end}}
 </div>
 {{end}}

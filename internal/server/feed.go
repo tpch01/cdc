@@ -265,7 +265,7 @@ func (s *Server) loadStats() (Stats, error) {
 }
 
 // lastComments trae hasta limitPer comentarios recientes por post (ventana SQL).
-func (s *Server) lastComments(postIDs []uint, limitPer int) (map[uint][]CommentPreview, error) {
+func (s *Server) lastComments(postIDs []uint, viewer uint, limitPer int) (map[uint][]CommentPreview, error) {
 	m := map[uint][]CommentPreview{}
 	if len(postIDs) == 0 {
 		return m, nil
@@ -276,11 +276,13 @@ func (s *Server) lastComments(postIDs []uint, limitPer int) (map[uint][]CommentP
 		AuthorID uint
 		Content  string
 	}
-	err := s.db.Raw(`SELECT id, post_id, author_id, content FROM (
-			SELECT id, post_id, author_id, content,
-			       ROW_NUMBER() OVER (PARTITION BY post_id ORDER BY created_at DESC, id DESC) AS rn
-			FROM comments WHERE post_id IN ?
-		) WHERE rn <= ?`, postIDs, limitPer).Scan(&rows).Error
+	ranked := visibleComments(s.db.Model(&models.Comment{}).Where("post_id IN ?", postIDs), viewer).
+		Select(`id, post_id, author_id, content,
+			ROW_NUMBER() OVER (PARTITION BY post_id ORDER BY created_at DESC, id DESC) AS rn`)
+	err := s.db.Table("(?) AS ranked", ranked).
+		Where("rn <= ?", limitPer).
+		Order("post_id, rn").
+		Scan(&rows).Error
 	if err != nil {
 		return nil, err
 	}

@@ -205,3 +205,43 @@ func TestCSRFRejectsBadToken(t *testing.T) {
 		t.Fatalf("un POST con CSRF inválido debería dar 403, status=%d", res.StatusCode)
 	}
 }
+
+func TestAnonymousCSRFBoundToBrowser(t *testing.T) {
+	s, _ := newTestServer(t)
+	first, ts := newClient(t, s)
+	second, _ := newClient(t, s)
+	firstToken := pageCSRF(t, first, ts+"/settings")
+	secondToken := pageCSRF(t, second, ts+"/settings")
+	if firstToken == secondToken {
+		t.Fatal("dos navegadores deben recibir tokens distintos")
+	}
+
+	for _, tc := range []struct {
+		name   string
+		token  string
+		origin string
+		want   int
+	}{
+		{"otro navegador", firstToken, ts, stdhttp.StatusForbidden},
+		{"otro origen", secondToken, "https://otro.example", stdhttp.StatusForbidden},
+		{"mismo navegador y origen", secondToken, ts, stdhttp.StatusSeeOther},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			vals := url.Values{"csrf": {tc.token}, "tema": {"azul"}}
+			req, err := stdhttp.NewRequest("POST", ts+"/settings", strings.NewReader(vals.Encode()))
+			if err != nil {
+				t.Fatal(err)
+			}
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			req.Header.Set("Origin", tc.origin)
+			res, err := second.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			res.Body.Close()
+			if res.StatusCode != tc.want {
+				t.Errorf("status=%d, esperado=%d", res.StatusCode, tc.want)
+			}
+		})
+	}
+}

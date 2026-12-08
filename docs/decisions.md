@@ -311,7 +311,7 @@ Además: perfil y detalle de post de un bloqueado dan 404; seguir, votar, guarda
 
 ## ADR-30: Topes del árbol de comentarios en el detalle
 
-**Estado:** aceptada
+**Estado:** actualizada por ADR-46
 
 **Contexto:** El detalle cargaba y renderizaba **todos** los comentarios del post, con recursión de template y sin profundidad máxima: un hilo con miles de comentarios o una cadena muy profunda castigaba la memoria, el HTML y el navegador.
 
@@ -323,7 +323,7 @@ Además: perfil y detalle de post de un bloqueado dan 404; seguir, votar, guarda
 
 ## ADR-31: CSRF también en login y registro (token anónimo)
 
-**Estado:** aceptada
+**Estado:** reemplazada por ADR-46
 
 **Contexto:** El middleware validaba el token solo en POSTs con sesión, así que `POST /login` y `POST /register` quedaban abiertos: un sitio externo podía loguear a la víctima en la cuenta del atacante (login CSRF) y, desde ahí, hacer que lo que publique, vote o guarde caiga en la cuenta ajena.
 
@@ -385,7 +385,7 @@ Además: perfil y detalle de post de un bloqueado dan 404; seguir, votar, guarda
 - **Tamaño de texto**: token `--texto-escala` (default 1) que multiplica `--text-xs|sm|base|lg` y el `font-size` del cuerpo; `cdc_fuente` 12 y 15 setean `calc(12 / 13)` y `calc(15 / 13)`. El layout (paddings, anchos, iconos) no escala: la preferencia cambia el tipo, no hace zoom. Los cuatro `text-[10px]/[11px]/[12px]` (flechas de voto y micro etiquetas) quedan fijos.
 - **Ancho**: fluido estira el contenedor del tablón; los documentos y la autenticación conservan su `max-w-3xl` por medida de lectura, y la etiqueta de `/settings` lo aclara.
 - **Historial**: `cdc_historial=no` no registra (`pushRecent` no corre) y borra lo ya guardado al guardar la preferencia; "limpiar último visitado" sigue disponible.
-- **Sesiones**: `POST /settings/sesiones` sube `session_version` y re-firma la cookie actual reutilizando el mecanismo de ADR-28 (`resignCurrentSession`, compartido con el cambio de contraseña). Sigue sin haber listado ni revocación individual.
+- **Sesiones**: `POST /settings/sesiones` sube `session_version` y re-firma la cookie actual reutilizando el mecanismo de ADR-28 (compartido con el cambio de contraseña y actualizado en ADR-46). Sigue sin haber listado ni revocación individual.
 
 **Consecuencias:** Cada preferencia hace lo que dice, y `TestStaticPrefsCSS` cuida que la escala y los selectores de densidad sigan en el CSS servido. Apagar el historial descarta lo guardado (reencender arranca de cero) y cerrar las demás sesiones deja de exigir cambiar la contraseña. Si algún día se quisiera zoom real del layout, es cambiar la unidad base, no la escala del tipo.
 
@@ -508,3 +508,21 @@ Además: perfil y detalle de post de un bloqueado dan 404; seguir, votar, guarda
 **Decisión:** Mantener la aurora verde y los paneles claros, y pulir el resto. El pie abandona `--vista-barra` y usa `--vista-barra-lateral`, el mismo vidrio oscuro del header, con texto claro, blur y una sombra hacia arriba; sus enlaces principales pasan a botones translúcidos oscuros con gloss. Los controles (`btn`, `tag`, pager, vote/icon, tab, kind-option y nav-link activo) suman una capa `::after` con `mix-blend-mode: color-dodge` y `--vista-gloss` (`.4` en claro, `.25` en oscuro). La barra de página sigue clara, como el título de una ventana Aero. Todo sigue siendo CSS puro.
 
 **Consecuencias:** El pie se lee como la taskbar de Vista/7 y hace juego con el header; los enlaces claros mantienen contraste sobre el vidrio oscuro. El gloss exige `position: relative`, `isolation: isolate` y `overflow: hidden` en los controles para recortarse a su radio. `TestAeroChrome` verifica el pie oscuro, los botones del footer, el gloss y las variables de ambos modos.
+
+
+---
+
+## ADR-46: Validación de mutaciones y navegación de comentarios
+
+**Estado:** aceptada
+
+**Contexto:** La revisión encontró un token CSRF anónimo compartido, consultas de comunidad y perfil que omitían bloqueos, mutaciones que podían usar una sesión o un reporte obsoletos, y enlaces a comentarios fuera de la ventana inicial.
+
+**Decisión:**
+
+- Validar el origen con `http.CrossOriginProtection` y vincular el token anónimo a un nonce aleatorio en una cookie de navegador. La cookie es `HttpOnly`, `SameSite=Lax` y usa prefijo `__Host-` bajo HTTPS. El HTML completo se sirve como privado y sin caché.
+- Actualizar la contraseña o revocar sesiones con una escritura condicionada a la versión autenticada. Firmar la cookie con la versión que esa escritura produce.
+- Validar el post, el padre y sus bloqueos en la misma transacción que inserta el comentario. Moderar contenido desde un reporte requiere que siga pendiente al abrir la transacción. Filtrar bloqueos antes de limitar las vistas previas de comunidad y sus rankings, y al consultar los comentarios de perfil.
+- Paginar de a 500 comentarios visibles por post. `?comentario={id}#c{id}` resuelve la página según el orden de los comentarios visibles. Un script del detalle traduce los enlaces anteriores que solo contienen `#c{id}` cuando el ancla no está en la página.
+
+**Consecuencias:** Las operaciones concurrentes de revocación que parten de una versión obsoleta reciben 409. El borrado desde un reporte ya resuelto devuelve 404. Los comentarios con un padre en otra página se muestran como raíces en esa página. Los enlaces nuevos se resuelven sin JavaScript.

@@ -19,10 +19,12 @@ type embeddedStatic struct {
 // staticMIME mapea cada asset embebido a su content-type; un test verifica
 // que no falte ninguno.
 var staticMIME = map[string]string{
-	"css/style.css":     "text/css; charset=utf-8",
-	"js/htmx.min.js":    "text/javascript; charset=utf-8",
-	"js/htmx-errors.js": "text/javascript; charset=utf-8",
-	"js/theme.js":       "text/javascript; charset=utf-8",
+	"css/style.css":       "text/css; charset=utf-8",
+	"js/htmx.min.js":      "text/javascript; charset=utf-8",
+	"js/htmx-errors.js":   "text/javascript; charset=utf-8",
+	"js/comment-links.js": "text/javascript; charset=utf-8",
+	"js/header.js":        "text/javascript; charset=utf-8",
+	"js/theme.js":         "text/javascript; charset=utf-8",
 }
 
 // staticHandler sirve los assets embebidos con ETag: el navegador revalida

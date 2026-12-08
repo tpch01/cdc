@@ -127,7 +127,7 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		comments, err := queryPage[ProfileComment](
-			func() *gorm.DB { return s.profileCommentsBase(u.ID) }, 1, profileOverviewLimit,
+			func() *gorm.DB { return s.profileCommentsBase(u.ID, uid) }, 1, profileOverviewLimit,
 		)
 		if err != nil {
 			s.serverError(w, r, err)
@@ -145,7 +145,7 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	case "comments":
-		comments, total, err := s.profileComments(u.ID, page, limit)
+		comments, total, err := s.profileComments(u.ID, uid, page, limit)
 		if err != nil {
 			s.serverError(w, r, err)
 			return
@@ -278,8 +278,8 @@ func (s *Server) profileStats(userID uint) (int64, ProfileStats, error) {
 	}, nil
 }
 
-func (s *Server) profileCommentsBase(authorID uint) *gorm.DB {
-	return s.db.Model(&models.Comment{}).
+func (s *Server) profileCommentsBase(authorID, viewer uint) *gorm.DB {
+	q := s.db.Model(&models.Comment{}).
 		Select("comments.id, comments.post_id, comments.content, comments.points, comments.created_at, "+
 			"posts.title AS post_title, posts.kind AS post_kind, posts.content AS post_content, "+
 			"communities.slug AS community_slug, communities.name AS community_name").
@@ -287,10 +287,11 @@ func (s *Server) profileCommentsBase(authorID uint) *gorm.DB {
 		Joins("LEFT JOIN communities ON communities.id = posts.community_id").
 		Where("comments.author_id = ?", authorID).
 		Order("comments.created_at DESC, comments.id DESC")
+	return notBlockedPosts(q, viewer)
 }
 
-func (s *Server) profileComments(authorID uint, page, limit int) ([]ProfileComment, int64, error) {
-	base := func() *gorm.DB { return s.profileCommentsBase(authorID) }
+func (s *Server) profileComments(authorID, viewer uint, page, limit int) ([]ProfileComment, int64, error) {
+	base := func() *gorm.DB { return s.profileCommentsBase(authorID, viewer) }
 	return paginate[ProfileComment](sameQuery(base), page, limit)
 }
 

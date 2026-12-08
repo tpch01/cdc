@@ -119,6 +119,7 @@ type FeedData struct {
 }
 
 type CommentNode struct {
+	PostID         uint
 	ID             uint
 	ParentID       *uint
 	AuthorID       uint
@@ -152,11 +153,10 @@ type commentDraft struct {
 
 type PostData struct {
 	Page
-	Post         PostView
-	CommentCount int64
-	// CommentsShown es cuántos comentarios entraron en la ventana del detalle:
-	// si es menor que CommentCount, el hilo se recortó (ADR-30).
+	Post          PostView
+	CommentCount  int64
 	CommentsShown int64
+	Pagination    Pagination
 	Tree          []*CommentNode
 	ParentID      uint
 	Quote         string

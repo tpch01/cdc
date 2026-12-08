@@ -79,12 +79,9 @@ var paletas = []Palette{
 	{"burichan", "burichan", "periwinkle de imageboard", paletteFamilyImageboard},
 	{"futaba", "futaba", "rosa de 2chan, la cuna del formato", paletteFamilyImageboard},
 	{"aqua", "aqua", "mac os x: escritorio azul, pinstripes y gel", paletteFamilySistemas},
-	{"aluminio", "aluminio", "panther y leopard: aluminio cepillado y brillo", paletteFamilySistemas},
 	{"luna", "windows xp", "luna: barra azul, crema y controles beige", paletteFamilySistemas},
-	{"aero", "aero", "vista y 7: vidrio, aurora verde y brillo", paletteFamilySistemas},
 	{"noventa", "windows 9x", "escritorio teal y biseles", paletteFamilySistemas},
 	{"frutiger", "frutiger aero", "vidrio, cielo y brillos de los 2000", paletteFamily2000},
-	{"cromo", "cromo y2k", "metal pulido, biseles y filos plateados", paletteFamily2000},
 }
 
 // PaletteGroup es una familia del catálogo tal como la lista /settings.
