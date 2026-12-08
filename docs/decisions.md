@@ -311,7 +311,7 @@ Además: perfil y detalle de post de un bloqueado dan 404; seguir, votar, guarda
 
 ## ADR-30: Topes del árbol de comentarios en el detalle
 
-**Estado:** aceptada
+**Estado:** actualizada por ADR-46
 
 **Contexto:** El detalle cargaba y renderizaba **todos** los comentarios del post, con recursión de template y sin profundidad máxima: un hilo con miles de comentarios o una cadena muy profunda castigaba la memoria, el HTML y el navegador.
 
@@ -323,7 +323,7 @@ Además: perfil y detalle de post de un bloqueado dan 404; seguir, votar, guarda
 
 ## ADR-31: CSRF también en login y registro (token anónimo)
 
-**Estado:** aceptada
+**Estado:** reemplazada por ADR-46
 
 **Contexto:** El middleware validaba el token solo en POSTs con sesión, así que `POST /login` y `POST /register` quedaban abiertos: un sitio externo podía loguear a la víctima en la cuenta del atacante (login CSRF) y, desde ahí, hacer que lo que publique, vote o guarde caiga en la cuenta ajena.
 
@@ -385,6 +385,144 @@ Además: perfil y detalle de post de un bloqueado dan 404; seguir, votar, guarda
 - **Tamaño de texto**: token `--texto-escala` (default 1) que multiplica `--text-xs|sm|base|lg` y el `font-size` del cuerpo; `cdc_fuente` 12 y 15 setean `calc(12 / 13)` y `calc(15 / 13)`. El layout (paddings, anchos, iconos) no escala: la preferencia cambia el tipo, no hace zoom. Los cuatro `text-[10px]/[11px]/[12px]` (flechas de voto y micro etiquetas) quedan fijos.
 - **Ancho**: fluido estira el contenedor del tablón; los documentos y la autenticación conservan su `max-w-3xl` por medida de lectura, y la etiqueta de `/settings` lo aclara.
 - **Historial**: `cdc_historial=no` no registra (`pushRecent` no corre) y borra lo ya guardado al guardar la preferencia; "limpiar último visitado" sigue disponible.
-- **Sesiones**: `POST /settings/sesiones` sube `session_version` y re-firma la cookie actual reutilizando el mecanismo de ADR-28 (`resignCurrentSession`, compartido con el cambio de contraseña). Sigue sin haber listado ni revocación individual.
+- **Sesiones**: `POST /settings/sesiones` sube `session_version` y re-firma la cookie actual reutilizando el mecanismo de ADR-28 (compartido con el cambio de contraseña y actualizado en ADR-46). Sigue sin haber listado ni revocación individual.
 
 **Consecuencias:** Cada preferencia hace lo que dice, y `TestStaticPrefsCSS` cuida que la escala y los selectores de densidad sigan en el CSS servido. Apagar el historial descarta lo guardado (reencender arranca de cero) y cerrar las demás sesiones deja de exigir cambiar la contraseña. Si algún día se quisiera zoom real del layout, es cambiar la unidad base, no la escala del tipo.
+
+---
+
+## ADR-36: Pieles de tema más allá de los tokens de color
+
+**Estado:** aceptada
+
+**Contexto:** ADR-34 dejó un catálogo de temas con identidad, pero el mecanismo solo permitía cambiar tokens de color y `--font-sans`. Estéticas como frutiger aero (vidrio, cielo, brillos) o y2k cromado (metal, biseles) no se pueden expresar solo con colores: necesitan degradados, sombras, radios y tipografía display. Meter esas reglas en los componentes base habría contaminado el diseño plano del resto de los temas.
+
+**Decisión:** Sumar dos temas con **piel propia**, `frutiger` y `cromo`, sin cambiar el mecanismo de selección (cookie `cdc_tema`, allowlist, `theme.js`, `.tema-{id}`/`.tema-{id}.dark`). Cada piel define variables propias (`--frutiger-*`, `--cromo-*`) y un bloque de CSS sin capa, scopeado a `.tema-{id}`, que viste los componentes compartidos: fondo del body, header/footer, posts, comentarios, cabeceras, botones, tabs, pager, campos, portadas y la muestra de `/settings`. El modo oscuro redefine las mismas variables en `.tema-{id}.dark`. Todo es CSS puro (degradados, biseles, `background-clip: text`): no hay imágenes, fuentes ni requests nuevos. `TestThemeSkinsHaveCSS` verifica que las variables y selectores de piel lleguen al CSS embebido, además del contrato de tokens que ya cuidaba `TestPalettesHaveCSS`.
+
+**Consecuencias:** Un tema nuevo puede quedarse en tokens (los nueve anteriores) o sumar una piel cuando la estética lo justifique; la piel no afecta a los demás temas porque va scopeada. Las reglas sin capa ganan sobre las utilidades de Tailwind, así que cada piel debe reponer los estados que pisa (hover, activo, disabled) y mantener AA en tinta, títulos, links y alertas. El catálogo pasa a once temas; si sigue creciendo, conviene agruparlo por familia en `/settings` antes que seguir sumando filas. _(Actualización: el metal de `aluminio` usa un SVG inline de ruido en ADR-42.)_
+
+---
+
+## ADR-37: Segunda ola de temas de homenaje y catálogo agrupado
+
+**Estado:** aceptada
+
+**Contexto:** ADR-36 dejó el mecanismo de pieles y dos temas (frutiger y cromo), pero el catálogo seguía sin cubrir las interfaces que definieron la estética de escritorio entre 1995 y 2010. Además, con once temas la lista plana de `/settings` ya era larga, y la deuda anotada en ADR-34 (agrupar por familia) empezaba a notarse.
+
+**Decisión:** Sumar cinco temas de homenaje, todos con piel propia y claro/oscuro: `aqua` (mac os x: escritorio azul, pinstripes en las barras, botones de gel con brillo y pie tipo dock), `aluminio` (panther/leopard: aluminio cepillado con brillo central, paneles de contenido blancos y selección azul), `luna` (windows xp: fondo crema, barra azul con degradados suaves, controles beige, tabs con filo naranja y posts blancos sobre superficies secundarias crema), `aero` (vista/7: vidrio ahumado, aurora verde-teal y brillo cian) y `noventa` (windows 9x: escritorio teal, ventana gris con biseles duros, barra azul marino y tipografía MS Sans Serif). Se refinan `frutiger` (paneles de vidrio más marcados, controles tipo píldora, barra de página propia) y `cromo` (metal con más contraste, biseles más profundos, barra de página y títulos con tratamiento display). El catálogo pasa a 16 temas y `/settings` los agrupa por familia: `base`, `imageboards`, `clásicos`, `sistemas` y `2000s`. Cada familia se arma desde `Palette.Family` y `paletteGroups()`, sin tocar el mecanismo de selección (cookie `cdc_tema`, allowlist, `theme.js`, `.tema-{id}`).
+
+**Consecuencias:** El formulario de apariencia queda navegable aunque el catálogo siga creciendo, y agregar un tema requiere elegir familia además de CSS + entrada en `paletas`. Las pieles nuevas usan stacks de fuentes del sistema (Lucida Grande, Tahoma, Segoe UI, MS Sans Serif) y solo CSS: no se agregan fuentes ni imágenes. `TestPaletteGroupsCoverCatalog` cuida que ninguna paleta quede fuera de una familia; `TestSettingsGroupsPalettes` que los encabezados lleguen al HTML; `TestPalettesHaveCSS` y `TestThemeSkinsHaveCSS` siguen cubriendo el contrato con el CSS embebido. Los temas de homenaje priorizan la lectura: tinta/fondo y títulos/superficie cumplen AA, y los efectos (cromo, vidrio, biseles) se reservan para chrome, bordes y controles; `greentext` y el verde de nombres conservan los colores icónicos de imageboard, como en el resto del catálogo. _(Actualización: la familia `clásicos` se retiró en ADR-38, que deja el catálogo en 11 temas.)_
+
+---
+
+## ADR-38: Retiro de la familia clásicos y acabado de los temas de sistemas
+
+**Estado:** aceptada
+
+**Contexto:** ADR-37 dejó 16 temas agrupados. La familia `clásicos` (`tomorrow`, `photon`, `terminal`, `pergamino`, `vino`) no tenía un linaje común: eran variantes de color que competían con imageboards y sistemas y alargaban el formulario. Además, los temas de sistemas arrastraban deuda visual: `aqua` mantenía campos y barras de título claros en modo oscuro por valores hardcodeados, los `:hover` de `btn-primary` de `aqua`, `aluminio`, `luna` y `aero` volvían a un degradado claro, faltaban estados `:active` y `:focus`, y componentes como `kind-option`, `code` y la flecha del `select` no seguían la piel.
+
+**Decisión:** Retirar las cinco paletas de `clásicos` del catálogo, dejando 11 temas en cuatro familias: `base`, `imageboards`, `sistemas` y `2000s`. Las cookies y los POST con ids retirados caen a `azul` por la allowlist, sin migración. En los temas de sistemas, cada piel define variables propias para campo, título, botón presionado y hover del primario, con su par claro/oscuro; el `select` usa el token `--select-arrow` que cada tema redefine con su acento; se cubren `kind-option`, `code`, `:focus-visible` y `:active`; `frutiger` oscuro define su propia superficie de campo (antes quedaba clara sobre tinta clara) y el `select` de cada piel repinta la flecha con su acento como única capa de fondo; y se suma chrome decorativo: semáforos en `aqua`/`aluminio`, controles de ventana en `luna`/`aero` y botón de cerrar en `noventa`. El oscuro de `aqua` y `aluminio` conserva la identidad del claro —azul profundo con pinstripes y metal cepillado grafito azulado— en vez de cambiar a un graphite neutro. En el acabado fino, `aqua` usa botones de gel con una capa de brillo, `aluminio` lleva el metal cepillado de Finder al toolbar y a los rails, y `luna` suma barra azul con brillo de plástico, logo y botones verdes estilo Inicio y rails del mismo blanco que los posts. `TestSkinThemesDarkMode` verifica que cada bloque `.tema-{id}.dark` redefina las variables de chrome y campos, y `TestPalettesHaveCSS` documenta que los ids clásicos no vuelven.
+
+**Consecuencias:** El catálogo queda más corto y las familias restantes tienen un criterio claro. Los temas de sistemas mantienen su identidad también en oscuro y los controles se sienten nativos en ambos modos. No hay migración de cookies: quien tenía un tema retirado vuelve a `azul`. Los ADR-34 y ADR-37 quedan como registro histórico de las etapas anteriores; si se retira otra familia, se repite el patrón: sacar la entrada de `paletas`, borrar sus bloques CSS, ajustar documentación y sumar los ids al test de retiro. _(Actualización: el acabado de pinstripes y botones de `aqua` se detalla en ADR-39, el retiro de semáforos, pie y superficies en ADR-40, el metal de `aluminio` en ADR-41, el retiro de los controles de ventana en ADR-43 y la paridad de acabado entre modos en ADR-44.)_
+
+---
+
+## ADR-39: Pinstripes neutros y botones de gel en aqua
+
+**Estado:** aceptada
+
+**Contexto:** ADR-38 dejó a `aqua` con chrome decorativo y controles tipo gel, pero los pinstripes del modo claro usaban azules (`#D8E6F2`, `#E7F0F8`) que teñían la barra y competían con el escritorio. Los botones, además, no reproducían el gloss de Aqua ni el par azul/gris de la referencia: se leían como variantes planas del tema.
+
+**Decisión:** En el modo claro de `aqua`, la barra del sitio y la cabecera de página usan pinstripes en escala de grises (`#FFFFFF`/`#E2E2E2`) sobre un degradado neutro, sin azul. Los controles de navegación y acción (`nav-link`, `btn`, `tag`, pager, `vote-btn`, `icon-btn`, `tab` y `kind-option`) pasan a cápsulas de `20px` con borde negro al 50% y sombra suave; el fondo es el gris de Aqua (`#C5C5C5 → #FFFFFF 80%`) y el estado activo o primario usa el azul (`#0342B9 → #83DFFD`) con texto negro en claro, como en la referencia; el oscuro conserva el texto blanco. El gloss vive en un `::after` con `mix-blend-mode: color-dodge`, `opacity: .5` (`.35` en los azules) y `z-index: -1`, de modo que queda encima del fondo y debajo del texto y no captura clicks. El gloss se limita a `:not(.dark)`: el modo oscuro conserva sus degradados propios. _(Actualización: desde ADR-44 el gloss se comparte en ambos modos.)_
+
+**Consecuencias:** La barra de `aqua` deja de estar teñida y el escritorio azul recupera el protagonismo; los controles se parecen al Aqua de la referencia sin perder los estados hover, active y disabled. El gloss exige `position: relative`, `isolation: isolate` y `overflow: hidden` en cada control para recortarse a la cápsula y no mezclarse con la página; si otro tema quiere el mismo efecto, conviene repetir el patrón scopeado en lugar de globalizarlo. `TestAquaLightChrome` cuida que los pinstripes claros no vuelvan al azul y que el gloss llegue al CSS embebido. _(Actualización: los semáforos, el pie y las superficies planas se ajustan en ADR-40.)_
+
+---
+
+## ADR-40: Pie y superficies de aqua, sin semáforos
+
+**Estado:** aceptada
+
+**Contexto:** ADR-39 dejó los controles de `aqua` como gel, pero la cabecera conservaba los semáforos de ventana, los enlaces del pie seguían siendo cajas planas fuera del lenguaje de botones y algunos paneles que debían ser blancos mantenían degradados. Además, las barras de tabs mostraban un fondo blanco en lugar de continuar los pinstripes del chrome, que era el error más visible en `/settings`.
+
+**Decisión:** Retirar los semáforos de `aqua` (los demás temas de sistemas conservan su chrome). El pie usa `--aqua-barra` como fondo y sus enlaces principales (`noticias`, `blog`, `faq`, `reglas`, `soporte`, `publicidad`, `prensa`, `bienvenida`) se suman al gel de Aqua, con separación entre cápsulas. Los paneles que eran solo blancos (`page-head`, posts, comentarios, tarjetas, catálogo, vacíos, sugerencias) pasan a blanco plano (`--aqua-panel: #FFFFFF`), y las barras de tabs usan `--aqua-barra` para que las líneas horizontales sigan detrás de los botones. La división de los controles deja de ser negro semitransparente y pasa a gris opaco (`--aqua-borde-boton: #6B6B6B`); los bordes y sombras del chrome claro (`--color-borde`, `--aqua-borde`, `--aqua-brillo`) también pasan a escala de grises para que el azul del relleno no tiña el contorno. El modo oscuro conserva sus superficies y su degradado de pie.
+
+**Consecuencias:** El pie deja de ser una superficie de contenido y se lee como chrome del tema; las tabs y el pie comparten los pinstripes con la cabecera, así que los botones nunca quedan sobre un blanco suelto. Los paneles planos reducen el ruido visual y dejan el gel como único degradado de las superficies. Si otro tema quiere botones en el pie, conviene repetir el selector scopeado en lugar de tocar el template compartido. `TestAquaLightChrome` verifica que no vuelvan los semáforos, que las tabs usen los pinstripes, que los enlaces del pie reciban el gloss y que bordes y divisiones sean grises. El oscuro de `aqua` conserva su paleta y su pie con degradado; solo las tabs heredan sus pinstripes oscuros. _(Actualización: los controles de ventana de los demás temas se retiraron en ADR-43; el pie oscuro pasó a usar `--aqua-barra` y las superficies oscuras a ser planas y grises en ADR-44.)_
+
+---
+
+## ADR-41: Aluminio cepillado en el chrome y botones rectos
+
+**Estado:** aceptada
+
+**Contexto:** ADR-38 había llevado el metal cepillado al toolbar y a los rails, y los botones conservaban el gel redondeado propio. Las referencias de Panther/Leopard muestran el metal en la ventana (barra, fondo y pie), mientras el contenido y los rails son blancos; los controles nativos son rectangulares y comparten el gel de Aqua. El primer intento de esta piel usaba `background-attachment: fixed` en el fondo, el header y el pie con tres capas de gradientes, lo que obligaba a repintar la textura en cada scroll.
+
+**Decisión:** El metal cepillado se concentra en el chrome: el fondo de página usa `--alu-metal` y el header y el pie lo heredan (`--alu-barra: var(--alu-metal)`), con una capa de grano horizontal fino y una base con variación vertical suave, sin `background-attachment: fixed`; el header y el pie van sin borde ni sombra propios. La barra de página, las tabs y los rails usan `--alu-panel` (blanco plano en claro, panel oscuro en oscuro), sin degradado. Los botones copian el gel de `aqua` (gris/azul, gloss `::after` con `color-dodge`, borde gris opaco) pero con `--alu-radio-boton: 0`; los enlaces principales del pie se suman al gel. En claro, el azul activo usa texto negro; en oscuro conserva el blanco. Los semáforos de la barra de página se mantienen, como en la referencia de Finder, y el modo oscuro conserva su metal.
+
+**Consecuencias:** El scroll deja de repintar la textura del viewport: al no fijar el fondo, el metal se pinta con la página y el header sticky no arrastra un repintado por frame. El metal deja de competir con el contenido y las tres columnas se leen sobre blanco; el chrome (header, fondo y pie) conserva la textura horizontal de la ventana de Panther/Leopard, sin líneas verticales, bordes ni brillos agregados. Los botones de gel comparten el lenguaje de `aqua` sin perder la identidad de aluminio. `TestAluminioChrome` verifica que el metal esté en body/header/footer, que la barra central, las tabs y los rails usen `--alu-panel`, que las esquinas sean suaves, que el header no tenga borde/sombra, que no vuelva `background-attachment: fixed` y que el gloss llegue al CSS embebido. _(Actualización: la textura de gradientes se reemplazó por un SVG inline con `feTurbulence` en ADR-42. Las esquinas de los controles pasan a `0.25rem` y el gloss recupera su forma ovalada; el redondeo interior no debía quitarse. Los semáforos se retiraron en ADR-43. El gel oscuro se alinea con el claro en ADR-44.)_
+
+---
+
+## ADR-42: Metal de aluminio con SVG inline
+
+**Estado:** aceptada
+
+**Contexto:** ADR-41 aproximó el brushed metal con gradientes repetidos, pero el resultado se leía como líneas horizontales regulares y no como el grano orgánico de la referencia. El CSS puro no puede generar ruido; una imagen externa rompería el binario embebido y sumaría un request.
+
+**Decisión:** Generar la textura con un SVG inline de 512×512 en un data URI: `feTurbulence` fractalNoise con `baseFrequency="0.015 0.65"`, cuatro octavas, `stitchTiles="stitch"`, desaturación, blur horizontal y transferencia lineal; el SVG lleva la base gris y una capa de ruido. `--alu-metal` guarda el data URI y body, header y footer lo repiten con `background-size: 512px 512px`, sin `background-attachment: fixed`. El modo oscuro usa una variante con base `#171D23`. El SVG viaja dentro del CSS embebido: no hay archivo nuevo ni request.
+
+**Consecuencias:** El metal se acerca al brushed de la referencia y mantiene el scroll liviano: el tile se rasteriza una vez y se repite; no se fija al viewport. El CSS crece ~1.8 KB por las dos variantes. `TestAluminioChrome` verifica que el data URI tenga `feTurbulence` y que no vuelva el fondo fijo. El resto del catálogo sigue con pieles de gradientes.
+
+---
+
+## ADR-43: Sin controles de ventana decorativos
+
+**Estado:** aceptada
+
+**Contexto:** Las pieles de sistemas imitaban el chrome de macOS y Windows con semáforos, controles de ventana y un botón de cerrar. Son decorativos: no tienen interacción y ensucian la barra de página, sobre todo cuando el título y la meta son lo único que importa.
+
+**Decisión:** Retirar los semáforos de `aluminio`, los controles de ventana de `luna` y `aero` y el botón de cerrar de `noventa`. La barra de página queda solo con título y meta en todos los temas. Se eliminan `--alu-luces`, `--luna-ventana`, `--vista-ventana` y los pseudo-elementos `::before`/`::after` que los dibujaban; `aqua` ya los había perdido en ADR-40.
+
+**Consecuencias:** La cabecera de página queda consistente y sin chrome ficticio en todo el catálogo. Los temas conservan su identidad por color, tipografía y textura, no por botones que no hacen nada. `TestThemeSkinsHaveCSS` verifica que ninguna de esas variables o selectores vuelva al CSS embebido.
+
+---
+
+## ADR-44: Paridad de acabado entre los modos de aqua y aluminio
+
+**Estado:** aceptada
+
+**Contexto:** Los modos oscuros de `aqua` y `aluminio` habían derivado en una piel distinta: paneles con degradado, botones azulados sin gloss y, en `aqua`, pinstripes en todo el escritorio y un pie con degradado suelto. El claro, en cambio, usa superficies planas, gel gris neutro con burbuja y el chrome rayado solo en header, tabs y pie. Al alternar claro/oscuro el tema se sentía como dos diseños diferentes.
+
+**Decisión:** Unificar el acabado. En `aqua` el panel oscuro pasa a gris casi negro (`#1F1F1F`, igual que `--color-bloque`), los campos a `#141414`, los hover y comentarios alternos a otros grises profundos y el chrome (`--aqua-barra`) pierde el tinte azul: pinstripes blancos sobre una escala de grises (`#2A2A2A → #202020 → #181818`). El escritorio pierde los pinstripes globales y el pie vuelve a `--aqua-barra`, como el claro. Los botones no seleccionados usan un gel grafito (`#22272B → #363D44`) con texto claro, mientras el seleccionado y el primario conservan el azul Aqua del claro (`#0342B9 → #83DFFD`) con texto negro; el gloss `::after` se comparte (`.3` en oscuro, `.35` en los azules). Los tokens de los botones oscuros viven en `.tema-{id}.dark` y los azules se heredan del claro, así el seleccionado no puede desincronizarse. `aluminio` mantiene su metal y sus paneles planos; solo ajusta el gel no seleccionado y el texto.
+
+**Consecuencias:** Cambiar de claro a oscuro ya no cambia el lenguaje del tema: mismas superficies planas, mismos controles de gel (oscuros si no están seleccionados) y mismo chrome rayado/metalizado, solo con otra paleta. En `aqua` oscuro las superficies casi negras y el chrome neutro dejan que el azul seleccionado lleve el color sin grises medios. `TestAquaAluminioDarkParity` verifica superficies y gel oscuros, el azul del claro en el seleccionado, gloss compartido, pie con barra y ausencia de pinstripes azules o globales en `aqua`.
+
+---
+
+## ADR-45: Taskbar y gloss de vidrio en aero
+
+**Estado:** aceptada
+
+**Contexto:** `aero` ya tenía la aurora verde de Vista, el header de vidrio oscuro y los paneles claros de 7, pero el pie seguía usando la barra clara de las ventanas y los controles no tenían el brillo de vidrio de las referencias. El resultado mezclaba dos chromes y se quedaba corto de acabado Aero.
+
+**Decisión:** Mantener la aurora verde y los paneles claros, y pulir el resto. El pie abandona `--vista-barra` y usa `--vista-barra-lateral`, el mismo vidrio oscuro del header, con texto claro, blur y una sombra hacia arriba; sus enlaces principales pasan a botones translúcidos oscuros con gloss. Los controles (`btn`, `tag`, pager, vote/icon, tab, kind-option y nav-link activo) suman una capa `::after` con `mix-blend-mode: color-dodge` y `--vista-gloss` (`.4` en claro, `.25` en oscuro). La barra de página sigue clara, como el título de una ventana Aero. Todo sigue siendo CSS puro.
+
+**Consecuencias:** El pie se lee como la taskbar de Vista/7 y hace juego con el header; los enlaces claros mantienen contraste sobre el vidrio oscuro. El gloss exige `position: relative`, `isolation: isolate` y `overflow: hidden` en los controles para recortarse a su radio. `TestAeroChrome` verifica el pie oscuro, los botones del footer, el gloss y las variables de ambos modos.
+
+
+---
+
+## ADR-46: Validación de mutaciones y navegación de comentarios
+
+**Estado:** aceptada
+
+**Contexto:** La revisión encontró un token CSRF anónimo compartido, consultas de comunidad y perfil que omitían bloqueos, mutaciones que podían usar una sesión o un reporte obsoletos, y enlaces a comentarios fuera de la ventana inicial.
+
+**Decisión:**
+
+- Validar el origen con `http.CrossOriginProtection` y vincular el token anónimo a un nonce aleatorio en una cookie de navegador. La cookie es `HttpOnly`, `SameSite=Lax` y usa prefijo `__Host-` bajo HTTPS. El HTML completo se sirve como privado y sin caché.
+- Actualizar la contraseña o revocar sesiones con una escritura condicionada a la versión autenticada. Firmar la cookie con la versión que esa escritura produce.
+- Validar el post, el padre y sus bloqueos en la misma transacción que inserta el comentario. Moderar contenido desde un reporte requiere que siga pendiente al abrir la transacción. Filtrar bloqueos antes de limitar las vistas previas de comunidad y sus rankings, y al consultar los comentarios de perfil.
+- Paginar de a 500 comentarios visibles por post. `?comentario={id}#c{id}` resuelve la página según el orden de los comentarios visibles. Un script del detalle traduce los enlaces anteriores que solo contienen `#c{id}` cuando el ancla no está en la página.
+
+**Consecuencias:** Las operaciones concurrentes de revocación que parten de una versión obsoleta reciben 409. El borrado desde un reporte ya resuelto devuelve 404. Los comentarios con un padre en otra página se muestran como raíces en esa página. Los enlaces nuevos se resuelven sin JavaScript.

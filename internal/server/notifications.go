@@ -230,7 +230,12 @@ func postURL(id uint) string {
 }
 
 func commentURL(c models.Comment) string {
-	return postURL(c.PostID) + "#c" + strconv.FormatUint(uint64(c.ID), 10)
+	return commentPermalink(c.PostID, c.ID)
+}
+
+func commentPermalink(postID, commentID uint) string {
+	id := strconv.FormatUint(uint64(commentID), 10)
+	return postURL(postID) + "?comentario=" + id + "#c" + id
 }
 
 // postsByID resuelve posts por id para armar los avisos.

@@ -25,7 +25,7 @@
 <header class="site-header">
   <div class="contenedor max-w-6xl xl:max-w-7xl mx-auto flex flex-wrap items-center gap-x-4 gap-y-2">
     <a href="/" class="logo shrink-0">cdc<span class="text-titulo">.</span></a>
-    <nav class="flex items-center gap-1 font-mono text-xs">
+    <nav class="flex max-w-full flex-wrap items-center gap-1 font-mono text-xs">
       <a href="/" class="nav-link" {{if eq .Nav "posts"}}aria-current="page"{{end}}>Posts</a>
       <a href="/comunidades" class="nav-link" {{if eq .Nav "comunidades"}}aria-current="page"{{end}}>Comunidades</a>
       <a href="/popular" class="nav-link" {{if eq .Nav "popular"}}aria-current="page"{{end}}>Popular</a>
@@ -35,7 +35,7 @@
         hx-get="/buscar/sugerencias" hx-trigger="input changed delay:250ms" hx-target="#sugerencias" hx-swap="innerHTML">
       <div id="sugerencias" class="suggestions" aria-live="polite"></div>
     </form>
-    <nav class="ml-auto flex shrink-0 items-center gap-1 font-mono text-xs">
+    <nav class="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1 font-mono text-xs">
       <a href="/settings" class="btn" {{if eq .Nav "ajustes"}}aria-current="page"{{end}}>ajustes</a>
       {{if .User}}
       {{if .User.IsAdmin}}<a href="/moderacion" class="btn" {{if eq .Nav "moderacion"}}aria-current="page"{{end}}>moderación</a>{{end}}
@@ -45,6 +45,7 @@
     </nav>
   </div>
 </header>
+<script src="/static/js/header.js"></script>
 <main class="contenedor max-w-6xl xl:max-w-7xl mx-auto w-full flex-1 px-2 py-3 break-words">
   {{if eq .Layout "tablon"}}
   <div class="con-rail grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">

@@ -99,7 +99,7 @@ func TestProfileOverviewSectionsAndComments(t *testing.T) {
 			t.Errorf("overview debería contener %q", want)
 		}
 	}
-	if !strings.Contains(html, "/posts/"+itoa(id)+"#c"+itoa(cm.ID)) {
+	if !strings.Contains(html, "/posts/"+itoa(id)+"?comentario="+itoa(cm.ID)+"#c"+itoa(cm.ID)) {
 		t.Error("el comentario debería enlazar al contexto")
 	}
 }
@@ -151,7 +151,7 @@ func TestProfileCommentQuotelinkAbsolute(t *testing.T) {
 	res, _ := c.Get(ts + "/u/citador?tab=comments")
 	body, _ := io.ReadAll(res.Body)
 	res.Body.Close()
-	want := `href="/posts/` + itoa(postID) + `#c` + itoa(cm) + `"`
+	want := `href="/posts/` + itoa(postID) + `?comentario=` + itoa(cm) + `#c` + itoa(cm) + `"`
 	if !strings.Contains(string(body), want) {
 		t.Fatalf("el quotelink del perfil debería apuntar al post (%s); body: %.400s", want, body)
 	}

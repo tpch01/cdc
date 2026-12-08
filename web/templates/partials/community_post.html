@@ -9,7 +9,7 @@
         <span class="{{rankClass $t.AuthorPoints}}">@{{$t.AuthorUsername}}</span> · No.{{$t.ID}} · {{relTime $t.CreatedAt}}
       </div>
       <div class="community-post-comments">
-        {{range $t.LastComments}}<div class="truncate"><a href="/posts/{{$t.ID}}#c{{.ID}}" class="quote-link no-underline">&gt;&gt;{{.ID}}</a> @{{.AuthorUsername}}: {{preview .Content 70}}</div>
+        {{range $t.LastComments}}<div class="truncate"><a href="{{commentURL $t.ID .ID}}" class="quote-link no-underline">&gt;&gt;{{.ID}}</a> @{{.AuthorUsername}}: {{preview .Content 70}}</div>
         {{else}}<div class="text-tinta/50">sin comentarios todavía</div>{{end}}
       </div>
       <div class="mt-1 flex flex-wrap items-center gap-1">

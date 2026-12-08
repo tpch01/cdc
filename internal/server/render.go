@@ -21,21 +21,22 @@ var pages = []string{
 
 func newTemplates() (map[string]*template.Template, error) {
 	funcs := template.FuncMap{
-		"relTime":   relTime,
-		"absTime":   absTime,
-		"dateOnly":  dateOnly,
-		"plural":    plural,
-		"num":       num,
-		"add":       func(a, b int) int { return a + b },
-		"avatar":    func(u string) string { return "/avatars/" + u + ".svg" },
-		"cover":     func(id uint) string { return "/covers/" + strconv.FormatUint(uint64(id), 10) + ".svg" },
-		"preview":   preview,
-		"dict":      dict,
-		"rank":      rankName,
-		"rankClass": rankClass,
-		"onoff":     onoff,
-		"body":      formatBody,
-		"bodyIn":    formatBodyIn,
+		"relTime":    relTime,
+		"absTime":    absTime,
+		"dateOnly":   dateOnly,
+		"plural":     plural,
+		"num":        num,
+		"add":        func(a, b int) int { return a + b },
+		"avatar":     func(u string) string { return "/avatars/" + u + ".svg" },
+		"cover":      func(id uint) string { return "/covers/" + strconv.FormatUint(uint64(id), 10) + ".svg" },
+		"preview":    preview,
+		"dict":       dict,
+		"rank":       rankName,
+		"rankClass":  rankClass,
+		"onoff":      onoff,
+		"body":       formatBody,
+		"bodyIn":     formatBodyIn,
+		"commentURL": commentPermalink,
 	}
 	out := make(map[string]*template.Template, len(pages))
 	for _, p := range pages {
@@ -63,6 +64,8 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, name string, dat
 		http.Error(w, "error al renderizar", http.StatusInternalServerError)
 		return
 	}
+	s.setCSRFCookie(w, r)
+	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
 	if _, err := buf.WriteTo(w); err != nil {

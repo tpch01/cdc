@@ -4,6 +4,8 @@ Híbrido: **Taringa** (listas densas, puntos, tops, estadísticas) + **Reddit** 
 
 Este documento es la fuente de verdad visual y de interacción. Si algo no está acá, se define acá antes de programarlo.
 
+**Rediseño propuesto:** los wireframes y el plan de transición hacia el híbrido de aportes y comunidades están en [rediseño del feed](redesign-feed.md). Son una propuesta pendiente de implementación; las secciones siguientes describen la interfaz actual.
+
 ## Vocabulario
 
 La UI usa una sola palabra por concepto, y el código la refleja (convenciones en `docs/architecture.md`):
@@ -37,7 +39,7 @@ Las acciones conservan su verbo natural: *responder*, *votar*, *seguir*, *guarda
 | `--color-alerta` | `#AF0A0F` | errores y puntos negativos |
 | `--color-tinta` | `#000000` | texto |
 
-Sin sombras, sin border-radius, bordes de 1px. Tipografía base 13px/1.35 (`Verdana, Geneva, Tahoma, sans-serif`); metadatos y números en mono 11px.
+Sin sombras, sin border-radius, bordes de 1px. Tipografía base 13px/1.35 (`Verdana, Geneva, Tahoma, sans-serif`); metadatos y números en mono 11px. La regla vale para el diseño base: los temas con piel (`aqua`, `luna`, `noventa`, `frutiger`) la sustituyen a propósito dentro de su propio scope (ADR-36, ADR-37).
 
 ### Paletas y modo oscuro
 
@@ -50,14 +52,15 @@ Las paletas se definen como overrides de los tokens: `.tema-{id}` en `<html>` ca
 | `azul` (default) | la marca del sitio | sans | los de `@theme` arriba |
 | `yotsuba` | clásico crema de 4chan | sans | fondo `#FFFFEE`, bloque `#F0E0D6`, título `#800000`, link `#0000EE` |
 | `burichan` | periwinkle de imageboard | sans | fondo `#D6DAF0`, bloque `#E4E7F5`, título `#0F0C5A` |
-| `tomorrow` | gris carbón (Tomorrow Night) | sans | fondo `#FFFFFF`, bloque `#EFEFEF`, título `#4271AE` |
-| `photon` | minimalista, casi sin color | sans | fondo `#FAFAFA`, bloque `#FFFFFF`, título `#444444` |
-| `terminal` | fósforo verde | mono | fondo `#F2F4EC`, bloque `#E6EBDD`, título `#005F20` |
 | `futaba` | rosa de 2chan | sans | fondo `#FFF0F5`, bloque `#F9D8E3`, título `#CC1105` |
-| `pergamino` | papel sepia | serif | fondo `#F4ECD8`, bloque `#E9DEC0`, título `#5B3A1E` |
-| `vino` | borgoña | sans | fondo `#FBF2EE`, bloque `#F0D9D2`, título `#6E1423` |
+| `aqua` | mac os x: escritorio azul, pinstripes neutros, gel y pie a juego | Lucida Grande | fondo `#B9D7EE`, bloque `#FFFFFF`, título `#0B4F8A` |
+| `luna` | windows xp: fondo crema, barra azul suave y controles beige | Tahoma | fondo `#ECE9D8`, bloque `#FFFFFF`, título `#003C8F` |
+| `noventa` | windows 9x: escritorio teal, barra compacta, controles grises, áreas blancas de lectura y biseles | MS Sans Serif | fondo `#008080` (escritorio), bloque `#C0C0C0`, título `#000080` |
+| `frutiger` | frutiger aero: vidrio, cielo y brillos de los 2000 | Segoe UI | fondo `#E3F4FD`, bloque `#F8FDFF`, título `#12658F` |
 
-**Modo oscuro** (cookie `cdc_theme` `auto`\|`claro`\|`oscuro`): cada tema define su modo oscuro en `.tema-{id}.dark` manteniendo su identidad (ej. yotsuba cálido, terminal fósforo sobre negro, pergamino cuero oscuro, futaba ciruela). La tabla de abajo muestra el base `azul`:
+**Pieles**: `aqua`, `luna`, `noventa` y `frutiger` agregan superficies, controles y estados propios mediante CSS embebido. Aqua conserva sus pinstripes y botones de gel; Luna usa una barra azul, controles crema y un panel lateral azul; Noventa combina el escritorio teal con controles biselados; Frutiger usa cielo y brillos suaves. Cada piel tiene una variante oscura. Las preferencias de los temas retirados vuelven a `azul`.
+
+**Modo oscuro** (cookie `cdc_theme` `auto`\|`claro`\|`oscuro`): cada tema define su modo oscuro en `.tema-{id}.dark` manteniendo la misma piel y su identidad (ej. yotsuba cálido, futaba ciruela, aqua agua profunda, luna Royale Noir, noventa alto contraste). La tabla de abajo muestra el base `azul`:
 
 | Token | Valor oscuro (azul) |
 |---|---|
@@ -75,7 +78,7 @@ Las paletas se definen como overrides de los tokens: `.tema-{id}` en `<html>` ca
 | `--color-white` | `#142033` (superficies `bg-white`) |
 | `--color-tinta` | `#E2E8F0` |
 
-Preferencias del usuario en cookies `cdc_tema` (tema) y `cdc_theme` (modo), editables en `/settings`, donde cada tema se elige por nombre y concepto y muestra una muestra de cuatro colores (fondo, bloque, título, link). `auto` sigue `prefers-color-scheme` con escucha en vivo. Cada tema tiene su propio modo oscuro. Covers e identicons (SVG) mantienen su fondo claro por diseño.
+Preferencias del usuario en cookies `cdc_tema` (tema) y `cdc_theme` (modo), editables en `/settings`, donde cada tema se elige por nombre y concepto y muestra una muestra de cuatro colores (fondo, bloque, título, link) que hereda el contorno de su piel. `auto` sigue `prefers-color-scheme` con escucha en vivo. Cada tema tiene su propio modo oscuro. Covers e identicons (SVG) mantienen su fondo claro por diseño.
 
 `/settings` también guarda las preferencias de presentación y lectura del dispositivo (ADR-27; alcance y semántica en ADR-35), todas en cookies con default en código: **densidad** (`cdc_densidad` comoda/compacta; aprieta posts, comentarios, filas, grillas, rankings y rails, no la navegación), **ancho** (`cdc_ancho` fijo/fluido; el tablón usa todo el ancho, los documentos conservan su medida de lectura), **tamaño de texto** (`cdc_fuente` 12/13/15; mueve `--texto-escala`, que multiplica el cuerpo y las utilidades `text-*` sin hacer zoom al layout), **links subrayados** (`cdc_links`), **portadas y avatares** (`cdc_imagenes`), **rails** (`cdc_rails`), **"último visitado"** (`cdc_historial`; apagado no registra ni conserva la cookie `cdc_recent`), **tab inicial del feed** (`cdc_tab` recientes/destacados/activos/siguiendo), **cita al responder** (`cdc_cita`) y **posts por página** (`cdc_por_pagina` 20/30/50). Con sesión, el panel suma cuenta, avisos y privacidad (tabla `user_prefs`).
 
@@ -89,12 +92,15 @@ Preferencias del usuario en cookies `cdc_tema` (tema) y `cdc_theme` (modo), edit
 | Veterano | 500–1999 | `#AF0A0F` |
 | Leyenda | 2000+ | `#2563EB` |
 
+La navegación por teclado muestra un foco de alto contraste en todas las paletas. Los comentarios enlazados se distinguen por su borde, con un realce acorde a la piel en Frutiger. Los tres imageboards identifican las respuestas anidadas con una línea y una superficie de su propia paleta, también en modo oscuro. Las pieles ajustan los estados vacíos a sus bordes y Frutiger suma un reflejo verde tenue al fondo de cielo. Los controles deshabilitados mantienen su estado y una opacidad que facilita reconocerlos.
+
 ## 2. Componentes
 
 | Clase | Descripción |
 |---|---|
 | `.site-header` | barra superior **sticky**: logo, nav por secciones, buscador, ajustes, usuario |
 | `.nav-link` | sección del header; `[aria-current=page]` marca la activa |
+| `.site-header` | navegación fija con controles que saltan de fila cuando falta espacio y margen de ancla según la altura real |
 | `.page-head` | cabecera del tablón: título, meta, acciones y tabs, una sola forma para todas las vistas |
 | `.post-titlebar` | franja azul con título, para cajas de login/registro |
 | `.post` | bloque del OP: borde, fondo de bloque y padding |
@@ -136,7 +142,7 @@ El main tiene el mismo ancho en todas las vistas del tablón y los rails caen de
 ## 3. Reglas de contenido
 
 - Los cuerpos se **escapan primero** y después se decoran: greentext por línea y linkificado de `>>123` (solo dígitos). Nunca se inyecta HTML del usuario.
-- Los `>>123` apuntan a `#c{id}` del mismo post; en vistas sin el post completo (perfil) usan `bodyIn` y apuntan a `/posts/{id}#c{id}`.
+- Los `>>123` apuntan al comentario del mismo post con `/posts/{postID}?comentario={commentID}#c{commentID}`, incluso desde el perfil o desde otra página del hilo.
 - El formulario de comentario acepta `?reply=123` y precarga `>>123` en el textarea (sin JS).
 - Un post editado muestra `editado` junto al tiempo relativo del detalle; los votos y comentarios existentes no cambian.
 
@@ -391,7 +397,7 @@ overview → posts:        ▣ fila de post…                     12 puntos · 
 - `users.last_seen` — presencia; online = `last_seen >= now-300`; se actualiza con throttle de 60 s.
 - `posts.last_comment_at` — bump; índice `idx_posts_bump(last_comment_at DESC, id DESC)`.
 - `comments.parent_id` — árbol de comentarios; `comments.points` — puntos denormalizados; `idx_comments_author(author_id, created_at DESC, id DESC)` sirve la pestaña de comentarios del perfil y su conteo.
-- El detalle carga hasta 500 comentarios (los últimos) y avisa "mostrando los últimos N de M" si recortó; la indentación se acota a 8 niveles y las respuestas más profundas se muestran al mismo nivel (ADR-30).
+- El detalle pagina de a 500 comentarios visibles y abre primero la página más reciente. Los quotelinks llevan al comentario en su página. La indentación se acota a 8 niveles y las respuestas más profundas se muestran al mismo nivel (ADR-30 y ADR-46).
 - `comment_votes(comment_id, user_id, value)` — PK compuesta; cubre los votos por comentario sin índice extra (ADR-8).
 - Puntos de usuario = `SUM(posts.points)`; sin denormalizar.
 - `/popular` ordena los posts de cuatro formas: recientes (fecha), más puntos (`posts.points`, solo votados), destacados (puntos entre los creados en la última semana) y mejores (más comentarios) — ADR-21.

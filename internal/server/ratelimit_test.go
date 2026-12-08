@@ -82,16 +82,30 @@ func TestClientIP(t *testing.T) {
 	}
 }
 
-// loginStatus hace un POST /login con la XFF indicada y devuelve el status.
-// Estos tests usan el secreto fijo de testSecret, así que el token anónimo se
-// calcula directo: sin él el POST daría 403 antes del rate limit.
+// loginStatus presenta el nonce de la visita al hacer el POST de login.
 func loginStatus(t *testing.T, c *stdhttp.Client, baseURL, xff string) int {
 	t.Helper()
-	token := auth.CSRFToken([]byte("test-secret"), 0)
+	page, err := c.Get(baseURL + "/login")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page.Body.Close()
+	var nonce *stdhttp.Cookie
+	for _, cookie := range page.Cookies() {
+		if cookie.Name == "cdc_csrf" {
+			nonce = cookie
+			break
+		}
+	}
+	if nonce == nil {
+		t.Fatal("el formulario debería emitir la cookie CSRF")
+	}
+	token := auth.AnonymousCSRFToken([]byte("test-secret"), nonce.Value)
 	body := url.Values{"username": {"noexiste"}, "password": {"x"}, "csrf": {token}}.Encode()
 	req, _ := stdhttp.NewRequest("POST", baseURL+"/login", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("X-Forwarded-For", xff)
+	req.AddCookie(nonce)
 	res, err := c.Do(req)
 	if err != nil {
 		t.Fatal(err)

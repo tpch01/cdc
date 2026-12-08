@@ -303,3 +303,42 @@ func TestBlockHidesComments(t *testing.T) {
 		t.Fatal("un tercero debería seguir viendo el comentario")
 	}
 }
+
+func TestBlockHidesCommunityPreviewsAndProfileContext(t *testing.T) {
+	s, gdb := newTestServer(t)
+	client, ts, _, viewer := loginUser(t, s, gdb, "lectora")
+	blocked := seedUser(t, gdb, "bloqueado")
+	neutral := seedUser(t, gdb, "neutral")
+	community := seedCommunity(t, gdb, "pruebas", "pruebas", "descripción")
+	visible := seedPost(t, gdb, neutral, "short", "", "post visible", 1, 0)
+	hidden := seedPost(t, gdb, blocked, "short", "", "contexto bloqueado", 1, 99)
+	if err := gdb.Model(&models.Post{}).Where("id IN ?", []uint{visible, hidden}).
+		Update("community_id", community.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	comments := []models.Comment{
+		{PostID: visible, AuthorID: neutral, Content: "comentario visible", CreatedAt: 1},
+		{PostID: visible, AuthorID: blocked, Content: "comentario oculto uno", CreatedAt: 2},
+		{PostID: visible, AuthorID: blocked, Content: "comentario oculto dos", CreatedAt: 3},
+		{PostID: visible, AuthorID: blocked, Content: "comentario oculto tres", CreatedAt: 4},
+		{PostID: hidden, AuthorID: neutral, Content: "respuesta en post bloqueado", CreatedAt: 5},
+	}
+	if err := gdb.Create(&comments).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := gdb.Create(&models.Block{BlockerID: blocked, BlockedID: viewer, CreatedAt: models.Now()}).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	html := getBody(t, client, ts+"/c/pruebas")
+	if !strings.Contains(html, "comentario visible") || strings.Contains(html, "comentario oculto") || strings.Contains(html, "/u/bloqueado") {
+		t.Fatal("la comunidad debería filtrar vistas previas antes del tope y ocultar al contribuyente bloqueado")
+	}
+	for _, tab := range []string{"overview", "comments"} {
+		html := getBody(t, client, ts+"/u/neutral?tab="+tab)
+		if !strings.Contains(html, "comentario visible") || strings.Contains(html, "contexto bloqueado") ||
+			strings.Contains(html, "respuesta en post bloqueado") {
+			t.Errorf("la pestaña %s debería filtrar comentarios en posts de cuentas bloqueadas", tab)
+		}
+	}
+}

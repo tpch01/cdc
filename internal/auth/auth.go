@@ -134,6 +134,11 @@ func CSRFToken(secret []byte, userID uint) string {
 	return hex.EncodeToString(hmacSHA256(secret, buf[:]))
 }
 
+// AnonymousCSRFToken vincula el formulario al nonce del navegador.
+func AnonymousCSRFToken(secret []byte, nonce string) string {
+	return hex.EncodeToString(hmacSHA256(secret, []byte("csrf:anonymous:"+nonce)))
+}
+
 func ValidCSRF(secret []byte, userID uint, token string) bool {
 	return hmac.Equal([]byte(CSRFToken(secret, userID)), []byte(token))
 }

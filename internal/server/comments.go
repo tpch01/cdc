@@ -1,6 +1,7 @@
 package server
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -11,6 +12,8 @@ import (
 )
 
 const maxCommentLen = 1000
+
+var errCommentParent = errors.New("la respuesta apunta a un comentario inexistente")
 
 func (s *Server) handleCommentCreate(w http.ResponseWriter, r *http.Request) {
 	user := ctxUser(r)
@@ -23,42 +26,14 @@ func (s *Server) handleCommentCreate(w http.ResponseWriter, r *http.Request) {
 		s.notFound(w, r)
 		return
 	}
-	var post models.Post
-	if err := s.db.First(&post, uint(id)).Error; err != nil {
-		s.notFound(w, r)
-		return
-	}
-	if blocked, err := blockedBetween(s.db, user.ID, post.AuthorID); err != nil {
-		s.serverError(w, r, err)
-		return
-	} else if blocked {
-		s.notFound(w, r)
-		return
-	}
 	content := strings.TrimSpace(r.FormValue("content"))
-	var (
-		parentID *uint
-		parent   models.Comment
-	)
+	var parentID *uint
 	if pid := r.FormValue("parent_id"); pid != "" {
 		v, err := strconv.ParseUint(pid, 10, 64)
 		if err != nil {
 			s.renderPost(w, r, uint(id), commentDraft{
-				Err: "la respuesta apunta a un comentario inexistente", Content: content,
+				Err: errCommentParent.Error(), Content: content,
 			}, http.StatusUnprocessableEntity)
-			return
-		}
-		if err := s.db.Where("id = ? AND post_id = ?", v, id).First(&parent).Error; err != nil {
-			s.renderPost(w, r, uint(id), commentDraft{
-				Err: "la respuesta apunta a un comentario inexistente", Content: content,
-			}, http.StatusUnprocessableEntity)
-			return
-		}
-		if blocked, err := blockedBetween(s.db, user.ID, parent.AuthorID); err != nil {
-			s.serverError(w, r, err)
-			return
-		} else if blocked {
-			s.notFound(w, r)
 			return
 		}
 		p := uint(v)
@@ -80,10 +55,32 @@ func (s *Server) handleCommentCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	cm := models.Comment{
 		PostID: uint(id), AuthorID: user.ID, ParentID: parentID,
-		Content: content, CreatedAt: models.Now(),
+		Content: content,
 	}
 	postID := uint(id)
 	err = s.db.Transaction(func(tx *gorm.DB) error {
+		var post models.Post
+		if err := notBlockedPosts(tx.Select("id", "author_id"), user.ID).First(&post, postID).Error; err != nil {
+			return err
+		}
+		var parent models.Comment
+		if parentID != nil {
+			err := tx.Select("id", "author_id").Where("post_id = ?", postID).First(&parent, *parentID).Error
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return errCommentParent
+			}
+			if err != nil {
+				return err
+			}
+			blocked, err := blockedBetween(tx, user.ID, parent.AuthorID)
+			if err != nil {
+				return err
+			}
+			if blocked {
+				return gorm.ErrRecordNotFound
+			}
+		}
+		cm.CreatedAt = models.Now()
 		if err := tx.Create(&cm).Error; err != nil {
 			return err
 		}
@@ -98,20 +95,28 @@ func (s *Server) handleCommentCreate(w http.ResponseWriter, r *http.Request) {
 		return tx.Model(&models.Post{}).Where("id = ?", postID).
 			UpdateColumn("last_comment_at", cm.CreatedAt).Error
 	})
+	if errors.Is(err, errCommentParent) {
+		s.renderPost(w, r, postID, commentDraft{Err: err.Error(), Content: content}, http.StatusUnprocessableEntity)
+		return
+	}
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		s.notFound(w, r)
+		return
+	}
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
 	http.Redirect(
 		w, r,
-		"/posts/"+strconv.FormatUint(id, 10)+"#c"+strconv.FormatUint(uint64(cm.ID), 10),
+		commentURL(cm),
 		http.StatusSeeOther,
 	)
 }
 
 const (
 	// maxCommentsPerPost acota los comentarios que carga el detalle: se
-	// muestran los últimos N y el resto sigue accesible por ancla.
+	// muestran los últimos N primero.
 	maxCommentsPerPost = 500
 	// maxCommentDepth es la profundidad máxima que se indenta; las respuestas
 	// más profundas se cuelgan del mismo nivel que su padre en el tope, así no
@@ -149,18 +154,43 @@ func (s *Server) handleCommentDelete(w http.ResponseWriter, r *http.Request) {
 	redirectBack(w, r, postURL(cm.PostID))
 }
 
-// commentsForPost arma el árbol de comentarios con autor, puntos y mi voto,
-// sin los comentarios de usuarios bloqueados. Devuelve además cuántos
-// comentarios se cargaron (el detalle avisa si recortó el hilo).
-func (s *Server) commentsForPost(postID uint, uid uint) ([]*CommentNode, int64, error) {
-	var comments []models.Comment
-	if err := visibleComments(s.db.Where("post_id = ?", postID), uid).
-		Order("created_at DESC, id DESC").
-		Limit(maxCommentsPerPost).Find(&comments).Error; err != nil {
-		return nil, 0, err
-	}
+// postCommentsPage resuelve el enlace y carga su página sobre la misma vista de SQLite.
+func (s *Server) postCommentsPage(postID, viewer, target uint, page int) ([]models.Comment, Pagination, int64, error) {
+	var rows []models.Comment
+	var total int64
+	var pager Pagination
+	err := s.db.Transaction(func(tx *gorm.DB) error {
+		base := func() *gorm.DB {
+			return visibleComments(tx.Model(&models.Comment{}).Where("post_id = ?", postID), viewer)
+		}
+		if target != 0 {
+			var comment models.Comment
+			if err := base().Select("id", "created_at").First(&comment, target).Error; err != nil {
+				return err
+			}
+			var newer int64
+			if err := base().Where("(created_at, id) > (?, ?)", comment.CreatedAt, comment.ID).
+				Count(&newer).Error; err != nil {
+				return err
+			}
+			page = int(newer/maxCommentsPerPost) + 1
+		}
+		if err := base().Count(&total).Error; err != nil {
+			return err
+		}
+		if int64(page-1) > max(total-1, 0)/maxCommentsPerPost {
+			return gorm.ErrRecordNotFound
+		}
+		pager = pagination(page, total, maxCommentsPerPost, postURL(postID))
+		return base().Order("created_at DESC, id DESC").
+			Limit(maxCommentsPerPost).Offset((page - 1) * maxCommentsPerPost).Find(&rows).Error
+	})
+	return rows, pager, total, err
+}
+
+func (s *Server) commentTree(comments []models.Comment, uid uint) ([]*CommentNode, error) {
 	if len(comments) == 0 {
-		return []*CommentNode{}, 0, nil
+		return []*CommentNode{}, nil
 	}
 	// La ventana trae los últimos N; se invierte para armar y mostrar el hilo
 	// del más viejo al más nuevo.
@@ -175,17 +205,17 @@ func (s *Server) commentsForPost(postID uint, uid uint) ([]*CommentNode, int64, 
 	}
 	authors, err := s.authorsByID(authorIDs)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 	points, err := s.pointsByUser(authorIDs)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 	myVotes := map[uint]int{}
 	if uid != 0 {
 		var votes []models.CommentVote
 		if err := s.db.Where("user_id = ? AND comment_id IN ?", uid, commentIDs).Find(&votes).Error; err != nil {
-			return nil, 0, err
+			return nil, err
 		}
 		for _, v := range votes {
 			myVotes[v.CommentID] = v.Value
@@ -194,7 +224,7 @@ func (s *Server) commentsForPost(postID uint, uid uint) ([]*CommentNode, int64, 
 	views := make(map[uint]*CommentNode, len(comments))
 	for _, c := range comments {
 		views[c.ID] = &CommentNode{
-			ID: c.ID, ParentID: c.ParentID, AuthorID: c.AuthorID,
+			ID: c.ID, PostID: c.PostID, ParentID: c.ParentID, AuthorID: c.AuthorID,
 			Content: c.Content, Points: c.Points, CreatedAt: c.CreatedAt,
 			AuthorUsername: authors[c.AuthorID].Username,
 			AuthorPoints:   points[c.AuthorID],
@@ -227,5 +257,5 @@ func (s *Server) commentsForPost(postID uint, uid uint) ([]*CommentNode, int64, 
 		}
 		roots = append(roots, cv)
 	}
-	return roots, int64(len(comments)), nil
+	return roots, nil
 }
